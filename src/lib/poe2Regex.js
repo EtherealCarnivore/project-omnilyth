@@ -44,14 +44,17 @@ export function regexForMin(n, round10 = false) {
   const s = String(v);
   const k = s.length;
 
+  // `[9-9]` is just `9`; emit the literal digit to save chars.
+  const from = (lo) => (lo === 9 ? '9' : `[${lo}-9]`);
+
   const parts = [];
   let prefix = '';
   for (let i = 0; i < k; i++) {
     const d = Number(s[i]);
     if (i === k - 1) {
-      parts.push(`${prefix}[${d}-9]`);
+      parts.push(`${prefix}${from(d)}`);
     } else if (d < 9) {
-      parts.push(`${prefix}[${d + 1}-9]${'\\d'.repeat(k - i - 1)}`);
+      parts.push(`${prefix}${from(d + 1)}${'\\d'.repeat(k - i - 1)}`);
     }
     prefix += s[i];
   }
@@ -195,9 +198,12 @@ export function generateRegex(selected, pool, options = {}) {
     }
     // If the user set a minValue threshold for this affix, prepend the
     // numeric-range regex + `.*` so the pattern matches "value ≥ min" then
-    // anything then the disambiguating fragment.
+    // anything then the disambiguating fragment. A multi-branch range must
+    // be grouped, otherwise `.*frag` binds only to its last alternative.
     if (typeof affix.minValue === 'number' && affix.minValue > 0) {
-      frag = `${regexForMin(affix.minValue, options.round10)}.*${frag}`;
+      const min = regexForMin(affix.minValue, options.round10);
+      const num = min.includes('|') ? `(${min})` : min;
+      frag = `${num}.*${frag}`;
     }
     return frag;
   });
