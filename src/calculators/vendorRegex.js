@@ -102,8 +102,10 @@ export function generateStatRegex(stat, minValue = null) {
       // "+65 to maximum Life": number right after the "+"
       pattern = `\\+${range}${stat.regex.slice(2)}`;
     } else if (stat.regex.startsWith('adds.*')) {
-      // "Adds 4 to 9 Physical Damage": number between "Adds" and the type
-      pattern = `adds.*${range}${stat.regex.slice(4)}`;
+      // "Adds 4 to 9 Physical Damage": the first (low) number, between
+      // "Adds" and "to". `.` stands in for the spaces, which chunkRegex
+      // would otherwise split on.
+      pattern = `adds.${range}.to${stat.regex.slice(4)}`;
     } else {
       // "15% increased Movement Speed", "+30% to Fire Resistance"
       pattern = `${range}.*${stat.regex}`;
@@ -115,9 +117,8 @@ export function generateStatRegex(stat, minValue = null) {
 
 /**
  * Generate number range regex: matches any integer >= minValue.
- * e.g. 25 -> "2[5-9]|[3-9]\\d", 60 -> "[6-9]\\d", 95 -> "9[5-9]".
- * A longer-number branch ("\\d{3,}") is added only when maxValue has more
- * digits than minValue.
+ * e.g. 25 -> "2[5-9]|[3-9]\\d|\\d{3,}", 60 -> "[6-9]\\d|\\d{3,}",
+ * 95 -> "9[5-9]|\\d{3,}".
  */
 function generateNumberRangeRegex(minValue, maxValue) {
   if (minValue <= 0) return "\\d+";
@@ -139,9 +140,7 @@ function generateNumberRangeRegex(minValue, maxValue) {
     branches.push(minStr.substring(0, i) + digitClass(lo) + tail(len - 1 - i));
   }
 
-  if (maxValue.toString().length > len) {
-    branches.push(`\\d{${len + 1},}`);
-  }
+  branches.push(`\\d{${len + 1},}`);
 
   return branches.join('|');
 }
