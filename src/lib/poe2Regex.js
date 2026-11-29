@@ -184,6 +184,7 @@ export function generateRegex(selected, pool, options = {}) {
 
   const fragments = selectedAffixes.map((affix) => {
     let frag;
+    let fragLine = null; // source line of an algorithmic fragment
     if (affix.regex) {
       frag = affix.regex; // precomputed, hand-curated
     } else {
@@ -192,7 +193,10 @@ export function generateRegex(selected, pool, options = {}) {
       let best = null;
       for (const line of affix.lines) {
         const cand = shortestUniqueFragment(line, otherLines);
-        if (best === null || cand.length < best.length) best = cand;
+        if (best === null || cand.length < best.length) {
+          best = cand;
+          fragLine = line;
+        }
       }
       frag = best || affix.lines[0];
     }
@@ -203,12 +207,27 @@ export function generateRegex(selected, pool, options = {}) {
     if (typeof affix.minValue === 'number' && affix.minValue > 0) {
       const min = regexForMin(affix.minValue, options.round10);
       const num = min.includes('|') ? `(${min})` : min;
-      frag = `${num}.*${frag}`;
+      frag = fragBeforeValue(frag, fragLine) ? `${frag}.*${num}` : `${num}.*${frag}`;
     }
     return frag;
   });
 
   return packChunks(fragments, maxLen);
+}
+
+/**
+ * True when `frag` (taken from `line`) ends before the line's first `#`,
+ * so the value follows the fragment on the tooltip line. Unknown source
+ * line, no `#`, or a fragment not found ending before it → false.
+ */
+function fragBeforeValue(frag, line) {
+  if (!line) return false;
+  const hash = line.indexOf('#');
+  if (hash < 0) return false;
+  const head = line.slice(0, hash).replace(/\s+/g, ' ').trimStart().length;
+  const text = frag.replace(/^\^/, '').replace(/\$$/, '').toLowerCase();
+  const at = normalize(line).toLowerCase().indexOf(text);
+  return at >= 0 && at + text.length <= head;
 }
 
 /** Coerce a flat mod or a waystone-style affix into a uniform shape. */
