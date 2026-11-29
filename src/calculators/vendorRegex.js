@@ -93,49 +93,57 @@ export function generateStatRegex(stat, minValue = null) {
 
   // If stat has range and user specified min value, add it
   if (stat.hasRange && minValue !== null && minValue > 0) {
-    // Create number range regex
-    // For example, if minValue is 25, match 25-99
-    const rangePattern = generateNumberRangeRegex(minValue, stat.maxValue);
-    pattern = `${rangePattern}.*${stat.regex}`;
+    // The number has to sit where it sits on the tooltip line, and an
+    // alternation has to be grouped or only its last branch gets the stat text.
+    let range = generateNumberRangeRegex(minValue, stat.maxValue);
+    if (range.includes('|')) range = `(${range})`;
+
+    if (stat.regex.startsWith('\\+')) {
+      // "+65 to maximum Life": number right after the "+"
+      pattern = `\\+${range}${stat.regex.slice(2)}`;
+    } else if (stat.regex.startsWith('adds.*')) {
+      // "Adds 4 to 9 Physical Damage": number between "Adds" and the type
+      pattern = `adds.*${range}${stat.regex.slice(4)}`;
+    } else {
+      // "15% increased Movement Speed", "+30% to Fire Resistance"
+      pattern = `${range}.*${stat.regex}`;
+    }
   }
 
   return pattern;
 }
 
 /**
- * Generate number range regex (simplified)
- * This creates a pattern that matches numbers >= minValue
+ * Generate number range regex: matches any integer >= minValue.
+ * e.g. 25 -> "2[5-9]|[3-9]\\d", 60 -> "[6-9]\\d", 95 -> "9[5-9]".
+ * A longer-number branch ("\\d{3,}") is added only when maxValue has more
+ * digits than minValue.
  */
 function generateNumberRangeRegex(minValue, maxValue) {
-  // For simplicity, just match the prefix digits
-  // e.g., for 25+, match "2[5-9]|[3-9]\\d"
-
   if (minValue <= 0) return "\\d+";
 
   const minStr = minValue.toString();
-  const maxStr = maxValue.toString();
+  const len = minStr.length;
+  const digitClass = (lo) => (lo === 9 ? '9' : lo === 0 ? '\\d' : `[${lo}-9]`);
+  const tail = (n) => (n === 0 ? '' : n === 1 ? '\\d' : `\\d{${n}}`);
 
-  // Simple case: single digit
-  if (minStr.length === 1) {
-    if (maxStr.length === 1) {
-      return `[${minStr}-${maxStr}]`;
-    }
-    return `[${minStr}-9]|\\d{2,}`;
+  // Trailing zeros collapse into \d, so branch from the last non-zero digit.
+  let last = len - 1;
+  while (last > 0 && minStr[last] === '0') last--;
+
+  const branches = [];
+  for (let i = last; i >= 0; i--) {
+    const d = parseInt(minStr[i]);
+    const lo = i === last ? d : d + 1;
+    if (lo > 9) continue;
+    branches.push(minStr.substring(0, i) + digitClass(lo) + tail(len - 1 - i));
   }
 
-  // Two digits: match tens place and up
-  if (minStr.length === 2) {
-    const tens = minStr[0];
-    const ones = minStr[1];
-
-    if (ones === '0') {
-      return `[${tens}-9]\\d`;
-    }
-    return `${tens}[${ones}-9]|[${parseInt(tens)+1}-9]\\d|\\d{3,}`;
+  if (maxValue.toString().length > len) {
+    branches.push(`\\d{${len + 1},}`);
   }
 
-  // For larger numbers, just match prefix
-  return `${minStr.substring(0, 2)}\\d*|[${parseInt(minStr[0])+1}-9]\\d+|\\d{${minStr.length+1},}`;
+  return branches.join('|');
 }
 
 /**
