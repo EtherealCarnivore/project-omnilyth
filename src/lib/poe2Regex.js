@@ -44,14 +44,17 @@ export function regexForMin(n, round10 = false) {
   const s = String(v);
   const k = s.length;
 
+  // `[9-9]` is just `9`; emit the literal digit to save chars.
+  const from = (lo) => (lo === 9 ? '9' : `[${lo}-9]`);
+
   const parts = [];
   let prefix = '';
   for (let i = 0; i < k; i++) {
     const d = Number(s[i]);
     if (i === k - 1) {
-      parts.push(`${prefix}[${d}-9]`);
+      parts.push(`${prefix}${from(d)}`);
     } else if (d < 9) {
-      parts.push(`${prefix}[${d + 1}-9]${'\\d'.repeat(k - i - 1)}`);
+      parts.push(`${prefix}${from(d + 1)}${'\\d'.repeat(k - i - 1)}`);
     }
     prefix += s[i];
   }
@@ -181,6 +184,7 @@ export function generateRegex(selected, pool, options = {}) {
 
   const fragments = selectedAffixes.map((affix) => {
     let frag;
+    let fragLine = null; // source line of an algorithmic fragment
     if (affix.regex) {
       frag = affix.regex; // precomputed, hand-curated
     } else {
@@ -189,20 +193,42 @@ export function generateRegex(selected, pool, options = {}) {
       let best = null;
       for (const line of affix.lines) {
         const cand = shortestUniqueFragment(line, otherLines);
-        if (best === null || cand.length < best.length) best = cand;
+        if (best === null || cand.length < best.length) {
+          best = cand;
+          fragLine = line;
+        }
       }
       frag = best || affix.lines[0];
     }
     // If the user set a minValue threshold for this affix, prepend the
     // numeric-range regex + `.*` so the pattern matches "value ≥ min" then
-    // anything then the disambiguating fragment.
+    // anything then the disambiguating fragment. A multi-branch range must
+    // be grouped, otherwise `.*frag` binds only to its last alternative.
     if (typeof affix.minValue === 'number' && affix.minValue > 0) {
-      frag = `${regexForMin(affix.minValue, options.round10)}.*${frag}`;
+      const min = regexForMin(affix.minValue, options.round10);
+      const num = min.includes('|') ? `(${min})` : min;
+      frag = fragBeforeValue(frag, fragLine) ? `${frag}.*${num}` : `${num}.*${frag}`;
     }
     return frag;
   });
 
   return packChunks(fragments, maxLen);
+}
+
+/**
+ * True when `frag` (taken from `line`) ends before the line's first `#`,
+ * so the value follows the fragment on the tooltip line. Unknown source
+ * line, an end-anchored (`$`) fragment, no `#`, or a fragment not found
+ * ending before it → false.
+ */
+function fragBeforeValue(frag, line) {
+  if (!line || frag.endsWith('$')) return false;
+  const hash = line.indexOf('#');
+  if (hash < 0) return false;
+  const head = line.slice(0, hash).replace(/\s+/g, ' ').trimStart().length;
+  const text = frag.replace(/^\^/, '').replace(/\$$/, '').toLowerCase();
+  const at = normalize(line).toLowerCase().indexOf(text);
+  return at >= 0 && at + text.length <= head;
 }
 
 /** Coerce a flat mod or a waystone-style affix into a uniform shape. */
