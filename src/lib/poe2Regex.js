@@ -218,10 +218,11 @@ export function generateRegex(selected, pool, options = {}) {
 /**
  * True when `frag` (taken from `line`) ends before the line's first `#`,
  * so the value follows the fragment on the tooltip line. Unknown source
- * line, no `#`, or a fragment not found ending before it → false.
+ * line, an end-anchored (`$`) fragment, no `#`, or a fragment not found
+ * ending before it → false.
  */
 function fragBeforeValue(frag, line) {
-  if (!line) return false;
+  if (!line || frag.endsWith('$')) return false;
   const hash = line.indexOf('#');
   if (hash < 0) return false;
   const head = line.slice(0, hash).replace(/\s+/g, ' ').trimStart().length;
