@@ -48,7 +48,7 @@ export function generateNumberRegex(number, optimize) {
       if (d1 === "9") {
         return `([2-9]..|19[${d2}-9])`;
       }
-      return `[12]([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9].)`;
+      return `([2-9]..|1([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9].))`;
     }
   }
   if (quant > 100) {
@@ -61,7 +61,7 @@ export function generateNumberRegex(number, optimize) {
     } else if (str[2] === "0") {
       return `(1[${d1}-9].|[2-9]..)`;
     } else if (str[1] === "0") {
-      return `(\\d0[${d2}-9]|\\d[1-9].)`;
+      return `(10[${d2}-9]|1[1-9].|[2-9]..)`;
     } else if (str[1] === "9" && str[2] === "9") {
       return `(199|[2-9]..)`;
     } else {
