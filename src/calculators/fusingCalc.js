@@ -302,11 +302,8 @@ export function calculateCostComparison(stats, fusingPrice, taintedFusingPrice, 
     const comparable = withCosts.filter(s => s[costKey] != null);
     if (comparable.length > 0) {
       const minCost = Math.min(...comparable.map(s => s[costKey]));
-      // Ties go to a guaranteed row (no p75Orbs): same cost, no variance.
-      const tied = comparable.filter(s => s[costKey] === minCost);
-      const best = tied.find(s => s.p75Orbs == null) ?? tied[0];
       for (const s of strategies) {
-        s.isBest = s === best;
+        s.isBest = s[costKey] === minCost;
       }
     }
   }
