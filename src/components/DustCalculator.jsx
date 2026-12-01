@@ -15,8 +15,8 @@ const UNIQUE_TYPES = [
 const SORT_OPTIONS = [
   { value: 'dustPerChaos', label: 'Dust / Chaos' },
   { value: 'dustPerChaosPerSlot', label: 'Dust / Chaos / Slot' },
-  { value: 'dust', label: 'Dust Value' },
-  { value: 'price', label: 'Price (Chaos)' },
+  { value: 'dustValue', label: 'Dust Value' },
+  { value: 'chaosValue', label: 'Price (Chaos)' },
 ];
 
 // Build a lookup map from dust data: key = "name|baseType"
