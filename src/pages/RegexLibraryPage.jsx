@@ -44,6 +44,7 @@ export default function RegexLibraryPage() {
   // Format date for display
   const formatDate = (timestamp) => {
     const date = new Date(timestamp);
+    if (!timestamp || Number.isNaN(date.getTime())) return '';
     return date.toLocaleString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -216,7 +217,7 @@ export default function RegexLibraryPage() {
                       {pattern.toolLabel}
                     </span>
                     <span className="text-xs text-zinc-500">
-                      {formatDate(pattern.created)}
+                      {formatDate(pattern.createdAt)}
                     </span>
                   </div>
                 </div>
