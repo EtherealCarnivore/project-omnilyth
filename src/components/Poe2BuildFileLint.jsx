@@ -2,9 +2,8 @@
  * Poe2BuildFileLint.jsx — Phase 0 preview page body.
  *
  * Ships a working markup-tag renderer as the page hero. The validator,
- * diagnostics list, and normalized download all wire up at the 0.5 launch
- * (2026-05-29) — see memory/project_build_file_lint_preview.md for the
- * full phase plan.
+ * diagnostics list, and normalized download are not wired up yet (Phase 1)
+ * — see memory/project_build_file_lint_preview.md for the full phase plan.
  *
  * The example sentence below exercises every supported markup tag and
  * doubles as the Phase 1 regression fixture: when the validator lands,
@@ -45,7 +44,7 @@ export default function Poe2BuildFileLint() {
         </div>
         <p className="text-sm text-zinc-400 max-w-2xl">
           Validate and inspect <code className="text-zinc-300 text-[0.85em] px-1 py-0.5 rounded bg-zinc-900/80 border border-white/[0.04]">.build</code> files
-          for the new Path of Exile 2 build planner. The markup-tag renderer is live; the validator wires up at the 0.5 launch.
+          for the new Path of Exile 2 build planner. The markup-tag renderer is live; the validator is not wired up yet.
         </p>
       </header>
 
@@ -90,14 +89,14 @@ export default function Poe2BuildFileLint() {
 
       {/* Launch banner */}
       <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/[0.04] p-3 text-xs text-cyan-200/80">
-        <strong className="font-semibold text-cyan-200">The <code className="text-[0.95em]">.build</code> format goes live with PoE 2 0.5 on May 29.</strong>{' '}
-        Full validator and normalized download wire up on launch week.
+        <strong className="font-semibold text-cyan-200">This page is a preview: only the <code className="text-[0.95em]">.build</code> markup renderer works today.</strong>{' '}
+        File paste, schema diagnostics and the normalized download are not available yet.
       </div>
 
       {/* Capabilities */}
       <section aria-labelledby="capabilities-heading" className="space-y-3">
         <h2 id="capabilities-heading" className="text-sm font-semibold text-zinc-200 uppercase tracking-wide">
-          What ships at launch
+          Planned
         </h2>
         <ul className="space-y-2">
           {CAPABILITIES.map((cap) => (

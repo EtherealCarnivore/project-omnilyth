@@ -275,7 +275,7 @@ export const ROUTE_META = {
   },
   '/poe2/build/file-lint': {
     // Phase 0 preview (2026-05-18). Markup renderer is live working content;
-    // validator + diagnostics + download wire up at the 0.5 launch (2026-05-29).
+    // validator + diagnostics + download are not wired up yet (Phase 1).
     // kind: 'doc' suppresses the SoftwareApplication JSON-LD — flip to 'tool'
     // when Phase 1 lands. Indexable from day one (NOT noindex): the markup
     // demo is a legitimate "what is a PoE 2 .build file" answer, not a
@@ -283,7 +283,7 @@ export const ROUTE_META = {
     // precedent for that reason. Spec source:
     // https://www.pathofexile.com/developer/docs/game
     title: 'PoE 2 .build File Linter — Validate Build Planner JSON',
-    description: 'Validate Path of Exile 2 .build files for the new build planner. Live markup-tag preview; full validator + download lights up at the 0.5 launch on May 29.',
+    description: 'Validate Path of Exile 2 .build files for the new build planner. Live markup-tag preview today; the full validator and normalized download are not available yet.',
     kind: 'doc',
   },
   '/poe2/builds': {

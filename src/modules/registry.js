@@ -226,8 +226,8 @@ const modules = [
     // Phase 0 preview (2026-05-18). The .build format spec went public
     // on 2026-05-16 (pathofexile.com/developer/docs/game) — Phase 4 in
     // CLAUDE.md §0.5 is now unblocked. This route ships a working
-    // markup-tag renderer as the page hero today; validator + diagnostics
-    // + normalized download wire up at the 0.5 launch (2026-05-29).
+    // markup-tag renderer as the page hero; validator + diagnostics
+    // + normalized download are not wired up yet (Phase 1).
     // Phase 1 flip checklist lives in memory/project_build_file_lint_preview.md.
     id: 'build-file-lint-poe2',
     games: ['poe2'],
