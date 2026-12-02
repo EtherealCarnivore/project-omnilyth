@@ -48,7 +48,7 @@ function findShortestRegex(target, allNames) {
   // Awakened gems: use "awa.+<unique middle>.+support" pattern
   const awakenedMatch = target.match(/^Awakened (.+) Support$/i);
   if (awakenedMatch) {
-    return findAwakenedRegex(awakenedMatch[1], allNames);
+    return findAwakenedRegex(target, awakenedMatch[1], allNames);
   }
 
   const lower = target.toLowerCase();
@@ -87,26 +87,31 @@ function findShortestRegex(target, allNames) {
 
 /**
  * For "Awakened X Support" gems, find the shortest substring of the middle part (X)
- * that uniquely identifies it among all awakened gems, then return "awa.+<token>.+support".
+ * such that the emitted pattern "awa.+<token>.+support" matches only this gem.
+ * Uniqueness is tested by running the emitted pattern itself (case-insensitive,
+ * per name, as the in-game search does per line) against the FULL name of every
+ * gem in the list, not just the awakened middles: "awa.+ co.+support" contains
+ * " co" only once among the middles, yet the pattern also matches
+ * "Awakened Cold Penetration Support" through the space after "Awakened".
  */
-function findAwakenedRegex(middle, allNames) {
-  const middles = allNames
-    .filter(n => /^Awakened .+ Support$/i.test(n))
-    .map(n => n.match(/^Awakened (.+) Support$/i)[1].toLowerCase());
-
+function findAwakenedRegex(target, middle, allNames) {
   const lower = middle.toLowerCase();
+  const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const matchesOnlyTarget = pattern => {
+    const re = new RegExp(pattern, 'i');
+    const hits = allNames.filter(n => re.test(n));
+    return hits.length === 1 && hits[0] === target;
+  };
 
   for (let len = 1; len <= lower.length; len++) {
     for (let start = 0; start + len <= lower.length; start++) {
-      const sub = lower.slice(start, start + len);
-      if (middles.filter(m => m.includes(sub)).length === 1) {
-        return `awa.+${sub}.+support`;
-      }
+      const pattern = `awa.+${escape(lower.slice(start, start + len))}.+support`;
+      if (matchesOnlyTarget(pattern)) return pattern;
     }
   }
 
   // Fallback: full middle
-  return `awa.+${lower}.+support`;
+  return `awa.+${escape(lower)}.+support`;
 }
 
 /**
