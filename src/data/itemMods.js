@@ -5651,7 +5651,7 @@ export const itemRegex = {
     affixes: [{name: "(2-1)% reduced Physical Damage taken over time", desc: "Subterranean"}],
 },{ 
     desc: "Regenerate #% of Life per second", 
-    regex: "^regenerate \\d+% of life per second$", 
+    regex: "^regenerate \\d+.+ of life per second$", 
     start: 0, 
     end: 34,
     disabled: [],
@@ -7127,7 +7127,7 @@ export const itemRegex = {
     affixes: [{name: "Minions have (4-6)% increased Attack Speed|Minions have (4-6)% increased Cast Speed", desc: "of Training"}],
 },{ 
     desc: "Minions Regenerate #% of Life per second", 
-    regex: "s regenerate \\d+%", 
+    regex: "s regenerate \\d+.*%", 
     start: 6, 
     end: 21,
     disabled: [],
@@ -13459,7 +13459,7 @@ export const itemRegex = {
     affixes: [{name: "(7-10)% chance to Intimidate Enemies for 4 seconds on Hit", desc: "Hunter's"},{name: "Intimidate Enemies for 4 seconds on Hit", desc: "Elevated Hunter's"}],
 },{ 
     desc: "Unnerve Enemies for # seconds on Hit", 
-    regex: "^u", 
+    regex: "nner", 
     start: 0, 
     end: 2,
     disabled: [],
@@ -16855,7 +16855,7 @@ export const itemRegex = {
     affixes: [{name: "+(80-130) to Accuracy Rating", desc: "of Steadiness"},{name: "+(131-215) to Accuracy Rating", desc: "of Precision"},{name: "+(216-325) to Accuracy Rating", desc: "of the Sniper"},{name: "+(326-455) to Accuracy Rating", desc: "of the Marksman"},{name: "+(456-624) to Accuracy Rating", desc: "of the Ranger"},{name: "+(625-780) to Accuracy Rating", desc: "of Lioneye"}],
 },{ 
     desc: "Bow Attacks fire # additional Arrows", 
-    regex: "ows", 
+    regex: "rrow", 
     start: 33, 
     end: 36,
     disabled: [],
@@ -17347,7 +17347,7 @@ export const itemRegex = {
     affixes: [{name: "(3-6)% increased Movement Speed", desc: "of Shaping"},{name: "(7-10)% increased Movement Speed", desc: "of Shaping"}],
 },{ 
     desc: "Projectiles Pierce # additional Targets", 
-    regex: "gets", 
+    regex: "targ", 
     start: 35, 
     end: 39,
     disabled: [],
@@ -32083,7 +32083,7 @@ export const itemRegex = {
     affixes: [{name: "Damage Penetrates (5-6)% Elemental Resistances", desc: "of Shaping"},{name: "Damage Penetrates (7-8)% Elemental Resistances", desc: "of Shaping"},{name: "Damage Penetrates (9-10)% Elemental Resistances", desc: "of Shaping"}],
 },{ 
     desc: "Projectiles Pierce # additional Targets", 
-    regex: "gets", 
+    regex: "targ", 
     start: 35, 
     end: 39,
     disabled: [],
@@ -44979,7 +44979,7 @@ export const itemRegex = {
     affixes: [{name: "Gain (15-18) Resolve when you kill a Boss", desc: "of Success"},{name: "Gain (19-22) Resolve when you kill a Boss", desc: "of Achievement"},{name: "Gain (23-26) Resolve when you kill a Boss", desc: "of Conquest"},{name: "Gain (27-30) Resolve when you kill a Boss", desc: "of Triumph"}],
 },{ 
     desc: "# additional Rooms are revealed on the Sanctum Map", 
-    regex: "ms", 
+    regex: "evea", 
     start: 16, 
     end: 18,
     disabled: [],
@@ -56959,7 +56959,7 @@ export const itemRegex = {
     affixes: [{name: "(25-30)% increased Effect of Cold Ailments", desc: ""}],
 },{ 
     desc: "Regenerate #% of Life per second", 
-    regex: "^regenerate \\d+% of l", 
+    regex: "^regenerate \\d+.+ of l", 
     start: 0, 
     end: 19,
     disabled: [],
@@ -57239,7 +57239,7 @@ export const itemRegex = {
     affixes: [{name: "Nearby Enemies have -9% to Chaos Resistance|-9% to Chaos Resistance", desc: "of the Underground"}],
 },{ 
     desc: "Regenerate #% of Life per second", 
-    regex: "^regenerate \\d+% of l", 
+    regex: "^regenerate \\d+.+ of l", 
     start: 0, 
     end: 19,
     disabled: [],
@@ -59343,7 +59343,7 @@ export const itemRegex = {
     warnings: ["suffix_adjudicator: Nearby Enemies have -#% to Fire Resistance|-#% to Fire Resistance"],
     modifiers: [{ 
     desc: "Regenerate #% of Life per second", 
-    regex: "^regenerate \\d+% of l", 
+    regex: "^regenerate \\d+.+ of l", 
     start: 0, 
     end: 19,
     disabled: [],
@@ -60647,7 +60647,7 @@ export const itemRegex = {
     affixes: [{name: "(2-1)% reduced Physical Damage taken over time", desc: "Subterranean"}],
 },{ 
     desc: "Regenerate #% of Life per second", 
-    regex: "^regenerate \\d+% of l", 
+    regex: "^regenerate \\d+.+ of l", 
     start: 0, 
     end: 19,
     disabled: [],
