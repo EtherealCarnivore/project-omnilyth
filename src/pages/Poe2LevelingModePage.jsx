@@ -7,9 +7,9 @@
  * the Campaign Rewards rail (permanent rewards + uncut-gem timing), and there's
  * no class selector — PoE 2 rewards/gem-unlocks are class-agnostic.
  *
- * Data is the 0.4 route with confirmed 0.5 / 0.5.5 changes folded in; Act 3 zone
- * order and the uncut-gem reward table stay provisional until a post-launch poe2db
- * scrape (see src/data/poe2/leveling-mode-data.js header).
+ * Data is the 0.4 route (last verified 2026-05-24) with the confirmed 0.5 / 0.5.5
+ * changes folded in. Zone levels, reward values, Act 2/3 route details and uncut-gem
+ * levels have not been re-verified since 0.4 (see src/data/poe2/leveling-mode-data.js header).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -188,8 +188,9 @@ export default function Poe2LevelingModePage() {
       </div>
 
       <p className="text-[11px] text-zinc-600 border-t border-white/5 pt-3">
-        Campaign route is the 0.4 baseline with confirmed 0.5 and 0.5.5 changes folded in. Act 3 zone
-        order and uncut-gem reward levels are still provisional, pending a post-launch poe2db check.
+        Campaign route is the 0.4 baseline, last verified 2026-05-24, with confirmed 0.5 and 0.5.5 changes
+        folded in. Zone levels, reward values, Act 2/3 route details and uncut-gem levels have not been
+        re-verified since 0.4.
       </p>
     </div>
   );
