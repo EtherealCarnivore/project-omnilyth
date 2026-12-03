@@ -11,33 +11,31 @@ export function generateMagicItemRegex(settings) {
   const mods = selectedMods.filter((e) => e.basetype === itemBase.baseType);
   const prefixes = mods.filter((e) => e.affix === "PREFIX").map((e) => e.regex.desc);
   const suffixes = mods.filter((e) => e.affix === "SUFFIX").map((e) => e.regex.desc);
+  const item = itemBase.item;
+  const { matchOpenAffix, onlyIfBothPrefixAndSuffix } = settings.magicSettings;
 
-  const openPrefix = (item) => `^${item}`;
-  const openSuffix = (item) => `${item}$`;
+  // The magic item name is one line: "<Prefix> <Base> <of Suffix>". Fragments in
+  // magicItemMods.js match anywhere in that line and already carry ^ / $ where
+  // they need them, so they are emitted as-is. ^Base / Base$ mean "no prefix" /
+  // "no suffix"; ".*" keeps a prefix fragment before the base and a suffix
+  // fragment after it (suffixes read "Base of the ...").
+  const group = (frags) => `(${frags.join("|")})`;
 
-  if (!settings.magicSettings.matchOpenAffix && !settings.magicSettings.onlyIfBothPrefixAndSuffix) {
-    const prefixMatch = prefixes.length > 0 ? prefixes.map((e) => `^${e}`) : [];
-    const suffixMatch = suffixes.length > 0 ? suffixes.map((e) => `${e}$`) : [];
-    const s = prefixMatch.concat(suffixMatch).filter((e) => e !== null).join("|");
-    return s ? `"${s}"` : "";
-  } else if (!settings.magicSettings.matchOpenAffix && settings.magicSettings.onlyIfBothPrefixAndSuffix) {
-    const prefixMatch = prefixes.length > 0 ? `(${prefixes.join("|")})` : "";
-    const suffixMatch = suffixes.length > 0 ? `(${suffixes.join("|")})` : "";
-    return `"${prefixMatch}\\s?${itemBase.item}\\s?${suffixMatch}"`;
-  } else if (settings.magicSettings.matchOpenAffix && settings.magicSettings.onlyIfBothPrefixAndSuffix) {
-    const prefixMatch = prefixes.length > 0 ? `(${prefixes.join("|")})` : "";
-    const suffixMatch = suffixes.length > 0 ? `(${suffixes.join("|")})` : "";
-    const item = itemBase.item;
-    if (prefixMatch.length === 0 && suffixMatch.length === 0) return "";
-    return `"^${prefixMatch}\\s${item}|${openPrefix(item)}" "${item}\\s${suffixMatch}|${openSuffix(item)}"`;
-  } else if (settings.magicSettings.matchOpenAffix && !settings.magicSettings.onlyIfBothPrefixAndSuffix) {
-    const prefixMatch = prefixes.length > 0 ? prefixes.map((e) => `^${e}`) : [];
-    const suffixMatch = suffixes.length > 0 ? suffixes.map((e) => `${e}$`) : [];
-    const item = itemBase.item;
-    const s = prefixMatch.concat(suffixMatch).concat([openPrefix(item), openSuffix(item)]).filter((e) => e !== null).join("|");
-    return s ? `"${s}"` : "";
+  if (prefixes.length === 0 && suffixes.length === 0 && (onlyIfBothPrefixAndSuffix || !matchOpenAffix)) return "";
+
+  if (!matchOpenAffix && !onlyIfBothPrefixAndSuffix) {
+    return `"${prefixes.concat(suffixes).join("|")}"`;
+  } else if (!matchOpenAffix && onlyIfBothPrefixAndSuffix) {
+    const prefixMatch = prefixes.length > 0 ? `${group(prefixes)}.*` : "";
+    const suffixMatch = suffixes.length > 0 ? `.*${group(suffixes)}` : "";
+    return `"${prefixMatch}${item}${suffixMatch}"`;
+  } else if (matchOpenAffix && onlyIfBothPrefixAndSuffix) {
+    const prefixTerm = prefixes.length > 0 ? `${group(prefixes)}.*${item}|^${item}` : `^${item}`;
+    const suffixTerm = suffixes.length > 0 ? `${item}.*${group(suffixes)}|${item}$` : `${item}$`;
+    return `"${prefixTerm}" "${suffixTerm}"`;
+  } else {
+    return `"${prefixes.concat(suffixes).concat([`^${item}`, `${item}$`]).join("|")}"`;
   }
-  return "";
 }
 
 export function generateRareItemRegex(affixMap, settings) {
