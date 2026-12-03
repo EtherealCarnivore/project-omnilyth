@@ -16,25 +16,32 @@ export function generateMagicItemRegex(settings) {
 
   // The magic item name is one line: "<Prefix> <Base> <of Suffix>". Fragments in
   // magicItemMods.js match anywhere in that line and already carry ^ / $ where
-  // they need them, so they are emitted as-is. ^Base / Base$ mean "no prefix" /
-  // "no suffix"; ".*" keeps a prefix fragment before the base and a suffix
-  // fragment after it (suffixes read "Base of the ...").
+  // they need them. Each fragment is tied to the base so it cannot match inside
+  // a base name or another tooltip line: a prefix fragment must sit in the word(s)
+  // right before " Base", a suffix fragment after "Base ". \S*\s keeps a longer
+  // base ("Iron Ring" vs "Ring") out of the prefix side; (\S*'s\s)? lets a
+  // two-word prefix ("Lava Caller's") carry its fragment in the first word.
+  // ^Base / Base$ mean "no prefix" / "no suffix".
   const group = (frags) => `(${frags.join("|")})`;
+  const multiWordPrefix = mods.some((e) => e.affix === "PREFIX" && (!e.mod || /\s/.test(e.mod.name)));
+  const prefixBase = prefixes.length > 0 ? `${group(prefixes)}\\S*\\s${multiWordPrefix ? "(\\S*'s\\s)?" : ""}${item}` : "";
+  const prefixTerm = prefixBase && `${prefixBase}(\\s|$)`;
+  const suffixTerm = suffixes.length > 0 ? `(^|\\s)${item}\\s.*${group(suffixes)}` : "";
+  const affixTerms = [prefixTerm, suffixTerm].filter(Boolean);
 
   if (prefixes.length === 0 && suffixes.length === 0 && (onlyIfBothPrefixAndSuffix || !matchOpenAffix)) return "";
 
   if (!matchOpenAffix && !onlyIfBothPrefixAndSuffix) {
-    return `"${prefixes.concat(suffixes).join("|")}"`;
+    return `"${affixTerms.join("|")}"`;
   } else if (!matchOpenAffix && onlyIfBothPrefixAndSuffix) {
-    const prefixMatch = prefixes.length > 0 ? `${group(prefixes)}.*` : "";
-    const suffixMatch = suffixes.length > 0 ? `.*${group(suffixes)}` : "";
-    return `"${prefixMatch}${item}${suffixMatch}"`;
+    if (prefixBase && suffixTerm) return `"${prefixBase}\\s.*${group(suffixes)}"`;
+    return `"${affixTerms[0]}"`;
   } else if (matchOpenAffix && onlyIfBothPrefixAndSuffix) {
-    const prefixTerm = prefixes.length > 0 ? `${group(prefixes)}.*${item}|^${item}` : `^${item}`;
-    const suffixTerm = suffixes.length > 0 ? `${item}.*${group(suffixes)}|${item}$` : `${item}$`;
-    return `"${prefixTerm}" "${suffixTerm}"`;
+    const prefixSide = prefixTerm ? `${prefixTerm}|^${item}` : `^${item}`;
+    const suffixSide = suffixTerm ? `${suffixTerm}|${item}$` : `${item}$`;
+    return `"${prefixSide}" "${suffixSide}"`;
   } else {
-    return `"${prefixes.concat(suffixes).concat([`^${item}`, `${item}$`]).join("|")}"`;
+    return `"${affixTerms.concat([`^${item}`, `${item}$`]).join("|")}"`;
   }
 }
 
