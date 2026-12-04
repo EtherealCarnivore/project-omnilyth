@@ -10,9 +10,10 @@
  * Data is the 0.4 route (last verified 2026-05-24, Acts 1–4) with the confirmed 0.5 /
  * 0.5.5 changes folded in. GGG rearranged the Act 3 zone order in 0.5 and warned that
  * memorized routes are invalidated; the Act 3 order shown is the pre-0.5 order. In Act 2,
- * Dreadnought Vanguard removal / exact Jamanra placement is not confirmed. Zone levels and
- * per-zone uncut-gem reward levels are the 0.4 data and have not been re-checked since;
- * area hints are pre-0.5 (see src/data/poe2/leveling-mode-data.js header).
+ * Dreadnought Vanguard removal / exact Jamanra placement is not confirmed. Zone levels,
+ * per-zone uncut-gem reward levels and permanent reward values are the 0.4 data and have
+ * not been re-checked since; area hints are pre-0.5 except where marked 0.5 (see
+ * src/data/poe2/leveling-mode-data.js header).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -191,10 +192,12 @@ export default function Poe2LevelingModePage() {
       </div>
 
       <p className="text-[11px] text-zinc-600 border-t border-white/5 pt-3">
-        GGG rearranged the Act 3 zone order in 0.5 and warned that memorized routes are invalidated; the
-        Act 3 order shown here is the pre-0.5 order. In Act 2, Dreadnought Vanguard removal and the exact
-        Jamanra placement are not confirmed. Zone levels and per-zone uncut-gem reward levels are from the
-        0.4 data (last verified 2026-05-24, Acts 1–4) and have not been re-checked since; area hints are pre-0.5.
+        Campaign route is the 0.4 baseline with confirmed 0.5 and 0.5.5 changes folded in. GGG rearranged
+        the Act 3 zone order in 0.5 and warned that memorized routes are invalidated; the Act 3 order shown
+        here is the pre-0.5 order. In Act 2, Dreadnought Vanguard removal and the exact Jamanra placement
+        are not confirmed. Zone levels, per-zone uncut-gem reward levels and reward values are from the 0.4
+        data (last verified 2026-05-24, Acts 1–4) and have not been re-checked since; area hints are
+        pre-0.5 except where marked 0.5.
       </p>
     </div>
   );
