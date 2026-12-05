@@ -231,38 +231,47 @@ export function estimateGemLevel(gemData) {
   const firstAvailability = gemData.availability?.[0];
   if (!firstAvailability) return 1;
 
-  const { act, source, questId } = firstAvailability;
+  const { act, source, questName } = firstAvailability;
 
-  // Quest rewards by quest ID (real level requirements from PoE Wiki)
-  if (source === 'quest' && questId) {
+  // Quest rewards by act, then by the availability entry's questName (real level
+  // requirements from PoE Wiki). Keyed by name, not questId: the data's questIds
+  // number quests differently from this table (e.g. its a2q1 is Sharp and Cruel).
+  // Keyed by act too, because 'Sever the Right Hand' sits in Acts 2 and 3 here.
+  if (source === 'quest' && questName) {
     const QUEST_LEVELS = {
-      // Act 1
-      'a1q1': 1,   // Enemy at the Gate
-      'a1q2': 1,   // Mercy Mission
-      'a1q3': 4,   // Breaking Some Eggs / The Siren's Cadence
-      'a1q4': 8,   // The Dweller of the Deep
-      'a1q5': 8,   // The Marooned Mariner
-      'a1q6': 10,  // The Way Forward
-      // Act 2
-      'a2q1': 10,  // Intruders in Black
-      'a2q2': 12,  // Sharp and Cruel
-      'a2q3': 16,  // Through Sacred Ground
-      'a2q4': 19,  // Sever the Right Hand
-      // Act 3
-      'a3q1': 24,  // Lost in Love
-      'a3q2': 24,  // Victario's Secrets
-      'a3q3': 28,  // Sever the Right Hand (Act 3)
-      'a3q4': 31,  // A Fixture of Fate (Siosa unlock)
-      // Act 4
-      'a4q1': 31,  // Breaking the Seal
-      'a4q2': 34,  // The Eternal Nightmare
-      'a4q3': 38,  // An Indomitable Spirit
+      1: {
+        'Enemy at the Gate': 1,
+        'Mercy Mission': 1,
+        'Breaking Some Eggs': 4,
+        "The Siren's Cadence": 4,
+        'The Dweller of the Deep': 8,
+        'The Marooned Mariner': 8,
+        'The Way Forward': 10,
+      },
+      2: {
+        'Intruders in Black': 10,
+        'Sharp and Cruel': 12,
+        'Through Sacred Ground': 16,
+        'Sever the Right Hand': 19,
+      },
+      3: {
+        'Lost in Love': 24,
+        "Victario's Secrets": 24,
+        'Sever the Right Hand': 28,
+        'A Fixture of Fate': 31, // Siosa unlock
+      },
+      4: {
+        'Breaking the Seal': 31,
+        'The Eternal Nightmare': 34,
+        'An Indomitable Spirit': 38,
+      },
     };
 
-    return QUEST_LEVELS[questId] || 1;
+    const level = QUEST_LEVELS[act]?.[questName];
+    if (level) return level;
   }
 
-  // Fallback by act for quests without questId
+  // Fallback by act for quests missing from the table
   if (source === 'quest') {
     if (act === 1) return 4;
     if (act === 2) return 12;
