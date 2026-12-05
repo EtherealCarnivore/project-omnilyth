@@ -17,12 +17,15 @@
  *     Standard get a Ritual per campaign area and Expeditions from Act 4.
  *   - Late-campaign + Interlude monster density reduced (faster traversal, lower XP
  *     density in the back half).
+ *   - Act 2: the second Dreadnought area was removed; the act ends in a single
+ *     Dreadnought zone (act2-the-dreadnought). 2026-12-05 — source: 0.5 patch notes
+ *     §Campaign Replayability, "Removed the second dreadnaught area"
+ *     (forum thread 3932540, via KB cache 0.5-announcement.md); patch 0.5.
  * STILL PENDING a poe2db post-launch scrape — gate as provisional, do NOT bake in yet:
  *   - Exact Act 3 zone order (GGG rearranged it for smoother flow and warned memorized
  *     routes are invalidated — highest-uncertainty item).
  *   - Per-zone uncut-gem reward table (drop levels may have re-slotted with the
  *     Kalguuran roster).
- *   - Dreadnought Vanguard removal / exact Jamanra placement in Act 2.
  * Spirit / charm / weapon-set systems = 0.4 baseline (unchanged). Hand the granular
  * refresh to data-curator once week-1 guides settle (~2026-06-05).
  *
