@@ -7,9 +7,9 @@
  * the Campaign Rewards rail (permanent rewards + uncut-gem timing), and there's
  * no class selector — PoE 2 rewards/gem-unlocks are class-agnostic.
  *
- * Data is the 0.4 route (last verified 2026-05-24, Acts 1–4) with the confirmed 0.5 /
- * 0.5.5 changes folded in. GGG rearranged the Act 3 zone order in 0.5 and warned that
- * memorized routes are invalidated; the Act 3 order shown is the pre-0.5 order. Zone
+ * Data is the 0.4 route (last verified 2026-05-24, Acts 1–4) with some confirmed 0.5 /
+ * 0.5.5 changes folded in. GGG says the Act 3 area order has been somewhat rearranged in
+ * 0.5; the Act 3 order shown is the pre-0.5 order. Zone
  * levels, per-zone uncut-gem reward levels and permanent reward values are the 0.4 data
  * and have not been re-checked since; area hints are pre-0.5 except where marked 0.5 (see
  * src/data/poe2/leveling-mode-data.js header).
@@ -191,9 +191,9 @@ export default function Poe2LevelingModePage() {
       </div>
 
       <p className="text-[11px] text-zinc-600 border-t border-white/5 pt-3">
-        Campaign route is the 0.4 baseline with confirmed 0.5 and 0.5.5 changes folded in. GGG rearranged
-        the Act 3 zone order in 0.5 and warned that memorized routes are invalidated; the Act 3 order shown
-        here is the pre-0.5 order. Zone levels, per-zone uncut-gem reward levels and reward values are from
+        Campaign route is the 0.4 baseline with some confirmed 0.5 and 0.5.5 changes folded in. GGG says the
+        Act 3 area order has been somewhat rearranged in 0.5; the Act 3 order shown here is the pre-0.5
+        order. Zone levels, per-zone uncut-gem reward levels and reward values are from
         the 0.4 data (last verified 2026-05-24, Acts 1–4) and have not been re-checked since; area hints
         are pre-0.5 except where marked 0.5.
       </p>

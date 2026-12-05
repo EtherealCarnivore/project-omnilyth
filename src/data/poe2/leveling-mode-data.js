@@ -22,8 +22,8 @@
  *     §Campaign Replayability, "Removed the second dreadnaught area"
  *     (forum thread 3932540, via KB cache 0.5-announcement.md); patch 0.5.
  * STILL PENDING a poe2db post-launch scrape — gate as provisional, do NOT bake in yet:
- *   - Exact Act 3 zone order (GGG rearranged it for smoother flow and warned memorized
- *     routes are invalidated — highest-uncertainty item).
+ *   - Exact Act 3 zone order (0.5 notes: "Area order in Act 3 has been somewhat
+ *     rearranged" — highest-uncertainty item).
  *   - Per-zone uncut-gem reward table (drop levels may have re-slotted with the
  *     Kalguuran roster).
  * Spirit / charm / weapon-set systems = 0.4 baseline (unchanged). Hand the granular
