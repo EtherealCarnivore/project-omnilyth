@@ -96,29 +96,30 @@ function mergeGemLevels(gemAvailability, gemLevels) {
 
 /**
  * Generate updated gemAvailability.js file
+ * Replaces only the gemAvailabilityData object literal written by
+ * transform-gem-data.js, keeping its header (roster-additions provenance) and
+ * the exports after the object (specialVendors, helpers, default export).
  */
 function generateAvailabilityFile(gemData) {
   const outputPath = path.join(__dirname, '../../src/data/leveling/gemAvailability.js');
+  const levelsPath = path.join(__dirname, 'raw', 'gem-levels.json');
 
-  const header = `/**
- * gemAvailability.js
- * Gem quest reward data merged with gem icons and level requirements
- * Generated: ${new Date().toISOString()}
- *
- * Data sources:
- * - Quest rewards: https://www.poewiki.net/wiki/Quest_Rewards
- * - Gem levels: https://www.poewiki.net/wiki/Skill_gem
- * - Gem icons: src/data/gemData.js (web.poecdn.com)
- *
- * Special vendors:
- * - Siosa (Act 3): Removes class restrictions
- * - Lilly Roth (Act 6): All gems available
- */
+  const content = fs.readFileSync(outputPath, 'utf-8');
+  const objectRe = /export const gemAvailabilityData = {[\s\S]*?\n};\n/;
+  if (!objectRe.test(content)) {
+    throw new Error('Could not locate gemAvailabilityData in gemAvailability.js.');
+  }
 
-export const gemAvailabilityData = `;
+  const { scraped, source } = JSON.parse(fs.readFileSync(levelsPath, 'utf-8'));
+  const withLevel = Object.values(gemData).filter(g => g.requiredLevel != null).length;
+  const provenance = ` * - requiredLevel (${withLevel} gems, level-1 "Requires Level"): ${source}\n` +
+    ` *   scraped ${scraped.slice(0, 10)} (raw/gem-levels.json), joined on the gemAvailabilityData key by\n` +
+    ` *   scripts/leveling-data/merge-gem-levels.js. Single source (poewiki): probable.\n`;
 
-  const dataString = JSON.stringify(gemData, null, 2);
-  const fileContent = header + dataString + ';\n';
+  const fileContent = content
+    .replace(/ \* - requiredLevel \([\s\S]*?probable\.\n/, '')
+    .replace(/( \* - Gem levels: [^\n]*\n)/, `$1${provenance}`)
+    .replace(objectRe, () => `export const gemAvailabilityData = ${JSON.stringify(gemData, null, 2)};\n`);
 
   fs.writeFileSync(outputPath, fileContent);
   console.log(`💾 Saved to ${outputPath}`);

@@ -228,6 +228,10 @@ export function useLevelingPlan() {
 
 // Helper: Estimate gem level based on availability (exported for playbookGemParser)
 export function estimateGemLevel(gemData) {
+  // Per-gem "Requires Level" (gem level 1) from gemAvailability.js, merged by
+  // scripts/leveling-data/merge-gem-levels.js; the estimate below is the fallback.
+  if (gemData.requiredLevel) return gemData.requiredLevel;
+
   const firstAvailability = gemData.availability?.[0];
   if (!firstAvailability) return 1;
 
