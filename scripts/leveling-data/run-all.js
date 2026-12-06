@@ -59,6 +59,11 @@ async function main() {
       const gemAvailability = transformToGemAvailability();
       validateData(gemAvailability);
       generateProductionFile(gemAvailability);
+
+      // transform-gem-data rewrites the file without requiredLevel; merge it back
+      console.log('\n═══ Step 5b: Gem required levels (merge-gem-levels) ═══');
+      const { loadGemLevels, loadGemAvailability, mergeGemLevels, generateAvailabilityFile } = await import('./merge-gem-levels.js');
+      generateAvailabilityFile(mergeGemLevels(loadGemAvailability(), loadGemLevels()));
     }
 
     const duration = ((Date.now() - startTime) / 1000).toFixed(1);

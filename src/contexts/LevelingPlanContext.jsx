@@ -229,9 +229,15 @@ export function useLevelingPlan() {
 // Helper: Estimate gem level based on availability (exported for playbookGemParser)
 export function estimateGemLevel(gemData) {
   // Per-gem "Requires Level" (gem level 1) from gemAvailability.js, merged by
-  // scripts/leveling-data/merge-gem-levels.js; the estimate below is the fallback.
-  if (gemData.requiredLevel) return gemData.requiredLevel;
+  // scripts/leveling-data/merge-gem-levels.js. A quest reward is usable at that
+  // level; a vendor-first gem (Siosa/Lilly) also has to wait for the vendor.
+  const { requiredLevel } = gemData;
+  if (!requiredLevel) return estimateFromAvailability(gemData);
+  if (gemData.availability?.[0]?.source === 'quest') return requiredLevel;
+  return Math.max(requiredLevel, estimateFromAvailability(gemData));
+}
 
+function estimateFromAvailability(gemData) {
   const firstAvailability = gemData.availability?.[0];
   if (!firstAvailability) return 1;
 
