@@ -31,6 +31,15 @@ const PLAYBOOK_NAME_ALIASES = {
   'Lightning Penetration': 'Lightning Penetration Support',
   'Arrogance': 'Arrogance Support',
   'Volatility': 'Volatility Support',
+  // Short/variant spellings used by lightning-arrow-ranger.js; targets are the
+  // exact gemAvailabilityData keys (game names per src/data/gemData.js).
+  'Mirage Archer': 'Mirage Archer Support',
+  'LMP': 'Lesser Multiple Projectiles Support',
+  'Momentum': 'Momentum Support',
+  'Life Tap': 'Lifetap Support',
+  'Mana Forged Arrows': 'Manaforged Arrows Support',
+  'Return Projectiles': 'Returning Projectiles Support',
+  'Frost Blink': 'Frostblink',
 };
 
 // Actions that represent passive tree keystones, not gems
