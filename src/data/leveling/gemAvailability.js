@@ -1,7 +1,7 @@
 /**
  * gemAvailability.js
  * Gem quest reward data merged with gem icons and level requirements
- * Generated: 2026-12-07T03:10:07.382Z
+ * Generated: 2026-12-07T03:14:47.645Z
  *
  * Data sources:
  * - Quest rewards: https://www.poewiki.net/wiki/Quest_Rewards
@@ -10,7 +10,7 @@
  *
  * Quest-reward correction 2026-12-07 (a1q3, patch 3.30.0b; evidence in
  * scripts/leveling-data/raw/quest-rewards-complete.json "corrections"):
- * Removed 10 Templar/Scion entries (Armageddon Brand, Consecrated Path, Divine Ire, Dominating Blow, Firestorm, Flameblast, Penance Brand, Shock Nova, Shockwave Totem, Stormbind) from The Siren's Cadence: they duplicate the Act 3 Sever the Right Hand Templar column.
+ * Removed 10 level-28 Templar/Scion entries from The Siren's Cadence; their only quest offer is Act 3 Sever the Right Hand.
  *
  * Roster additions (91 gems, appended after the legacy rows; patch 3.30.0b):
  * built by scripts/leveling-data/build-gem-additions.js on 2026-11-16 from

@@ -193,7 +193,7 @@ function generateProductionFile(gemAvailability) {
 ${(questRewardsData.corrections || []).map(c => ` *
  * Quest-reward correction ${c.date} (${c.quest}, patch ${c.patch}; evidence in
  * scripts/leveling-data/raw/quest-rewards-complete.json "corrections"):
- * ${c.change.split('. ')[0]}.
+ * ${String(c.summary).replace(/\*\//g, '* /')}
 `).join('')}${additionsData._meta ? ` *
  * Roster additions (${additions.size} gems, appended after the legacy rows; patch ${additionsData._meta.patch}):
  * built by scripts/leveling-data/build-gem-additions.js on ${additionsData._meta.generated.slice(0, 10)} from
