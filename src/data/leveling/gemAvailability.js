@@ -1,12 +1,16 @@
 /**
  * gemAvailability.js
  * Gem quest reward data merged with gem icons and level requirements
- * Generated: 2026-11-16T14:14:50.956Z
+ * Generated: 2026-12-07T03:10:07.382Z
  *
  * Data sources:
  * - Quest rewards: https://www.poewiki.net/wiki/Quest_Rewards
  * - Gem levels: https://www.poewiki.net/wiki/Skill_gem
  * - Gem icons: src/data/gemData.js (web.poecdn.com)
+ *
+ * Quest-reward correction 2026-12-07 (a1q3, patch 3.30.0b; evidence in
+ * scripts/leveling-data/raw/quest-rewards-complete.json "corrections"):
+ * Removed 10 Templar/Scion entries (Armageddon Brand, Consecrated Path, Divine Ire, Dominating Blow, Firestorm, Flameblast, Penance Brand, Shock Nova, Shockwave Totem, Stormbind) from The Siren's Cadence: they duplicate the Act 3 Sever the Right Hand Templar column.
  *
  * Roster additions (91 gems, appended after the legacy rows; patch 3.30.0b):
  * built by scripts/leveling-data/build-gem-additions.js on 2026-11-16 from
@@ -2818,395 +2822,6 @@ export const gemAvailabilityData = {
         "questId": "a1q3",
         "classes": [
           "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Armageddon Brand": {
-    "gemId": "armageddon_brand",
-    "name": "Armageddon Brand",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9Bcm1hZ2VkZG9uQnJhbmQiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/2949aac373/ArmageddonBrand.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Consecrated Path": {
-    "gemId": "consecrated_path",
-    "name": "Consecrated Path",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9Ib2x5UGF0aEdlbSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/02319ba7c4/HolyPathGem.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Divine Ire": {
-    "gemId": "divine_ire",
-    "name": "Divine Ire",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9EaXZpbmVUZW1wZXN0IiwidyI6MSwiaCI6MSwic2NhbGUiOjF9XQ/fdb39b3013/DivineTempest.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar",
-          "Scion"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar",
-          "Scion"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Dominating Blow": {
-    "gemId": "dominating_blow",
-    "name": "Dominating Blow",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9Eb21pbmF0aW5nQmxvdyIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/430c8d6403/DominatingBlow.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Firestorm": {
-    "gemId": "firestorm",
-    "name": "Firestorm",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9GaXJlc3Rvcm0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/fc6447dde0/Firestorm.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar",
-          "Scion"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Witch",
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Flameblast": {
-    "gemId": "flameblast",
-    "name": "Flameblast",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9DaGFyZ2VkQmxhc3QiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/fd178bf46d/ChargedBlast.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar",
-          "Scion"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Witch",
-          "Templar",
-          "Scion"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Penance Brand": {
-    "gemId": "penance_brand",
-    "name": "Penance Brand",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9QZW5hbmNlQnJhbmRHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/644fc3d6eb/PenanceBrandGem.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Shock Nova": {
-    "gemId": "shock_nova",
-    "name": "Shock Nova",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9TaG9ja05vdmEiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/e070637129/ShockNova.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Shockwave Totem": {
-    "gemId": "shockwave_totem",
-    "name": "Shockwave Totem",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9TaG9ja3dhdmVUb3RlbSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/b2e5b61135/ShockwaveTotem.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "siosa",
-        "questName": "A Fixture of Fate",
-        "classes": []
-      },
-      {
-        "act": 6,
-        "source": "lilly",
-        "questName": "Fallen from Grace",
-        "classes": []
-      }
-    ]
-  },
-  "Stormbind": {
-    "gemId": "stormbind",
-    "name": "Stormbind",
-    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9TdG9ybWJpbmRTa2lsbEdlbSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/13428dbd43/StormbindSkillGem.png",
-    "type": "active",
-    "availability": [
-      {
-        "act": 1,
-        "source": "quest",
-        "questName": "The Siren's Cadence",
-        "questId": "a1q3",
-        "classes": [
-          "Templar",
-          "Scion"
-        ]
-      },
-      {
-        "act": 3,
-        "source": "quest",
-        "questName": "Sever the Right Hand",
-        "questId": "a3q3",
-        "classes": [
-          "Templar",
-          "Scion"
         ]
       },
       {
@@ -7771,6 +7386,67 @@ export const gemAvailabilityData = {
       }
     ]
   },
+  "Firestorm": {
+    "gemId": "firestorm",
+    "name": "Firestorm",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9GaXJlc3Rvcm0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/fc6447dde0/Firestorm.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Witch",
+          "Templar"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Flameblast": {
+    "gemId": "flameblast",
+    "name": "Flameblast",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9DaGFyZ2VkQmxhc3QiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/fd178bf46d/ChargedBlast.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Witch",
+          "Templar",
+          "Scion"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
   "Glacial Cascade": {
     "gemId": "glacial_cascade",
     "name": "Glacial Cascade",
@@ -7989,6 +7665,36 @@ export const gemAvailabilityData = {
         "classes": [
           "Witch",
           "Shadow",
+          "Scion"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Stormbind": {
+    "gemId": "stormbind",
+    "name": "Stormbind",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9TdG9ybWJpbmRTa2lsbEdlbSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/13428dbd43/StormbindSkillGem.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar",
           "Scion"
         ]
       },
@@ -8758,6 +8464,210 @@ export const gemAvailabilityData = {
         "classes": [
           "Marauder",
           "Scion"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Armageddon Brand": {
+    "gemId": "armageddon_brand",
+    "name": "Armageddon Brand",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9Bcm1hZ2VkZG9uQnJhbmQiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/2949aac373/ArmageddonBrand.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Consecrated Path": {
+    "gemId": "consecrated_path",
+    "name": "Consecrated Path",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9Ib2x5UGF0aEdlbSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/02319ba7c4/HolyPathGem.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Divine Ire": {
+    "gemId": "divine_ire",
+    "name": "Divine Ire",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9EaXZpbmVUZW1wZXN0IiwidyI6MSwiaCI6MSwic2NhbGUiOjF9XQ/fdb39b3013/DivineTempest.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar",
+          "Scion"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Dominating Blow": {
+    "gemId": "dominating_blow",
+    "name": "Dominating Blow",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9Eb21pbmF0aW5nQmxvdyIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/430c8d6403/DominatingBlow.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Penance Brand": {
+    "gemId": "penance_brand",
+    "name": "Penance Brand",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9QZW5hbmNlQnJhbmRHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/644fc3d6eb/PenanceBrandGem.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Shock Nova": {
+    "gemId": "shock_nova",
+    "name": "Shock Nova",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9TaG9ja05vdmEiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/e070637129/ShockNova.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar"
+        ]
+      },
+      {
+        "act": 3,
+        "source": "siosa",
+        "questName": "A Fixture of Fate",
+        "classes": []
+      },
+      {
+        "act": 6,
+        "source": "lilly",
+        "questName": "Fallen from Grace",
+        "classes": []
+      }
+    ]
+  },
+  "Shockwave Totem": {
+    "gemId": "shockwave_totem",
+    "name": "Shockwave Totem",
+    "icon": "https://web.poecdn.com/gen/image/WzMwLDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9TaG9ja3dhdmVUb3RlbSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/b2e5b61135/ShockwaveTotem.png",
+    "type": "active",
+    "availability": [
+      {
+        "act": 3,
+        "source": "quest",
+        "questName": "Sever the Right Hand",
+        "questId": "a3q3",
+        "classes": [
+          "Templar"
         ]
       },
       {
