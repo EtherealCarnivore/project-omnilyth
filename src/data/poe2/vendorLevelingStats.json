@@ -4,7 +4,7 @@
     "scrapedAt": "2026-05-22",
     "provenance": "Pre-launch. Modifier fragments derive from PoE 2 in-game stat text (stable 0.4->0.5). Movement-speed-tier and item-class fragments are best-effort and must be verified against the live game / poe2db scrape at the 2026-05-29 launch.",
     "searchCharLimit": 50,
-    "note": "PoE 2 vendor search matches the visible item text (name + stat lines), case-insensitive. | = OR, space = AND, ! = exclude. No sockets/links/colours. A fragment containing | is a top-level alternation, so it OR-joins safely and stays one OR group inside its own quotes in AND mode."
+    "note": "PoE 2 vendor search matches the visible item text (name + stat lines), case-insensitive. | = OR, space = AND, ! = exclude. No sockets/links/colours."
   },
   "groups": [
     {
@@ -40,15 +40,15 @@
       "label": "Item modifiers",
       "options": [
         { "id": "phys", "label": "Physical damage", "regex": "\\d.ph.*da" },
-        { "id": "ele", "label": "Elemental damage", "regex": "\\d.fi.*da|\\d.co.*da|\\d.li.*da", "verify": true },
+        { "id": "ele", "label": "Elemental damage", "regex": "\\d.el.*da" },
         { "id": "cold", "label": "Cold damage", "regex": "\\d.co.*da", "verify": true },
         { "id": "fire", "label": "Fire damage", "regex": "\\d.fi.*da" },
         { "id": "light", "label": "Lightning damage", "regex": "\\d.li.*da", "verify": true },
         { "id": "chaos", "label": "Chaos damage", "regex": "\\d.ch.*da", "verify": true },
         { "id": "spirit", "label": "+# Spirit", "regex": "to Spirit$", "verify": true },
         { "id": "accuracy", "label": "Accuracy", "regex": "acc." },
-        { "id": "life", "label": "Maximum Life", "regex": "\\d.to.m.+lif", "verify": true },
-        { "id": "mana", "label": "Maximum Mana", "regex": "\\d.to.m.+man", "verify": true }
+        { "id": "life", "label": "+# to maximum Life", "regex": "\\d.to.m.+lif", "verify": true },
+        { "id": "mana", "label": "+# to maximum Mana", "regex": "\\d.to.m.+man", "verify": true }
       ]
     },
     {
