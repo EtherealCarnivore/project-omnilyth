@@ -25,6 +25,7 @@ import { useGame } from './GameContext';
 const CACHE_KEY_PREFIX = 'poe_leagues_cache_v4_';
 const ACTIVE_LEAGUE_KEY_PREFIX = 'omnilyth_active_league_';
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 24h TTL
+const BETWEEN_LEAGUES_TTL = 10 * 60 * 1000;
 
 // Before the v4 fix PoE 2 only ever offered Standard/Hardcore, so a stored
 // PoE 2 pick is not a real choice. Drop it once so users land on the current
@@ -73,14 +74,11 @@ const FALLBACK_POE1 = [
 ];
 
 // PoE 2 fallback, used only when the API and cache both fail. Pin the
-// current challenge league here each league (Forbidden Rites since 0.5.5,
-// 2026-09-04; both it and Runes of Aldur end at 1.0 on 2026-12-11).
+// current challenge league here each league. Forbidden Rites and Runes of
+// Aldur ended 2026-12-07; add the 1.0 league here once GGG publishes its key
+// on api/trade2/data/leagues (launch 2026-12-11).
 const FALLBACK_POE2 = [
-  { value: 'Forbidden Rites', label: 'Forbidden Rites', kind: 'softcore', isCurrent: true },
-  { value: 'HC Forbidden Rites', label: 'HC Forbidden Rites', kind: 'hardcore', isCurrent: true },
-  { value: 'Runes of Aldur', label: 'Runes of Aldur', kind: 'softcore' },
-  { value: 'HC Runes of Aldur', label: 'HC Runes of Aldur', kind: 'hardcore' },
-  { value: 'Standard', label: 'Standard', kind: 'softcore' },
+  { value: 'Standard', label: 'Standard', kind: 'softcore', isCurrent: true },
   { value: 'Hardcore', label: 'Hardcore', kind: 'hardcore' },
 ];
 
@@ -193,7 +191,12 @@ export function LeagueProvider({ children }) {
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const { leagues: cachedLeagues, timestamp } = JSON.parse(cached);
-        if (Date.now() - timestamp < CACHE_TTL && cachedLeagues?.length) {
+        // A list with only permanent leagues was fetched between leagues
+        // (e.g. PoE 2's 2026-12-07 → 12-11 gap): re-check it soon so the
+        // new challenge league shows up shortly after launch, not a day later.
+        const between = cachedLeagues?.every(l => PERMANENT_LEAGUE_NAMES.has(l.value));
+        const ttl = between ? BETWEEN_LEAGUES_TTL : CACHE_TTL;
+        if (Date.now() - timestamp < ttl && cachedLeagues?.length) {
           setLeagues(cachedLeagues);
           setLeagueState(prev => {
             const exists = cachedLeagues.some(l => l.value === prev);

@@ -57,8 +57,6 @@ export const poe2LevelingActs = [
         ],
         tips: [
           { content: "Starting zone. The \"Reaching Clearfell\" quest grants your first Uncut Skill Gem (L1) — claim it before moving on.", freshOnly: true },
-          { content: "Forbidden Rites (0.5.5): every campaign area has a Ritual, plus boss Ritual clusters along the way. They're worth doing while leveling for currency and gear. Campaign Expeditions start at Act 4.", freshOnly: false },
-          { content: "Runes of Aldur league only: from Act 1 on, every area holds an Ezomyte Remnant — fill its rune slots to raise empowered Runic enemies for rewards. They drop Verisium and currency that upgrade your gear mid-campaign.", freshOnly: false },
         ],
       },
       {

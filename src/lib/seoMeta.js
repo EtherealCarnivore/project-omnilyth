@@ -237,14 +237,14 @@ export const ROUTE_META = {
 
   // ─── PoE 2 surfaces ────────────────────────────────────────────────────
   '/poe2': {
-    title: 'Path of Exile 2 Tools — Forbidden Rites (0.5.5)',
-    description: 'Omnilyth tools for Path of Exile 2 patch 0.5.5 and the Forbidden Rites league: item and waystone regex, Liquid Emotion anointing, vendor leveling regex and an act-by-act leveling guide.',
+    title: 'Path of Exile 2 Tools — 1.0 Conquerors of Wraeclast',
+    description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, Liquid Emotion anointing, vendor leveling regex and an act-by-act leveling tracker.',
     kind: 'doc',
     noindex: true,
   },
   '/poe2/runes-of-aldur': {
-    title: 'Runes of Aldur — PoE 2 Patch 0.5 Summary',
-    description: 'Path of Exile 2 patch 0.5 "Return of the Ancients" explained: Runes of Aldur league mechanic (now core), 300+ atlas nodes, two new ascendancies, Runic Ward, Kalguuran skill gems.',
+    title: 'Runes of Aldur — PoE 2 Patch 0.5 Summary (Archived)',
+    description: 'Archived summary of Path of Exile 2 patch 0.5 "Return of the Ancients": the Runes of Aldur league mechanic, two new ascendancies, Runic Ward and Kalguuran skill gems. Superseded by 1.0.',
     kind: 'doc',
   },
   '/poe2/crafting/item-regex': {

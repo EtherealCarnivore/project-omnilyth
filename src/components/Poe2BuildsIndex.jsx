@@ -24,10 +24,10 @@ export default function Poe2BuildsIndex() {
         </p>
       </header>
 
-      {/* Pre-launch banner — frames why the grid is sparse today */}
+      {/* Frames why the grid is sparse today */}
       <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/[0.04] p-3 text-xs text-cyan-200/80">
-        <strong className="font-semibold text-cyan-200">Creator builds drop with PoE 2 0.5 on May 29.</strong>{' '}
-        Today's grid shows the official GGG reference example only; featured creator content fills in as 0.5 ships and builds get authored against the live game.
+        <strong className="font-semibold text-cyan-200">Featured builds return for 1.0.</strong>{' '}
+        1.0 changes the passive tree and several ascendancies, so creator builds get added once they're written against the live game. For now the grid shows GGG's reference example.
       </div>
 
       {/* Card grid */}
