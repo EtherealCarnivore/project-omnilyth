@@ -3,6 +3,7 @@
  * Manages leveling build plan state: selected gems, progress tracking, socket goals
  */
 import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { gemColors } from '../data/leveling/gemColors';
 
 const LevelingPlanContext = createContext();
 
@@ -277,8 +278,12 @@ export function estimateGemLevel(gemData) {
   return 1;
 }
 
-// Helper: Estimate gem socket colors based on name (exported for playbookGemParser)
+// Helper: gem socket colour (R/G/B, W for white gems) from datamined gem data,
+// with a name heuristic for gems the data does not cover (exported for playbookGemParser)
 export function estimateGemColors(gemName) {
+  const known = gemColors[gemName] ?? gemColors[`${gemName} Support`];
+  if (known) return known;
+
   const name = gemName.toLowerCase();
 
   // Support gems (usually same color as what they support)
