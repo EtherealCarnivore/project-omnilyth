@@ -5,7 +5,8 @@
  * from the gem's name.
  *
  * Colour = the gem's primary attribute: strength R, dexterity G,
- * intelligence B, none W (white gems such as Portal or the Hex-curse supports).
+ * intelligence B, none W (white gems: Portal, Detonate Mines, Vaal Breach,
+ * Convocation, Eclipse Support and the four Pacts).
  *
  * Sources (pinned commits, fetched from GitHub):
  *   A. RePoE export, data/gems.json (game version 3.30.0.2): the `color` field,

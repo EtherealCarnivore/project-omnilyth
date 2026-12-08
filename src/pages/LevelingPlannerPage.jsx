@@ -262,6 +262,8 @@ export default function LevelingPlannerPage() {
     if (R > 0) parts.push({ count: R, color: 'R', colorLower: 'r' });
     if (G > 0) parts.push({ count: G, color: 'G', colorLower: 'g' });
     if (B > 0) parts.push({ count: B, color: 'B', colorLower: 'b' });
+    // White gems fit any socket, so they add nothing to search for.
+    if (parts.length === 0) return;
 
     // Pattern 1: 3G-1R
     patterns.push(parts.map(p => `${p.count}${p.color}`).join('-'));

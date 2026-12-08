@@ -22,7 +22,14 @@ export function LevelingPlanProvider({ children }) {
   const [plan, setPlan] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : defaultPlan;
+      if (!saved) return defaultPlan;
+      const parsed = JSON.parse(saved);
+      // Gem colours are always derived (never user-set), so refresh them: plans
+      // saved before colours came from gem data hold name-guessed colours.
+      return {
+        ...parsed,
+        gems: (parsed.gems || []).map(g => (g?.name ? { ...g, colors: estimateGemColors(g.name) } : g)),
+      };
     } catch (err) {
       console.error('Failed to load leveling plan:', err);
       return defaultPlan;
@@ -161,7 +168,7 @@ export function LevelingPlanProvider({ children }) {
 
   // Calculate socket requirements for current plan
   const socketRequirements = useMemo(() => {
-    const counts = { R: 0, G: 0, B: 0 };
+    const counts = { R: 0, G: 0, B: 0, W: 0 };
     plan.gems.forEach(gem => {
       gem.colors.split('').forEach(color => {
         if (counts[color] !== undefined) counts[color]++;
@@ -173,12 +180,14 @@ export function LevelingPlanProvider({ children }) {
     if (counts.R > 0) parts.push(`${counts.R}R`);
     if (counts.G > 0) parts.push(`${counts.G}G`);
     if (counts.B > 0) parts.push(`${counts.B}B`);
+    if (counts.W > 0) parts.push(`${counts.W}W`);
 
     return {
       R: counts.R,
       G: counts.G,
       B: counts.B,
-      total: counts.R + counts.G + counts.B,
+      W: counts.W,
+      total: counts.R + counts.G + counts.B + counts.W,
       string: parts.join('-'),
     };
   }, [plan.gems]);
@@ -281,8 +290,8 @@ export function estimateGemLevel(gemData) {
 // Helper: gem socket colour (R/G/B, W for white gems) from datamined gem data,
 // with a name heuristic for gems the data does not cover (exported for playbookGemParser)
 export function estimateGemColors(gemName) {
-  const known = gemColors[gemName] ?? gemColors[`${gemName} Support`];
-  if (known) return known;
+  if (Object.hasOwn(gemColors, gemName)) return gemColors[gemName];
+  if (Object.hasOwn(gemColors, `${gemName} Support`)) return gemColors[`${gemName} Support`];
 
   const name = gemName.toLowerCase();
 
