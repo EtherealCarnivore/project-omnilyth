@@ -22,7 +22,8 @@
     "leveling-data:merge": "node scripts/leveling-data/merge-data-sources.js",
     "leveling-data:gem-sources": "node scripts/leveling-data/build-gem-additions.js",
     "leveling-data:gems": "node scripts/leveling-data/transform-gem-data.js",
-    "leveling-data:gems:refresh": "node scripts/leveling-data/build-gem-additions.js --refresh && node scripts/leveling-data/transform-gem-data.js"
+    "leveling-data:gems:refresh": "node scripts/leveling-data/build-gem-additions.js --refresh && node scripts/leveling-data/transform-gem-data.js",
+    "featured-creators:refresh": "node scripts/refresh-featured-creators.js"
   },
   "dependencies": {
     "fuse.js": "^7.1.0",
