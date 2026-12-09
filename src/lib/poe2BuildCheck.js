@@ -206,7 +206,7 @@ export function checkBuildFile(text, { tree = null, names = null } = {}) {
       const blind = build.unknown.length > 0 || (doc.ascendancy && build.classGuessed);
       if (blind) add('info', 'passives', `Connections weren't checked: the file has content that isn't in the ${tree.version} tree. That's normal for builds from a newer patch.`);
       const loose = blind ? [] : [...new Set(validate(tree, ctx, taken).map((p) => p.hash))].map((h) => tree.nodes.get(h)?.n || tree.nodes.get(h)?.i);
-      if (loose.length) add('warning', 'passives', `${count(loose.length, 'passive')} not connected to the ${ctx.cls.name} start${at}: ${some(loose)}.`);
+      if (loose.length) add('warning', 'passives', `${count(loose.length, 'passive')} not connected to the ${ctx.cls.name} start${at} in the ${tree.version} tree: ${some(loose)}.`);
       const pts = pointTotals(tree, taken, build.weaponSets);
       if (pts.used > pts.max) add('warning', 'passives', `Uses ${pts.used} passive points${at}; a character has ${pts.max}.`);
       if (pts.asc > pts.ascMax) add('warning', 'passives', `Uses ${pts.asc} ascendancy points${at}; a character has ${pts.ascMax}.`);

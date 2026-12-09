@@ -182,7 +182,7 @@ export default function Poe2BuildFileLint() {
           />
           <p className="text-xs text-zinc-400">
             Checked against the{' '}
-            <a href={SPEC_URL} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2">
+            <a href={SPEC_URL} target="_blank" rel="noopener noreferrer" className="text-zinc-200 hover:text-white underline decoration-zinc-500 underline-offset-2">
               official format
             </a>
             {tablesState === 'ready' && ` and the ${tables.tree.version} passive tree`}

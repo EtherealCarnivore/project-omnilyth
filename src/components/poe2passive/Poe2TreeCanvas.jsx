@@ -67,7 +67,7 @@ function addShape(path, { t, x, y }, r) {
 }
 
 const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
-  { tree, ctx, art, allocated, weaponSets, attributes, previewAdd, previewRemove, searchHits, invalid, onNodeClick, onNodeContext, onHover },
+  { tree, ctx, art, allocated, weaponSets, attributes, previewAdd, previewRemove, searchHits, invalid, hover, onNodeClick, onNodeContext, onHover },
   ref,
 ) {
   const canvasRef = useRef(null);
@@ -187,6 +187,9 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
   const hoverRaf = useRef(null);
   const lastHover = useRef(null);
   const touched = useRef(false);
+  useEffect(() => {
+    lastHover.current = hover; // the page also clears it, e.g. after loading a file
+  }, [hover]);
   const cbs = useRef({ onNodeClick, onNodeContext, onHover });
   cbs.current = { onNodeClick, onNodeContext, onHover };
 

@@ -10,6 +10,8 @@ import { gemName, loadBuildNames, slotName } from '../../lib/poe2BuildNames';
 import Poe2MarkupRenderer from '../Poe2MarkupRenderer';
 
 const H2 = 'text-xs uppercase tracking-wider text-zinc-400 mb-1.5';
+// Far more than any real build lists; a file can hold a hundred thousand.
+const SHOWN = 200;
 const CARD = 'rounded bg-zinc-900/70 border border-white/[0.06] px-2 py-1.5';
 const asObject = (e) => (typeof e === 'string' ? { id: e } : e && typeof e === 'object' ? e : null);
 const entries = (list) => (Array.isArray(list) ? list.map(asObject).filter(Boolean) : []);
@@ -103,7 +105,7 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
         <h2 className={H2}>Skills</h2>
         {skills.length === 0 && none}
         <ul className="space-y-1.5">
-          {skills.map((s, i) => {
+          {skills.slice(0, SHOWN).map((s, i) => {
             const supports = entries(s.support_skills).filter((x) => inStage(x, stage));
             return (
               <li key={i} className={CARD}>
@@ -113,7 +115,7 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
                 </div>
                 {supports.length > 0 && (
                   <ul className="mt-0.5 text-xs text-zinc-400">
-                    {supports.map((x, j) => (
+                    {supports.slice(0, 50).map((x, j) => (
                       <li key={j}>
                         <div className="flex items-baseline justify-between gap-2">
                           <span>{gemName(names, x.id)}</span>
@@ -129,13 +131,14 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
             );
           })}
         </ul>
+        {skills.length > SHOWN && <p className="mt-1.5 text-xs text-zinc-400">and {skills.length - SHOWN} more</p>}
       </section>
 
       <section>
         <h2 className={H2}>Gear</h2>
         {gear.length === 0 && none}
         <ul className="space-y-1.5">
-          {gear.map((g, i) => (
+          {gear.slice(0, SHOWN).map((g, i) => (
             <li key={i} className={CARD}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-zinc-300">{slotName(g.inventory_id)}</span>
@@ -146,6 +149,7 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
             </li>
           ))}
         </ul>
+        {gear.length > SHOWN && <p className="mt-1.5 text-xs text-zinc-400">and {gear.length - SHOWN} more</p>}
       </section>
 
       {passiveNotes.length > 0 && (

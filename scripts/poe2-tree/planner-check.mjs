@@ -212,6 +212,23 @@ ok(fresh.name && fresh.ascendancy === 'Sorceress1' && Array.isArray(fresh.passiv
   const moved = save(twice, { weaponSets: new Map([[hash(ids[0]), 2]]) });
   ok(at(moved, 10).weaponSets.get(hash(ids[0])) === 1 && at(moved, 100).weaponSets.get(hash(ids[0])) === 2, 'a weapon-set change stays in the final stage');
 
+  const long = load({ ...base, passives: [{ id: ids[0], level_interval: [1, 100], weapon_set: 1 }, { id: ids[1], level_interval: [30, 100] }] });
+  const split = save(long, { weaponSets: new Map([[hash(ids[0]), 2]]) });
+  ok(at(split, 10).weaponSets.get(hash(ids[0])) === 1 && at(split, 100).weaponSets.get(hash(ids[0])) === 2, 'also when one entry covers every level');
+  const short = save(load({ ...base, passives: [ids[0], { id: ids[1], level_interval: [30, 90] }] }), { weaponSets: new Map([[hash(ids[0]), 1]]) });
+  ok(at(short, 95).allocated.has(hash(ids[0])), 'a plan that stops early does not shorten the others');
+  const noted = save(load({ ...base, passives: [{ id: ids[0], additional_text: 'first' }, { id: ids[0], additional_text: 'second' }] }), { weaponSets: new Map([[hash(ids[0]), 1]]) });
+  ok(noted.passives.length === 1 && noted.passives[0].additional_text === 'first\n\nsecond', 'merging repeated entries keeps every note');
+
+  // Switching ascendancy inside a class leaves nothing of the old one.
+  const sorc = tree.classes.findIndex((c) => c.name === 'Sorceress');
+  const [from, to] = [0, 1].map((i) => tree.classes[sorc].ascendancies[i]);
+  const oldAsc = [...tree.nodes.values()].filter((n) => n.a === from.area && n.i).map((n) => n.i);
+  const sp = load({ name: 'Case', ascendancy: from.id, passives: oldAsc });
+  const toCtx = classContext(tree, sorc, 2);
+  const onlyNew = save(sp, { classIndex: sorc, ascIndex: 2, allocated: initialAllocation(toCtx) });
+  ok(onlyNew.ascendancy === to.id && onlyNew.passives.length === 0, 'an ascendancy switch leaves no old ascendancy passives');
+
   // Attribute picks and the author's own words.
   const attrId = [...tree.nodes.values()].find((n) => n.t === 'attribute' && n.i).i;
   const note = (text) => load({ ...base, passives: [{ id: attrId, additional_text: text }] });

@@ -26,7 +26,7 @@ import Poe2StageStrip from '../components/poe2passive/Poe2StageStrip';
 import RenderGuard from '../components/RenderGuard';
 import Poe2MarkupRenderer from '../components/Poe2MarkupRenderer';
 import { getBuildBySlug } from '../data/builds';
-import { classContext, findPath, removeNode, initialAllocation, pointTotals, validate, displayNode, nodeCost } from '../lib/poe2Tree/graph';
+import { connectedSet, classContext, findPath, removeNode, initialAllocation, pointTotals, validate, displayNode, nodeCost } from '../lib/poe2Tree/graph';
 import { iconStyle, usePoe2TreeArt } from '../lib/poe2Tree/art';
 import { loadPoe2Tree } from '../lib/poe2Tree/load';
 import { decodeTreeCode, codeToState, stateToCode, extractCode, officialTreeUrl } from '../lib/poe2Tree/treeLink';
@@ -78,7 +78,7 @@ export default function Poe2PassiveTreePage() {
     );
   }
   return (
-    <RenderGuard message="This build couldn't be shown; its file may be damaged." resetLabel="Discard it and start again" onReset={forgetSaved}>
+    <RenderGuard message="This build couldn't be shown; its file may be damaged." retryLabel="Go back to the last saved build" resetLabel="Delete the saved build and start again" onReset={forgetSaved}>
       <Planner tree={tree} />
     </RenderGuard>
   );
@@ -142,8 +142,15 @@ function Planner({ tree }) {
 
   // Keep the URL hash in step with the tree, also after the sidebar link to
   // this page drops it. Browsers limit how often this may be called.
+  const synced = useRef(null);
   useEffect(() => {
-    if (window.location.hash === `#${shareCode}`) return;
+    const { hash } = window.location;
+    // Same tree but another address: Back, or a link. onHash below opens that one.
+    if (hash === `#${shareCode}` || (hash && synced.current === shareCode)) {
+      synced.current = shareCode;
+      return;
+    }
+    synced.current = shareCode;
     try {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${shareCode}`);
     } catch {
@@ -198,7 +205,17 @@ function Planner({ tree }) {
   useEffect(() => {
     const onHash = () => {
       const code = window.location.hash.slice(1);
-      if (code && code !== shareCode) applyCode(code, { fromLink: true });
+      if (!code || code === shareCode) return;
+      if (code !== readSaved()?.code) {
+        applyCode(code, { fromLink: true });
+        return;
+      }
+      // Back to the saved build: bring its file back too, not just the tree.
+      loads.current++;
+      setState(initialState(tree));
+      setStageIndex(null);
+      setHover(null);
+      setNotice(null);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -235,10 +252,17 @@ function Planner({ tree }) {
   // ─── actions ─────────────────────────────────────────────────────────────
   function showStage(i) {
     setStageIndex(i);
-    setNotice(null);
+    setNotice((n) => (n?.undo ? n : null));
   }
 
   const readOnlyNotice = useCallback(() => setNotice({ kind: 'info', text: 'Earlier stages are view only. Choose "Edit final tree" to make changes.' }), []);
+
+  // Undo would also throw away what was done since, so an edit withdraws it.
+  // An edit also wins over a build that's still downloading.
+  const onEdit = useCallback(() => {
+    loads.current++;
+    setNotice((n) => (n?.undo ? null : n));
+  }, []);
 
   const onNodeClick = useCallback(
     (hash) => {
@@ -246,6 +270,7 @@ function Planner({ tree }) {
         readOnlyNotice();
         return;
       }
+      onEdit();
       setState((s) => {
         const c = classContext(tree, s.classIndex, s.ascIndex);
         if (s.allocated.has(hash)) {
@@ -270,7 +295,7 @@ function Planner({ tree }) {
         return { ...s, allocated: next, weaponSets: ws, order: [...s.order, ...p] };
       });
     },
-    [tree, bucket, isFinal, readOnlyNotice],
+    [tree, bucket, isFinal, readOnlyNotice, onEdit],
   );
 
   // Right-click an allocated attribute node: cycle Str → Dex → Int → any.
@@ -283,6 +308,7 @@ function Planner({ tree }) {
         readOnlyNotice();
         return;
       }
+      onEdit();
       setState((s) => {
         if (!s.allocated.has(hash)) return s;
         const asc = s.ascIndex ? tree.classes[s.classIndex].ascendancies[s.ascIndex - 1] : null;
@@ -296,7 +322,7 @@ function Planner({ tree }) {
         return { ...s, attributes: at };
       });
     },
-    [tree, isFinal, readOnlyNotice],
+    [tree, isFinal, readOnlyNotice, onEdit],
   );
 
   /** What to go back to if replacing the tree was a mistake; null when there's nothing to lose. */
@@ -309,18 +335,24 @@ function Planner({ tree }) {
     setState(previous);
     setStageIndex(null);
     setHover(null);
-    setNotice(null);
+    setNotice({ kind: 'info', text: 'Change undone.' });
+    panelButtonRef.current?.focus(); // the Undo button is about to go away
   }
 
   function changeClass(classIndex, ascIndex) {
     const { allocated } = state; // the final tree, whichever stage is on screen
     const before = undoPoint();
+    loads.current++;
     setStageIndex(null);
     const c = classContext(tree, classIndex, ascIndex);
     // Keep main-tree passives only when the start node is the same (two classes share each start).
     const sameStart = c.startHash === ctx.startHash;
     const keep = new Set(initialAllocation(c));
     if (sameStart) for (const h of allocated) if (!tree.nodes.get(h).a) keep.add(h);
+    // Drop what hung on something the new class doesn't have (Pathfinder's second start).
+    const held = connectedSet(tree, ctx, allocated);
+    const holds = connectedSet(tree, c, keep);
+    for (const h of [...keep]) if (held.has(h) && !holds.has(h)) keep.delete(h);
     const next = removeNode(tree, c, keep, -1).allocated;
     const changed = {
       ...state,
@@ -334,7 +366,9 @@ function Planner({ tree }) {
     // The file's stages belong to the class it's for now.
     if (changed.doc) changed.doc = JSON.parse(serializeBuildFile(tree, changed, { doc: changed.doc }));
     setState(changed);
-    setNotice(sameStart || allocated.size <= 2 ? null : { kind: 'info', text: `Switched to ${c.cls.name}: a different start, so the tree was cleared.`, undo: before });
+    const lost = [...allocated].filter((h) => !next.has(h) && !['start', 'ascStart'].includes(tree.nodes.get(h).t)).length;
+    const text = sameStart ? `Switched to ${c.asc?.name || c.cls.name}: ${lost} passive${lost === 1 ? '' : 's'} removed.` : `Switched to ${c.cls.name}: a different start, so the tree was cleared.`;
+    setNotice(lost ? { kind: 'info', text, undo: before } : null);
   }
 
   function applyCode(input, { fromLink = false } = {}) {
@@ -585,7 +619,10 @@ function Planner({ tree }) {
 
       {/* Always there, so screen readers announce what appears in it. */}
       <p role="status" className="sr-only">
-        {copied ? 'Copied' : notice?.text}
+        {notice?.text}
+      </p>
+      <p role="status" className="sr-only">
+        {copied ? 'Copied' : searchHits ? `${searchHits.size} match${searchHits.size === 1 ? '' : 'es'}` : ''}
       </p>
       {notice && (
         <div
@@ -596,11 +633,11 @@ function Planner({ tree }) {
         >
           <span className="flex-1">{notice.text}</span>
           {notice.undo && (
-            <button onClick={() => undo(notice.undo)} className="underline underline-offset-2 hover:text-white">
+            <button onClick={() => undo(notice.undo)} className="-my-1.5 min-h-11 min-w-11 lg:my-0 lg:min-h-6 lg:min-w-6 underline underline-offset-2 hover:text-white">
               Undo
             </button>
           )}
-          <button onClick={() => setNotice(null)} className="text-zinc-400 hover:text-zinc-200" aria-label="Dismiss">
+          <button onClick={() => setNotice(null)} className="-my-1.5 min-h-11 min-w-11 lg:my-0 lg:min-h-6 lg:min-w-6 text-zinc-400 hover:text-zinc-200" aria-label="Dismiss">
             ×
           </button>
         </div>
@@ -622,6 +659,7 @@ function Planner({ tree }) {
             previewRemove={preview.remove}
             searchHits={searchHits}
             invalid={invalid}
+            hover={hover}
             onNodeClick={onNodeClick}
             onNodeContext={onNodeContext}
             onHover={setHover}
@@ -642,7 +680,9 @@ function Planner({ tree }) {
 
           {/* Hover card */}
           {hoverNode && (
-            <div className="absolute left-3 bottom-3 max-w-sm bg-zinc-950/95 border border-white/[0.1] rounded-lg p-3 text-sm pointer-events-none shadow-xl">
+            <div
+              className={`absolute left-3 max-w-sm bg-zinc-950/95 border border-white/[0.1] rounded-lg p-3 text-sm pointer-events-none shadow-xl ${drawerOpen ? 'top-3 right-3 lg:top-auto lg:right-auto lg:bottom-3' : 'bottom-3 right-14 lg:right-auto'}`}
+            >
               <div className="flex items-center gap-2">
                 {hoverIcon && <span aria-hidden="true" className="shrink-0" style={hoverIcon} />}
                 <span className={`font-semibold ${hoverNode.t === 'keystone' ? 'text-amber-200' : hoverNode.t === 'notable' ? 'text-amber-100' : 'text-zinc-100'}`}>{hoverNode.n || 'Passive'}</span>
@@ -670,6 +710,9 @@ function Planner({ tree }) {
                   {canPick && touch && (
                     <button onClick={() => onNodeContext(hover)} className="pointer-events-auto mt-2 block min-h-11 px-3 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200">
                       Change attribute
+                      <span role="status" className="sr-only">
+                        : {hoverNode.n}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -711,7 +754,10 @@ function Planner({ tree }) {
                   doc={state.doc}
                   name={state.name ?? (typeof state.doc?.name === 'string' ? state.doc.name : '')}
                   namePlaceholder={`${ctx.cls.name} passive tree`}
-                  onRename={(name) => setState((s) => ({ ...s, name }))}
+                  onRename={(name) => {
+                    onEdit();
+                    setState((s) => ({ ...s, name }));
+                  }}
                   stage={stages.length > 1 ? shownStage : null}
                   passiveNotes={noteList}
                   unknown={unknown}
@@ -778,7 +824,7 @@ function Planner({ tree }) {
                     <section>
                       <h2 className="text-xs uppercase tracking-wider text-red-400 mb-1">Needs attention</h2>
                       <p className="text-xs text-zinc-400">
-                        {problems.length} passive{problems.length === 1 ? ' is' : 's are'} not connected to your start or not allowed for this class (dashed red). Allocate a path to them, or click them to remove.
+                        {problems.length} passive{problems.length === 1 ? ' is' : 's are'} not connected to your start or not allowed for this class (dashed red). {unknown.length > 0 ? `They may connect through passives that aren't in the ${tree.version} tree.` : 'Allocate a path to them, or click them to remove.'}
                       </p>
                     </section>
                   )}

@@ -306,6 +306,16 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
   const setChanged = (hash) => setOf(hash) !== (before.weaponSets.get(hash) || 0);
   const attrChanged = (hash) => (attributes.get(hash) ?? null) !== (before.attributes.get(hash) ?? null);
 
+  // A passive can be listed more than once, each time with its own note. Its
+  // entries become one when it changes, so that one gets every note.
+  const notesOf = new Map();
+  for (const e of listOf(doc?.passives)) {
+    const hash = tree.byStringId.get(entryId(e));
+    const text = e && typeof e === 'object' ? e.additional_text : null;
+    if (hash == null || typeof text !== 'string' || !text.trim() || !activeAt(e, stage.to)) continue;
+    notesOf.set(hash, (notesOf.get(hash) || new Set()).add(text));
+  }
+
   const written = new Set();
   const passives = [];
   for (const e of listOf(doc?.passives)) {
@@ -331,7 +341,7 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
     if (reachesBack) passives.push({ ...(typeof e === 'string' ? { id: e } : e), level_interval: [rawStart(e), stage.from - 1] });
     if (!desired.has(hash) || written.has(hash)) continue; // removed, or already rewritten
     written.add(hash);
-    passives.push(updateEntry(reachesBack ? { ...(typeof e === 'string' ? { id: e } : e), level_interval: [stage.from, stage.to] } : e, hash));
+    passives.push(updateEntry(reachesBack ? { ...(typeof e === 'string' ? { id: e } : e), level_interval: [stage.from, levelRange(e)[1]] } : e, hash));
   }
   // A multiple-choice parent the file left out is implied by its option.
   const implied = new Set([...desired].map((h) => tree.nodes.get(h).f).filter((f) => f?.mco).map((f) => Number(f.p)));
@@ -349,6 +359,8 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
     const ws = setOf(hash);
     if (ws) obj.weapon_set = ws;
     else delete obj.weapon_set;
+    const texts = [...(notesOf.get(hash) || [])];
+    if (texts.length > 1) obj.additional_text = texts.filter((t) => !ATTR_ONLY.test(plainText(t).trim())).join('\n\n');
     if (tree.nodes.get(hash).t === 'attribute') {
       const attr = Object.entries(tree.attributeChoices).find(([, h]) => h === attributes.get(hash))?.[0] ?? null;
       const text = withAttribute(obj.additional_text, attr);
