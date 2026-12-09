@@ -230,8 +230,8 @@ export const ROUTE_META = {
     kind: 'tool',
   },
   '/library': {
-    title: 'Regex Library — Saved Patterns Across Omnilyth',
-    description: "View, edit, copy, and delete every regex pattern you've saved from any Omnilyth tool, in one place.",
+    title: 'Regex Library — Suggested and Saved Patterns',
+    description: "Ready-made Path of Exile 2 searches for leveling and waystones, plus every regex pattern you've saved from any Omnilyth tool.",
     kind: 'tool',
   },
 
@@ -272,7 +272,7 @@ export const ROUTE_META = {
   },
   '/poe2/leveling/vendor-regex': {
     title: 'PoE 2 Vendor Leveling Regex — Find Gear Fast',
-    description: 'Generate a vendor-window search pattern to highlight Path of Exile 2 leveling gear by slot and stat — movement speed, life, resists, spirit, and more, under the 50-char cap.',
+    description: 'Generate a vendor-window search pattern to highlight Path of Exile 2 leveling gear by slot and stat — movement speed, life, resists, spirit, and more, under the 250-character cap.',
     kind: 'tool',
   },
   '/poe2/leveling/mode': {
