@@ -3,12 +3,7 @@
  * query.mjs — read the page-analytics dataset written by the Worker's
  * POST /beacon (workers/poe-ninja-proxy.js handleBeacon).
  *
- * Env: OMNILYTH_ANALYTICS_TOKEN (needs "Account Analytics: Read"; kept apart
- *      from CLOUDFLARE_API_TOKEN so wrangler never picks up a read-only token).
- *      On Windows it is also read from the user environment, so a terminal
- *      opened before the variable was set still finds it.
- *      CLOUDFLARE_API_TOKEN is used as a fallback.
- *      CLOUDFLARE_ACCOUNT_ID (defaults to the account in wrangler.toml).
+ * Token and dataset layout: see lib.mjs. For charts, use board.mjs.
  *
  * Usage: node scripts/analytics/query.mjs [report] [--days 7] [--game poe1|poe2] [--json]
  *
@@ -20,38 +15,12 @@
  *   --times      views by hour of day and weekday (UTC)
  *   --all        every report above
  *
- * Dataset columns: blob1 path, blob2 event (view/leave/click), blob3 game,
- * blob4 viewport, blob5 country, blob6 click target, blob7 click placement,
- * blob8 referrer domain ('direct' when none; set on landing views only),
- * double1 visible ms.
- *
- * Analytics Engine samples at high volume; every aggregate is weighted by
- * _sample_interval so the numbers stay unbiased.
- *
  * The script ends by falling off the end rather than process.exit(): exiting
  * while fetch's sockets are still closing trips a libuv assertion on Windows
  * (exit code 9).
  */
 
-import { execFileSync } from 'node:child_process';
-
-const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID || 'de762c1447c2671cda02a6d5412acf1c';
-const TOKEN = process.env.OMNILYTH_ANALYTICS_TOKEN || userEnvToken() || process.env.CLOUDFLARE_API_TOKEN;
-const DATASET = 'omnilyth_pageviews';
-
-function userEnvToken() {
-  if (process.platform !== 'win32') return null;
-  try {
-    const out = execFileSync('reg', ['query', 'HKCU\\Environment', '/v', 'OMNILYTH_ANALYTICS_TOKEN'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    const m = out.match(/OMNILYTH_ANALYTICS_TOKEN\s+REG_\w+\s+(\S+)/);
-    return m ? m[1] : null;
-  } catch {
-    return null;
-  }
-}
+import { DATASET, TOKEN, runSql } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -66,17 +35,6 @@ const reports = picked.length ? picked : ['pages'];
 function fail(msg) {
   console.error(msg);
   process.exitCode = 1;
-}
-
-async function runSql(query) {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/analytics_engine/sql`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}` },
-    body: query,
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`Analytics Engine SQL API -> HTTP ${res.status}\n${text}`);
-  return JSON.parse(text).data;
 }
 
 const n = (v) => Math.round(Number(v) || 0);

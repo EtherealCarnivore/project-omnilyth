@@ -640,7 +640,9 @@ async function handleBeacon(request, env, origin) {
     return ok;
   }
 
-  const path = typeof body.p === 'string' ? body.p.toLowerCase() : '';
+  // '/x/' and '/x' are the same page; store one spelling.
+  const rawPath = typeof body.p === 'string' ? body.p.toLowerCase() : '';
+  const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
   if (!BEACON_PATH_RE.test(path)) return ok;
   const event = BEACON_EVENTS.includes(body.e) ? body.e : 'leave';
   const game = BEACON_GAMES.includes(body.g) ? body.g : 'poe1';

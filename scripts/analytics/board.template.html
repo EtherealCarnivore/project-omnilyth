@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omnilyth Analytics</title>
+<style>
+  :root {
+    --bg: #09090b; --card: #18181b; --line: #27272a; --text: #fafafa; --muted: #a1a1aa; --faint: #71717a;
+    --poe1: #f97316; --poe2: #22d3ee; --accent: #f59e0b; --up: #4ade80; --down: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
+  .seg button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 6px; color: var(--muted); font-weight: 500; }
+  .seg button[aria-pressed="true"] { background: #27272a; color: var(--text); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .value { font-size: 28px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .delta { font-size: 12px; color: var(--faint); margin-top: 2px; }
+  .kpi .delta.up { color: var(--up); } .kpi .delta.down { color: var(--down); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h2 { font-size: 15px; margin: 0; }
+  .card .hint { color: var(--faint); font-size: 12px; margin: 2px 0 12px; }
+  .empty { color: var(--faint); padding: 28px 0; text-align: center; }
+  .chart svg { overflow: visible; }
+  .chart figure { margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; word-break: break-all; }
+  th { color: var(--muted); font-weight: 500; cursor: pointer; user-select: none; }
+  th[aria-sort] { color: var(--text); }
+  .table-wrap { overflow-x: auto; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .note { color: var(--faint); font-size: 12px; margin-top: 24px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Omnilyth analytics</h1>
+      <div class="sub" id="range"></div>
+    </div>
+    <div class="seg" role="group" aria-label="Game">
+      <button data-game="all" aria-pressed="true">Both games</button>
+      <button data-game="poe1" aria-pressed="false">PoE 1</button>
+      <button data-game="poe2" aria-pressed="false">PoE 2</button>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card wide"><h2>Traffic</h2><p class="hint" id="traffic-hint">Page views, stacked by game</p><div class="chart" id="traffic"></div></div>
+    <div class="card"><h2>Top pages</h2><p class="hint">Page views</p><div class="chart" id="pages"></div></div>
+    <div class="card"><h2>Time on page</h2><p class="hint">Seconds the tab was visible, per page view (log scale; box = middle half, line = median)</p><div class="chart" id="dwell"></div></div>
+    <div class="card"><h2>How long people stay</h2><p class="hint">All page views that lasted at least a second</p><div class="chart" id="dwell-hist"></div></div>
+    <div class="card"><h2>When people visit</h2><p class="hint" id="heat-hint"></p><div class="chart" id="heat"></div></div>
+    <div class="card"><h2>Where visitors came from</h2><p class="hint">First page of each visit, by referring site</p><div class="chart" id="sources"></div></div>
+    <div class="card"><h2>Landing pages</h2><p class="hint">The first page of each visit</p><div class="chart" id="landing"></div></div>
+    <div class="card"><h2>Link clicks</h2><p class="hint">YouTube, Mobalytics and featured-build links, by where the link sat</p><div class="chart" id="clicks"></div></div>
+    <div class="card"><h2>Build page click rate</h2><p class="hint">Link clicks per page view on each build page</p><div class="chart" id="ctr"></div></div>
+    <div class="card"><h2>Countries</h2><p class="hint">Page views</p><div class="chart" id="countries"></div></div>
+    <div class="card"><h2>Devices</h2><p class="hint">Page views by screen size</p><div class="chart" id="devices"></div></div>
+    <div class="card wide"><h2>All pages</h2><p class="hint">Click a column to sort</p><div class="table-wrap" id="table"></div></div>
+  </section>
+
+  <p class="note" id="note"></p>
+</main>
+
+<script>/*__D3__*/</script>
+<script>/*__PLOT__*/</script>
+<script>
+const DATA = /*__DATA__*/;
+
+const COLORS = { poe1: '#f97316', poe2: '#22d3ee' };
+const GAME_LABEL = { poe1: 'PoE 1', poe2: 'PoE 2' };
+const gameColor = { domain: ['poe1', 'poe2'], range: [COLORS.poe1, COLORS.poe2], tickFormat: (g) => GAME_LABEL[g] };
+const STYLE = { background: 'transparent', color: '#d4d4d8', fontSize: '12px', overflow: 'visible' };
+const fmt = d3.format(',');
+const pctFmt = d3.format('.0%');
+const INT = (d) => (Number.isInteger(d) ? fmt(d) : '');
+const regionName = (() => {
+  try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); return (c) => (c === 'XX' ? 'Unknown' : dn.of(c) || c); }
+  catch { return (c) => c; }
+})();
+const shortRoute = (r, max = 38) => (r.length > max ? `${r.slice(0, 14)}…${r.slice(-(max - 15))}` : r);
+const secs = (ms) => (ms < 60000 ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s` : `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`);
+
+// rows: { t: Date, route, event, game, viewport, country, target, placement, referrer, w }
+const events = DATA.events.map((r) => ({ ...r, t: new Date(r.t) }));
+const leaves = DATA.leaves.map((r) => ({ ...r, t: new Date(r.t), sec: Math.max(r.ms, 1000) / 1000 }));
+const start = new Date(DATA.from);
+const end = new Date(DATA.to);
+
+function weightedMedian(rows) {
+  if (!rows.length) return null;
+  const s = [...rows].sort((a, b) => a.ms - b.ms);
+  const total = d3.sum(s, (r) => r.w);
+  let acc = 0;
+  for (const r of s) { acc += r.w; if (acc >= total / 2) return r.ms; }
+  return s[s.length - 1].ms;
+}
+
+const sumW = (rows) => d3.sum(rows, (r) => r.w);
+const isExternal = (ref) => ref && ref !== 'direct';
+
+let game = 'all';
+try { game = localStorage.getItem('omnilyth-board-game') || 'all'; } catch {}
+
+function filtered(rows) { return game === 'all' ? rows : rows.filter((r) => r.game === game); }
+
+function empty(el, msg = 'No data in this range yet.') {
+  el.replaceChildren(Object.assign(document.createElement('div'), { className: 'empty', textContent: msg }));
+}
+
+function mount(id, build) {
+  const el = document.getElementById(id);
+  const width = Math.max(el.clientWidth, 280);
+  const node = build(width);
+  if (!node) return empty(el);
+  el.replaceChildren(node);
+}
+
+function kpis() {
+  const ev = filtered(events);
+  const lv = filtered(leaves);
+  const views = ev.filter((r) => r.event === 'view');
+  const visits = views.filter((r) => r.referrer);
+  const clicks = ev.filter((r) => r.event === 'click');
+  const prev = DATA.prev ? filtered(DATA.prev) : null;
+  const pv = (pred) => (prev ? sumW(prev.filter(pred)) : null);
+
+  const v = sumW(views), vi = sumW(visits), c = sumW(clicks);
+  const ext = sumW(visits.filter((r) => isExternal(r.referrer)));
+  const mob = sumW(views.filter((r) => r.viewport === 'mobile'));
+  const med = weightedMedian(lv);
+
+  const items = [
+    ['Page views', fmt(v), v, pv((r) => r.event === 'view')],
+    ['Visits', fmt(vi), vi, pv((r) => r.event === 'view' && r.referrer)],
+    ['Median time on page', med == null ? '–' : secs(med), null, null],
+    ['Link clicks', fmt(c), c, pv((r) => r.event === 'click')],
+    ['From other sites', vi ? pctFmt(ext / vi) : '–', null, null],
+    ['On mobile', v ? pctFmt(mob / v) : '–', null, null],
+  ];
+  const box = document.getElementById('kpis');
+  box.replaceChildren(...items.map(([label, value, now, before]) => {
+    const div = document.createElement('div');
+    div.className = 'kpi';
+    const delta = document.createElement('div');
+    delta.className = 'delta';
+    if (before != null && now != null) {
+      if (before === 0) delta.textContent = now ? 'new this period' : 'no change';
+      else {
+        const ch = (now - before) / before;
+        delta.textContent = `${ch >= 0 ? '▲' : '▼'} ${pctFmt(Math.abs(ch))} vs previous ${DATA.days} days`;
+        delta.classList.add(ch >= 0 ? 'up' : 'down');
+      }
+    } else delta.innerHTML = '&nbsp;';
+    div.append(
+      Object.assign(document.createElement('div'), { className: 'label', textContent: label }),
+      Object.assign(document.createElement('div'), { className: 'value', textContent: value }),
+      delta,
+    );
+    return div;
+  }));
+}
+
+function render() {
+  kpis();
+  const ev = filtered(events);
+  const views = ev.filter((r) => r.event === 'view');
+  const landings = views.filter((r) => r.referrer);
+  const clicks = ev.filter((r) => r.event === 'click');
+  const lv = filtered(leaves);
+
+  const interval = DATA.days <= 2 ? d3.utcHour : DATA.days <= 45 ? d3.utcDay : d3.utcWeek;
+  document.getElementById('traffic-hint').textContent =
+    `Page views per ${DATA.days <= 2 ? 'hour' : DATA.days <= 45 ? 'day' : 'week'}, stacked by game. White line: visits.`;
+
+  mount('traffic', (width) => views.length && Plot.plot({
+    width, height: 260, style: STYLE, marginLeft: 40,
+    x: { type: 'utc', domain: [interval.floor(start), end], label: null },
+    y: { grid: true, label: 'views', tickFormat: INT },
+    color: { ...gameColor, legend: true },
+    marks: [
+      Plot.rectY(views, Plot.binX({ y: 'sum' }, { x: 't', y: 'w', fill: 'game', interval, inset: 1, tip: true })),
+      Plot.lineY(landings, Plot.binX({ y: 'sum' }, { x: 't', y: 'w', interval, stroke: '#fafafa', strokeWidth: 1.5, curve: 'monotone-x' })),
+      Plot.dotY(landings, Plot.binX({ y: 'sum' }, { x: 't', y: 'w', interval, fill: '#fafafa', r: 2.5 })),
+      Plot.ruleY([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const topRoutes = d3.rollups(views, (g) => sumW(g), (r) => r.route).sort((a, b) => b[1] - a[1]).slice(0, 15).map((d) => d[0]);
+  mount('pages', (width) => views.length && Plot.plot({
+    width, height: 28 * topRoutes.length + 40, style: STYLE, marginLeft: Math.min(260, width * 0.45),
+    x: { grid: true, label: 'views', tickFormat: INT },
+    y: { domain: topRoutes, label: null, tickFormat: (r) => shortRoute(r) },
+    color: gameColor,
+    marks: [
+      Plot.barX(views.filter((r) => topRoutes.includes(r.route)), Plot.groupY({ x: 'sum' }, { y: 'route', x: 'w', fill: 'game', tip: true })),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const dwellRoutes = d3.rollups(lv, (g) => g.length, (r) => r.route).sort((a, b) => b[1] - a[1]).slice(0, 12).map((d) => d[0]);
+  const dwellRows = lv.filter((r) => dwellRoutes.includes(r.route));
+  const order = d3.rollups(dwellRows, (g) => d3.median(g, (r) => r.sec), (r) => r.route).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
+  mount('dwell', (width) => dwellRows.length && Plot.plot({
+    width, height: 30 * order.length + 50, style: STYLE, marginLeft: Math.min(260, width * 0.45),
+    x: { type: 'log', grid: true, label: 'seconds visible', domain: [1, Math.max(60, d3.max(dwellRows, (r) => r.sec) * 1.2)] },
+    y: { domain: order, label: null, tickFormat: (r) => shortRoute(r) },
+    marks: [
+      Plot.boxX(dwellRows, { x: 'sec', y: 'route', fill: '#3f3f46', stroke: '#a1a1aa', r: 0 }),
+      Plot.dot(dwellRows, { x: 'sec', y: 'route', fill: 'game', fillOpacity: 0.85, r: 3.5, dy: 0, tip: true,
+        title: (r) => `${r.route}\n${secs(r.ms)} visible\n${r.t.toLocaleString()}` }),
+    ],
+    color: gameColor,
+  }));
+
+  const BUCKETS = [[1, 5, '1–5s'], [5, 15, '5–15s'], [15, 30, '15–30s'], [30, 60, '30s–1m'], [60, 180, '1–3m'], [180, 600, '3–10m'], [600, Infinity, '10m+']];
+  const hist = BUCKETS.map(([lo, hi, label]) => {
+    const g = lv.filter((r) => r.sec >= lo && r.sec < hi);
+    return { label, n: sumW(g) };
+  });
+  const histTotal = d3.sum(hist, (d) => d.n);
+  mount('dwell-hist', (width) => lv.length && Plot.plot({
+    width, height: 250, style: STYLE, marginLeft: 40, marginTop: 34,
+    x: { domain: BUCKETS.map((b) => b[2]), label: null },
+    y: { grid: true, label: 'page views', tickFormat: INT },
+    marks: [
+      Plot.barY(hist, { x: 'label', y: 'n', fill: '#f59e0b', inset: 4, tip: true, title: (d) => `${d.label}: ${d.n} (${pctFmt(d.n / histTotal)})` }),
+      Plot.text(hist.filter((d) => d.n), { x: 'label', y: 'n', text: (d) => pctFmt(d.n / histTotal), dy: -8, fill: '#a1a1aa' }),
+      Plot.ruleY([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  document.getElementById('heat-hint').textContent = `Page views by weekday and hour, in your time zone (${tz})`;
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const cells = [];
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) cells.push({ day: DAYS[d], hour: h, n: 0 });
+  for (const r of views) cells[((r.t.getDay() + 6) % 7) * 24 + r.t.getHours()].n += r.w;
+  mount('heat', (width) => views.length && Plot.plot({
+    width, height: 230, style: STYLE, marginLeft: 40, padding: 0,
+    x: { label: null, tickFormat: (h) => (h % 3 === 0 ? `${String(h).padStart(2, '0')}` : '') },
+    y: { domain: DAYS, label: null },
+    color: { type: 'sqrt', range: ['#1f1f23', '#f59e0b'], legend: false },
+    marks: [
+      Plot.cell(cells, { x: 'hour', y: 'day', fill: 'n', inset: 1, rx: 2, tip: true,
+        title: (d) => `${d.day} ${String(d.hour).padStart(2, '0')}:00 – ${d.n} view${d.n === 1 ? '' : 's'}` }),
+    ],
+  }));
+
+  const refs = d3.rollups(landings, (g) => sumW(g), (r) => r.referrer).map(([ref, n]) => ({ ref, n })).sort((a, b) => b.n - a.n).slice(0, 15);
+  mount('sources', (width) => refs.length && Plot.plot({
+    width, height: 28 * refs.length + 40, style: STYLE, marginLeft: Math.min(200, width * 0.4),
+    x: { grid: true, label: 'visits', tickFormat: INT },
+    y: { domain: refs.map((d) => d.ref), label: null, tickFormat: (r) => (r === 'direct' ? 'direct / none' : r) },
+    marks: [
+      Plot.barX(refs, { y: 'ref', x: 'n', fill: (d) => (isExternal(d.ref) ? '#f59e0b' : '#52525b'), tip: true }),
+      Plot.text(refs, { y: 'ref', x: 'n', text: (d) => pctFmt(d.n / sumW(landings)), dx: 6, textAnchor: 'start', fill: '#a1a1aa' }),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const landRoutes = d3.rollups(landings, (g) => sumW(g), (r) => r.route).sort((a, b) => b[1] - a[1]).slice(0, 12).map((d) => d[0]);
+  const landRows = landings.filter((r) => landRoutes.includes(r.route)).map((r) => ({ ...r, kind: isExternal(r.referrer) ? 'From another site' : 'Direct / none' }));
+  mount('landing', (width) => landRows.length && Plot.plot({
+    width, height: 28 * landRoutes.length + 60, style: STYLE, marginLeft: Math.min(260, width * 0.45),
+    x: { grid: true, label: 'visits', tickFormat: INT },
+    y: { domain: landRoutes, label: null, tickFormat: (r) => shortRoute(r) },
+    color: { domain: ['From another site', 'Direct / none'], range: ['#f59e0b', '#52525b'], legend: true },
+    marks: [
+      Plot.barX(landRows, Plot.groupY({ x: 'sum' }, { y: 'route', x: 'w', fill: 'kind', tip: true })),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const targets = d3.rollups(clicks, (g) => sumW(g), (r) => r.target).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
+  mount('clicks', (width) => clicks.length && Plot.plot({
+    width, height: 30 * targets.length + 60, style: STYLE, marginLeft: 120,
+    x: { grid: true, label: 'clicks', tickFormat: INT },
+    y: { domain: targets, label: null },
+    color: { scheme: 'set2', legend: true },
+    marks: [
+      Plot.barX(clicks, Plot.groupY({ x: 'sum' }, { y: 'target', x: 'w', fill: 'placement', tip: true })),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const buildViews = d3.rollup(views.filter((r) => r.route.includes('/builds/')), (g) => sumW(g), (r) => r.route);
+  const buildClicks = d3.rollup(clicks.filter((r) => r.route.includes('/builds/')), (g) => sumW(g), (r) => r.route);
+  const ctr = [...buildViews].map(([route, v]) => ({ route, views: v, clicks: buildClicks.get(route) || 0 }))
+    .map((d) => ({ ...d, rate: d.views ? d.clicks / d.views : 0 })).sort((a, b) => b.views - a.views).slice(0, 12);
+  mount('ctr', (width) => ctr.length && Plot.plot({
+    width, height: 34 * ctr.length + 40, style: STYLE, marginLeft: Math.min(260, width * 0.45), marginRight: 110,
+    x: { grid: true, label: 'clicks per view', tickFormat: '.0%', domain: [0, Math.max(1, d3.max(ctr, (d) => d.rate))] },
+    y: { domain: ctr.map((d) => d.route), label: null, tickFormat: (r) => shortRoute(r.replace(/^\/poe2\/builds\//, ''), 30) },
+    marks: [
+      Plot.barX(ctr, { y: 'route', x: 'rate', fill: '#22d3ee', tip: true }),
+      Plot.text(ctr, { y: 'route', x: 'rate', text: (d) => `${d.clicks} / ${d.views} views`, dx: 6, textAnchor: 'start', fill: '#a1a1aa' }),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  const countries = d3.rollups(views, (g) => sumW(g), (r) => r.country).sort((a, b) => b[1] - a[1]).slice(0, 15).map((d) => d[0]);
+  mount('countries', (width) => views.length && Plot.plot({
+    width, height: 28 * countries.length + 40, style: STYLE, marginLeft: 140,
+    x: { grid: true, label: 'views', tickFormat: INT },
+    y: { domain: countries, label: null, tickFormat: regionName },
+    color: gameColor,
+    marks: [
+      Plot.barX(views.filter((r) => countries.includes(r.country)), Plot.groupY({ x: 'sum' }, { y: 'country', x: 'w', fill: 'game', tip: true })),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  mount('devices', (width) => views.length && Plot.plot({
+    width, height: 150, style: STYLE, marginLeft: 70,
+    x: { grid: true, label: 'views', tickFormat: INT },
+    y: { domain: ['desktop', 'tablet', 'mobile'], label: null, tickFormat: (v) => v[0].toUpperCase() + v.slice(1) },
+    color: gameColor,
+    marks: [
+      Plot.barX(views, Plot.groupY({ x: 'sum' }, { y: 'viewport', x: 'w', fill: 'game', tip: true })),
+      Plot.ruleX([0], { stroke: '#3f3f46' }),
+    ],
+  }));
+
+  table(views, landings, lv, clicks);
+}
+
+const COLS = [
+  ['route', 'Page'], ['views', 'Views'], ['visits', 'Landed here'], ['stays', 'Timed views'],
+  ['median', 'Median time'], ['avg', 'Avg time'], ['mobile', 'Mobile'], ['clicks', 'Link clicks'],
+];
+let sortKey = 'views', sortDir = -1;
+function table(views, landings, lv, clicks) {
+  const routes = new Set([...views, ...lv].map((r) => r.route));
+  const rows = [...routes].map((route) => {
+    const v = views.filter((r) => r.route === route);
+    const l = lv.filter((r) => r.route === route);
+    const nv = sumW(v);
+    return {
+      route,
+      game: d3.greatest(d3.rollups(v.length ? v : l, (g) => g.length, (r) => r.game), (d) => d[1])?.[0],
+      views: nv,
+      visits: sumW(landings.filter((r) => r.route === route)),
+      stays: sumW(l),
+      median: weightedMedian(l),
+      avg: l.length ? d3.sum(l, (r) => r.ms * r.w) / sumW(l) : null,
+      mobile: nv ? sumW(v.filter((r) => r.viewport === 'mobile')) / nv : null,
+      clicks: sumW(clicks.filter((r) => r.route === route)),
+    };
+  });
+  rows.sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir;
+  });
+  const el = document.getElementById('table');
+  if (!rows.length) return empty(el);
+  const t = document.createElement('table');
+  const head = t.createTHead().insertRow();
+  for (const [key, label] of COLS) {
+    const th = document.createElement('th');
+    th.textContent = label + (sortKey === key ? (sortDir < 0 ? ' ▾' : ' ▴') : '');
+    if (sortKey === key) th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending');
+    th.tabIndex = 0;
+    const go = () => { sortDir = sortKey === key ? -sortDir : key === 'route' ? 1 : -1; sortKey = key; table(views, landings, lv, clicks); };
+    th.onclick = go;
+    th.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    head.append(th);
+  }
+  const body = t.createTBody();
+  for (const r of rows) {
+    const tr = body.insertRow();
+    const first = tr.insertCell();
+    const dot = Object.assign(document.createElement('span'), { className: 'dot' });
+    dot.style.background = COLORS[r.game] || '#71717a';
+    first.append(dot, r.route);
+    for (const v of [fmt(r.views), fmt(r.visits), fmt(r.stays), r.median == null ? '–' : secs(r.median),
+      r.avg == null ? '–' : secs(r.avg), r.mobile == null ? '–' : pctFmt(r.mobile), fmt(r.clicks)]) tr.insertCell().textContent = v;
+  }
+  el.replaceChildren(t);
+}
+
+function header() {
+  const f = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const first = events.length ? d3.min(events, (r) => r.t) : null;
+  document.getElementById('range').textContent =
+    `Last ${DATA.days} days · ${f(start)} – ${f(end)} · built ${end.toLocaleString()}` +
+    (first && first - start > 86400000 ? ` · data starts ${f(first)}` : '');
+  const notes = ['A visit is the first page someone opens when they load the site; there is no visitor id, so returning visitors count again.'];
+  if (DATA.truncated) notes.push('Some rows were left out because the range is large; narrow --days for exact totals.');
+  if (!DATA.prev) notes.push(`No previous-period comparison: ${DATA.days * 2} days is beyond the 90 days Cloudflare keeps.`);
+  document.getElementById('note').textContent = notes.join(' ');
+}
+
+for (const b of document.querySelectorAll('.seg button')) {
+  b.setAttribute('aria-pressed', String(b.dataset.game === game));
+  b.onclick = () => {
+    game = b.dataset.game;
+    try { localStorage.setItem('omnilyth-board-game', game); } catch {}
+    for (const o of document.querySelectorAll('.seg button')) o.setAttribute('aria-pressed', String(o === b));
+    render();
+  };
+}
+
+header();
+render();
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+</script>
+</body>
+</html>

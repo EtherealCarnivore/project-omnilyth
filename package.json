@@ -25,6 +25,7 @@
     "leveling-data:gems:refresh": "node scripts/leveling-data/build-gem-additions.js --refresh && node scripts/leveling-data/transform-gem-data.js",
     "featured-creators:refresh": "node scripts/refresh-featured-creators.js",
     "analytics": "node scripts/analytics/query.mjs --all",
+    "analytics:board": "node scripts/analytics/board.mjs",
     "analytics:clicks": "node scripts/analytics/query.mjs --clicks",
     "analytics:pages": "node scripts/analytics/query.mjs --pages",
     "analytics:sources": "node scripts/analytics/query.mjs --sources",
