@@ -1,0 +1,32 @@
+{
+  "creator": "iva",
+  "builds": [
+    {
+      "slug": "iva-stormweaver-spark-coc-comet",
+      "title": "Stormweaver Spark CoC Comet",
+      "subtitle": "Iva's Stormweaver Sorceress",
+      "featured": true,
+      "videoId": "KDogQoTI3yY",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/1b820cf0-b4a5-4aff-ac9f-837615e59f27?weaponSet=set1&ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C3afeb2e9-5f5b-4b1d-8c3b-964ffe936f23"
+        }
+      ],
+      "ascendancy": "Stormweaver (Sorceress)",
+      "primarySkill": "Spark · Cast on Critical · Comet",
+      "patch": "0.5",
+      "staleAfter": "2026-12-11",
+      "lastVerifiedPatch": "0.5",
+      "summary": [
+        "A Stormweaver Sorceress that uses Spark to land critical strikes and Cast on Critical to trigger Comet.",
+        "The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup."
+      ],
+      "buildFile": null,
+      "tags": ["sorceress", "stormweaver", "spark", "comet", "cast-on-crit", "iva"],
+      "seoTitle": "Stormweaver Spark CoC Comet — Iva's PoE 2 Sorceress Build",
+      "seoDescription": "Iva's Stormweaver Sorceress for Path of Exile 2 0.5: Spark with Cast on Critical triggering Comet. Video walkthrough on YouTube and the full guide on Mobalytics."
+    }
+  ]
+}

@@ -2,11 +2,12 @@
  * Featured build registry. Each entry is the metadata that drives both
  * the /poe2/builds index card and the /poe2/builds/:slug detail page.
  *
- * Adding a build:
+ * Creator builds live in creators/<id>.json (edited through the creator
+ * portal) and are merged in below with their creator profile; their SEO
+ * entries are generated in seoMeta.js. Other builds (reference examples):
  *   1. Drop a {slug}.build file in public/builds/
  *   2. Add an entry below with a unique slug
- *   3. Add a static seoMeta.js entry for /poe2/builds/{slug} (until the
- *      dynamic resolver lands in Phase 2)
+ *   3. Add a static seoMeta.js entry for /poe2/builds/{slug}
  *
  * `lastVerifiedPatch` is mandatory — it surfaces on the detail page
  * and on the card so visitors can spot stale content at a glance. The
@@ -19,39 +20,26 @@
  * current patch) and a nullable `buildFile` (download shown greyed out
  * while null).
  */
-import { IVA } from '../../config/featuredCreators';
+import { FEATURED_CREATORS } from '../../config/featuredCreators';
+import { creatorBuildRecords } from './creators/index.js';
+
+const creatorProfile = (id) => Object.values(FEATURED_CREATORS).find((c) => c?.id === id) || null;
+
+const creatorBuilds = creatorBuildRecords().map(({ creatorId, seoTitle, seoDescription, ...b }) => {
+  const profile = creatorProfile(creatorId);
+  return {
+    ...b,
+    games: ['poe2'],
+    featured: !!b.featured,
+    creator: profile ? { ...profile, channelUrl: profile.url, kind: 'creator' } : null,
+    video: b.videoId ? `https://www.youtube.com/watch?v=${b.videoId}` : null,
+    levelBand: null,
+    sourceUrl: null,
+  };
+});
 
 const builds = [
-  {
-    slug: 'iva-stormweaver-spark-coc-comet',
-    title: 'Stormweaver Spark CoC Comet',
-    subtitle: "Iva's Stormweaver Sorceress",
-    games: ['poe2'],
-    featured: true,
-    creator: { ...IVA, channelUrl: IVA.url, kind: 'creator' },
-    videoId: 'KDogQoTI3yY',
-    video: 'https://www.youtube.com/watch?v=KDogQoTI3yY',
-    guides: [
-      {
-        kind: 'mobalytics',
-        label: 'Full guide on Mobalytics',
-        url: 'https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/1b820cf0-b4a5-4aff-ac9f-837615e59f27?weaponSet=set1&ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C3afeb2e9-5f5b-4b1d-8c3b-964ffe936f23',
-      },
-    ],
-    ascendancy: 'Stormweaver (Sorceress)',
-    primarySkill: 'Spark · Cast on Critical · Comet',
-    levelBand: null,
-    patch: '0.5',
-    staleAfter: '2026-12-11',
-    lastVerifiedPatch: '0.5',
-    summary: [
-      'A Stormweaver Sorceress that uses Spark to land critical strikes and Cast on Critical to trigger Comet.',
-      'The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup.',
-    ],
-    buildFile: null,
-    tags: ['sorceress', 'stormweaver', 'spark', 'comet', 'cast-on-crit', 'iva'],
-    sourceUrl: null,
-  },
+  ...creatorBuilds,
   {
     slug: 'shield-wall-mercenary-reference',
     title: 'Shield Wall Mercenary',
