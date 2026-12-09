@@ -25,7 +25,16 @@ const CARD = 'bg-zinc-900/60 backdrop-blur-sm border border-white/[0.06] rounded
 const regionName = (() => {
   try {
     const dn = new Intl.DisplayNames(['en'], { type: 'region' });
-    return (c) => (c === 'XX' ? 'Unknown' : dn.of(c) || c);
+    // Cloudflare also reports non-ISO codes (T1 = Tor), which make .of() throw.
+    return (c) => {
+      if (c === 'XX') return 'Unknown';
+      if (c === 'T1') return 'Tor network';
+      try {
+        return dn.of(c) || c;
+      } catch {
+        return c;
+      }
+    };
   } catch {
     return (c) => c;
   }
@@ -168,7 +177,7 @@ export default function CreatorPortalPage() {
       <div className="max-w-5xl mx-auto px-4 py-6 sm:py-10 space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            {creator?.avatar && <img src={creator.avatar} alt="" className="w-12 h-12 rounded-full object-cover bg-zinc-800" />}
+            {creator?.avatar && <img src={creator.avatar} alt="" referrerPolicy="no-referrer" className="w-12 h-12 rounded-full object-cover bg-zinc-800" />}
             <div>
               <h1 className="text-2xl font-bold">Hi {name}</h1>
               <p className="text-sm text-zinc-400">Your stats on Omnilyth{me ? ` · signed in as ${me.email}` : ''}</p>
@@ -250,8 +259,8 @@ export default function CreatorPortalPage() {
                     key: c.country,
                     label: regionName(c.country),
                     value: c.value,
-                    icon: c.country !== 'XX'
-                      ? <img src={`https://flagcdn.com/w40/${c.country.toLowerCase()}.png`} alt="" className="w-6 h-[18px] rounded-sm object-cover" loading="lazy" />
+                    icon: /^[A-Z]{2}$/.test(c.country) && c.country !== 'XX'
+                      ? <img src={`https://flagcdn.com/w40/${c.country.toLowerCase()}.png`} alt="" referrerPolicy="no-referrer" className="w-6 h-[18px] rounded-sm object-cover" loading="lazy" />
                       : <span aria-hidden="true">🌐</span>,
                   }))}
                   colorOf={() => 'bg-cyan-400'}

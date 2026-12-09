@@ -12,10 +12,12 @@
  * token). It fails closed: missing configuration means every request is 401.
  *
  * Config (wrangler.toml [vars]): ACCESS_TEAM_DOMAIN ("<team>.cloudflareaccess.com"),
- * ACCESS_AUD (the Access application's AUD tag), CF_ACCOUNT_ID.
+ * ACCESS_AUD (the Access application's AUD tag), CF_ACCOUNT_ID, FEATURED_CREATOR
+ * (the creator id whose channel links sit in the side menu and on the home page).
  * Secrets (wrangler secret put): CREATORS — JSON object mapping a login email
- * to a creator id, e.g. {"someone@example.com":"iva"} (emails stay out of the
- * public repo); ANALYTICS_TOKEN — Cloudflare token with Account Analytics: Read.
+ * to a creator id (lowercase letters and digits, no '-'), e.g.
+ * {"someone@example.com":"iva"} (emails stay out of the public repo);
+ * ANALYTICS_TOKEN — Cloudflare token with Account Analytics: Read.
  *
  * Routes (GET, same-origin only, never cached):
  *   /api/me              who is signed in and which creator they are
@@ -25,7 +27,12 @@
 
 const CERTS_TTL_MS = 60 * 60_000;
 const CLOCK_SKEW_S = 60;
-const CREATOR_ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+// No '-' in creator ids: build slugs are '<id>-<name>', so `LIKE '<id>-%'`
+// can never also match another creator's builds (e.g. 'iva' vs 'iva-x').
+const CREATOR_ID_RE = /^[a-z0-9]{1,32}$/;
+// An unknown key id forces a certs refetch at most this often.
+const FORCED_REFRESH_MS = 60_000;
+let lastForcedRefresh = 0;
 const DATASET = 'omnilyth_pageviews';
 
 // ─── Access JWT ────────────────────────────────────────────────────────────
@@ -89,7 +96,11 @@ export async function verifyAccessJwt(request, env) {
   try {
     keys = await loadCerts(team);
     // A key Cloudflare rotated in since the last fetch: refresh once.
-    if (!keys.has(header.kid)) keys = await loadCerts(team, true);
+    // Throttled, so forged key ids can't make every request fetch the certs.
+    if (!keys.has(header.kid) && Date.now() - lastForcedRefresh > FORCED_REFRESH_MS) {
+      lastForcedRefresh = Date.now();
+      keys = await loadCerts(team, true);
+    }
   } catch {
     return null;
   }
@@ -120,6 +131,7 @@ export async function verifyAccessJwt(request, env) {
 /** Test hook: forget cached Access keys. */
 export function resetAccessCerts() {
   certsCache = { team: '', at: 0, keys: new Map() };
+  lastForcedRefresh = 0;
 }
 
 // ─── Creators ──────────────────────────────────────────────────────────────
@@ -162,9 +174,10 @@ async function creatorStats(env, creator, days) {
   // creator matches CREATOR_ID_RE and days is an integer 1-90, so both are safe in SQL.
   const pages = `blob1 LIKE '/poe2/builds/${creator}-%'`;
   const links = `blob6 IN (${CREATOR_LINKS.map((l) => `'${l}'`).join(', ')})`;
-  // Featured links before build slugs were recorded (2026-12-10) carry none; they count for
-  // the creator while there is a single featured creator.
-  const clicks = `blob2 = 'click' AND ${links} AND (blob10 LIKE '${creator}-%' OR blob10 = '')`;
+  // Clicks with no build slug (the featured creator's channel links in the side menu and on
+  // the home page, and every click before 2026-12-10) belong to the featured creator only.
+  const featured = env.FEATURED_CREATOR === creator;
+  const clicks = `blob2 = 'click' AND ${links} AND (blob10 LIKE '${creator}-%'${featured ? " OR blob10 = ''" : ''})`;
   const window = `timestamp > NOW() - INTERVAL '${days}' DAY`;
 
   const [events, leaves] = await Promise.all([

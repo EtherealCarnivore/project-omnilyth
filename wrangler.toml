@@ -18,6 +18,7 @@ routes = [
 ACCESS_TEAM_DOMAIN = "omnilyth.cloudflareaccess.com"
 ACCESS_AUD = "48417e91ec79157cb479f228789c3159fecb267a0b7cd2c2c26de6c6a0183d88"
 CF_ACCOUNT_ID = "de762c1447c2671cda02a6d5412acf1c"
+FEATURED_CREATOR = "iva"
 
 # Free plan: 100K requests/day, 10ms CPU per request
 # More than enough for a personal PoE toolkit

@@ -662,7 +662,9 @@ async function handleBeacon(request, env, origin) {
   const game = BEACON_GAMES.includes(body.g) ? body.g : 'poe1';
   const viewport = BEACON_VIEWPORTS.includes(body.v) ? body.v : 'desktop';
   const ms = Number.isFinite(body.ms) ? Math.min(Math.max(Math.round(body.ms), 0), BEACON_MAX_MS) : 0;
-  const country = (request.cf && typeof request.cf.country === 'string') ? request.cf.country : 'XX';
+  // Two-letter ISO codes plus Cloudflare's own (T1 = Tor); anything else is 'XX'.
+  const cfCountry = request.cf && request.cf.country;
+  const country = typeof cfCountry === 'string' && /^[A-Z][A-Z0-9]$/.test(cfCountry) ? cfCountry : 'XX';
   const target = event === 'click' ? beaconSlug(body.t) : '';
   const source = event === 'click' ? beaconSlug(body.s) : '';
   if (event === 'click' && !target) return ok;
@@ -686,9 +688,10 @@ export default {
     // so it skips the public CORS/origin rules and checks the Access token instead.
     const reqUrl = new URL(request.url);
     if (reqUrl.hostname === CREATOR_HOST) {
-      if (!reqUrl.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
+      const noStore = { 'Cache-Control': 'private, no-store' };
+      if (!reqUrl.pathname.startsWith('/api/')) return new Response('Not found', { status: 404, headers: noStore });
       if (!checkRateLimit('creator', getClientIP(request))) {
-        return new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Content-Type': 'application/json', ...noStore } });
       }
       return handleCreatorApi(request, env);
     }

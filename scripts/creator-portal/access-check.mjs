@@ -15,7 +15,13 @@ const env = {
   ACCESS_AUD: AUD,
   CF_ACCOUNT_ID: 'acct',
   ANALYTICS_TOKEN: 'token',
-  CREATORS: JSON.stringify({ 'Creator@Example.com': 'iva', 'evil@example.com': "iva' OR 1=1 --" }),
+  FEATURED_CREATOR: 'iva',
+  CREATORS: JSON.stringify({
+    'Creator@Example.com': 'iva',
+    'evil@example.com': "iva' OR 1=1 --",
+    'hyphen@example.com': 'iva-x',
+    'second@example.com': 'bob',
+  }),
 };
 
 const enc = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
@@ -70,6 +76,17 @@ const cases = [
   ['stats ok', async () => call('/api/stats?days=7', await sign(good)), 200],
   ['stats days out of range', async () => call('/api/stats?days=365', await sign(good)), 400],
   ['unknown route', async () => call('/api/nope', await sign(good)), 404],
+  ['aud as a plain string', async () => call('/api/me', await sign({ ...good, aud: AUD })), 200],
+  ['token without exp', async () => {
+    const { exp, ...noExp } = good;
+    return call('/api/me', await sign(noExp));
+  }, 401],
+  ['token without email (service token)', async () => {
+    const { email, ...noEmail } = good;
+    return call('/api/me', await sign(noEmail));
+  }, 401],
+  ['creator id with a hyphen is refused', async () => call('/api/me', await sign({ ...good, email: 'hyphen@example.com' })), 403],
+  ['portal path on the public API host gets the origin gate', async () => call('/api/me', await sign(good), { host: 'api.omnilyth.app' }), 403],
   ['non-api path on creator host', async () => call('/index.html', await sign(good)), 404],
 ];
 
@@ -89,6 +106,26 @@ console.log(`${meOk ? 'PASS' : 'FAIL'}  /api/me body: ${JSON.stringify(me)}`);
 const scoped = sqlSeen.length === 2 && sqlSeen.every((q) => q.includes("LIKE '/poe2/builds/iva-%'") && q.includes("INTERVAL '7' DAY"));
 if (!scoped) failed++;
 console.log(`${scoped ? 'PASS' : 'FAIL'}  stats queries are scoped to the creator's pages and the 7-day window`);
+
+// Clicks without a build slug count for the featured creator only.
+sqlSeen.length = 0;
+await call('/api/stats?days=7', await sign({ ...good, email: 'second@example.com' }));
+const bobScoped = sqlSeen.length === 2 && sqlSeen.every((q) => q.includes("LIKE '/poe2/builds/bob-%'") && !q.includes("blob10 = ''"));
+if (!bobScoped) failed++;
+console.log(`${bobScoped ? 'PASS' : 'FAIL'}  a non-featured creator gets no unattributed clicks`);
+
+// A forged key id refetches the certs at most once a minute.
+let certFetches = 0;
+const prevFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (String(url).endsWith('/cdn-cgi/access/certs')) certFetches++;
+  return prevFetch(url, init);
+};
+for (let i = 0; i < 5; i++) await call('/api/me', await sign(good, { kid: `forged-${i}` }));
+globalThis.fetch = prevFetch;
+const throttled = certFetches <= 1;
+if (!throttled) failed++;
+console.log(`${throttled ? 'PASS' : 'FAIL'}  forged key ids trigger at most one certs refetch (${certFetches})`);
 
 const headers = (await call('/api/me', await sign(good))).headers;
 const noStore = headers.get('cache-control') === 'private, no-store' && !headers.get('access-control-allow-origin');
