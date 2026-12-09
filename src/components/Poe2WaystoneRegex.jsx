@@ -26,9 +26,12 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    // Saved state can outlive the data (mod lines renamed or removed on a
+    // data refresh): keep only ids that match a current affix.
+    const known = new Set(ALL_AFFIXES.map(affixId));
     return {
-      selected: new Set(parsed.selected || []),
-      minValues: new Map(parsed.minValues || []),
+      selected: new Set((parsed.selected || []).filter((id) => known.has(id))),
+      minValues: new Map((parsed.minValues || []).filter(([id]) => known.has(id))),
       round10: Boolean(parsed.round10),
     };
   } catch {
