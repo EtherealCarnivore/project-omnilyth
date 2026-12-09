@@ -106,6 +106,52 @@ FORMAT JSON`)
   };
 }
 
+/** Country flags as data URIs (flagcdn.com PNGs, cached), so the page works offline. */
+async function flagImages(countries) {
+  const dir = join(VENDOR_DIR, 'flags');
+  await mkdir(dir, { recursive: true });
+  const out = {};
+  await Promise.all([...countries].filter((c) => /^[A-Z]{2}$/.test(c) && c !== 'XX').map(async (c) => {
+    const path = join(dir, `${c.toLowerCase()}.png`);
+    try {
+      if (!existsSync(path)) {
+        const res = await fetch(`https://flagcdn.com/w40/${c.toLowerCase()}.png`);
+        if (!res.ok) return;
+        await writeFile(path, Buffer.from(await res.arrayBuffer()));
+      }
+      out[c] = `data:image/png;base64,${(await readFile(path)).toString('base64')}`;
+    } catch {
+      // No flag: the board shows a globe instead.
+    }
+  }));
+  return out;
+}
+
+/**
+ * Readable page names from the site's own SEO titles ("Tool Name — tagline"),
+ * and the featured creator with the build pages that belong to them.
+ */
+async function siteLabels(routes) {
+  const [{ ROUTE_META }, { IVA }] = await Promise.all([
+    import(pathToFileURL(resolve(HERE, '../../src/lib/seoMeta.js')).href),
+    import(pathToFileURL(resolve(HERE, '../../src/config/featuredCreators.js')).href),
+  ]);
+  const creatorPages = [...new Set([...Object.keys(ROUTE_META), ...routes])]
+    .filter((r) => r.startsWith(`/poe2/builds/${IVA.id}-`));
+  const names = { '/': 'Home page (PoE 1)', '/poe2': 'Home page (PoE 2)' };
+  for (const r of routes) {
+    if (names[r]) continue;
+    const title = ROUTE_META[r]?.title;
+    if (!title) continue;
+    const short = title.split(/ [—|] /)[0].trim();
+    names[r] = creatorPages.includes(r) ? `${IVA.name}'s build page: ${short}` : short;
+  }
+  return {
+    names,
+    creator: { name: IVA.name, handle: IVA.handle, avatar: IVA.avatar, pages: creatorPages },
+  };
+}
+
 // Inline scripts must not contain "</script"; JSON must not contain "<" either.
 const safeScript = (s) => s.replace(/<\/script/gi, '<\\/script');
 const safeJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -124,6 +170,10 @@ async function main() {
     ...VENDOR.map(([file, url]) => vendor(file, url)),
     fetchData(),
   ]);
+  const routes = new Set([...data.events, ...data.leaves].map((r) => r.route));
+  const countries = new Set(data.events.map((r) => r.country));
+  const [flags, labels] = await Promise.all([flagImages(countries), siteLabels(routes)]);
+  Object.assign(data, { flags }, labels);
   // Function replacers: the minified libraries contain "$&"-style sequences.
   const html = template
     .replace('/*__D3__*/', () => safeScript(d3))
