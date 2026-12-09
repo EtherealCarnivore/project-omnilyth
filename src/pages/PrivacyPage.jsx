@@ -188,7 +188,7 @@ export default function PrivacyPage() {
           <p>Some tools fetch publicly available data from external services:</p>
           <ul className="list-disc list-inside space-y-1 ml-4">
             <li><strong>poe.ninja</strong> — Public item price data (no user info sent)</li>
-            <li><strong>web.poecdn.com</strong> — Official GGG CDN for gem/item icons</li>
+            <li><strong>web.poecdn.com</strong> — Official GGG CDN for gem/item icons and PoE 2 passive tree art (loaded directly by your browser)</li>
             <li><strong>poewiki.net</strong> — Patch notes via MediaWiki API</li>
             <li><strong>pathofexile.com</strong> — Trade search links (opened in your browser)</li>
           </ul>
@@ -277,6 +277,12 @@ export default function PrivacyPage() {
             name="Pako"
             description="zlib compression for atlas tree URL sharing."
             href="https://github.com/nodeca/pako"
+          />
+          <CreditRow
+            name="poe2-build-forge"
+            author="chesler410"
+            description="Gem and unique names for PoE 2 .build files."
+            href="https://github.com/chesler410/poe2-build-forge"
           />
         </LicenseSection>
 

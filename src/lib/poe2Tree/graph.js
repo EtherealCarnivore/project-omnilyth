@@ -16,7 +16,8 @@
  *   - Only your class's start node can be passed through; other starts can't.
  *   - Mastery nodes are art. unlockConstraint nodes need their ascendancy and
  *     listed nodes. A multiple-choice parent takes at most one option.
- *   - Start nodes, ascendancy starts and isFree nodes cost no points.
+ *   - Start nodes, ascendancy starts and isFree nodes cost no points, nor do
+ *     multiple-choice options (the parent holds the point).
  */
 
 export function buildTree(data) {
@@ -36,7 +37,16 @@ export function buildTree(data) {
   const byStringId = new Map();
   for (const n of nodes.values()) if (n.i) byStringId.set(n.i, n.hash);
 
-  const { minX, minY, maxX, maxY } = data.bounds;
+  // The area in use: the export's own bounds also take in the ascendancies,
+  // which it parks around the tree but the planner draws in the middle.
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const n of nodes.values()) {
+    if (n.a || n.x === undefined || !adj.has(n.hash)) continue;
+    minX = Math.min(minX, n.x);
+    maxX = Math.max(maxX, n.x);
+    minY = Math.min(minY, n.y);
+    maxY = Math.max(maxY, n.y);
+  }
   return {
     version: data.version,
     source: data.source,
@@ -70,7 +80,7 @@ export function classContext(tree, classIndex, ascIndex = 0) {
 export const areaOf = (n) => n.a || 'main';
 
 export function nodeCost(n) {
-  if (n.t === 'start' || n.t === 'ascStart' || n.f?.free) return 0;
+  if (n.t === 'start' || n.t === 'ascStart' || n.f?.free || n.f?.mco) return 0;
   return 1;
 }
 
@@ -95,10 +105,17 @@ export function isAllocatable(tree, ctx, n, allocated) {
   return true;
 }
 
+/**
+ * Paths stay inside one area, with one exception: Pathfinder's "Path of the
+ * Sorceress / Warrior" options, once taken, open the passives next to that
+ * class's start. GGG's data links those options straight to them.
+ */
+const linked = (a, b, taken) => areaOf(a) === areaOf(b) || Boolean(a.f?.mco && !b.a && taken.has(a.hash));
+
 function canStep(tree, ctx, from, to, allocated) {
   const a = tree.nodes.get(from);
   const b = tree.nodes.get(to);
-  if (!a || !b || areaOf(a) !== areaOf(b)) return false;
+  if (!a || !b || !linked(a, b, allocated)) return false;
   return isAllocatable(tree, ctx, b, allocated);
 }
 
@@ -113,9 +130,12 @@ export function findPath(tree, ctx, allocated, target) {
   const tn = tree.nodes.get(target);
   if (!isAllocatable(tree, ctx, tn, allocated)) return null;
 
+  // Grow from what hangs on a start. Files can hold passives that don't; a
+  // path may run through those but not begin there.
+  const reach = connectedSet(tree, ctx, allocated);
   const prev = new Map();
   const queue = [];
-  for (const h of allocated) {
+  for (const h of reach) {
     prev.set(h, null);
     queue.push(h);
   }
@@ -130,7 +150,7 @@ export function findPath(tree, ctx, allocated, target) {
   }
   if (!prev.has(target)) return null;
   const path = [];
-  for (let h = target; h !== null && !allocated.has(h); h = prev.get(h)) path.unshift(h);
+  for (let h = target; h !== null; h = prev.get(h)) if (!allocated.has(h)) path.unshift(h);
   return path;
 }
 
@@ -146,10 +166,10 @@ export function connectedSet(tree, ctx, allocated) {
   }
   for (let qi = 0; qi < queue.length; qi++) {
     const h = queue[qi];
-    const area = areaOf(tree.nodes.get(h));
+    const n = tree.nodes.get(h);
     for (const nb of tree.adj.get(h) || []) {
       if (seen.has(nb) || !allocated.has(nb)) continue;
-      if (areaOf(tree.nodes.get(nb)) !== area) continue;
+      if (!linked(n, tree.nodes.get(nb), allocated)) continue;
       seen.add(nb);
       queue.push(nb);
     }
@@ -157,9 +177,15 @@ export function connectedSet(tree, ctx, allocated) {
   return seen;
 }
 
-/** Remove a node and everything that loses its connection because of it. */
+/**
+ * Remove a node and everything that loses its connection because of it.
+ * Passives that weren't connected to begin with (imported files have them) stay.
+ */
 export function removeNode(tree, ctx, allocated, hash) {
   if (rootsOf(ctx).includes(hash)) return { allocated, removed: [] };
+  const loose = new Set(allocated);
+  for (const h of connectedSet(tree, ctx, allocated)) loose.delete(h);
+  loose.delete(hash);
   const next = new Set(allocated);
   next.delete(hash);
   const keep = connectedSet(tree, ctx, next);
@@ -178,6 +204,10 @@ export function removeNode(tree, ctx, allocated, hash) {
       const again = connectedSet(tree, ctx, keep);
       for (const h of [...keep]) if (!again.has(h)) keep.delete(h);
     }
+  }
+  for (const h of loose) {
+    const f = tree.nodes.get(h).f;
+    if (!f?.mco || keep.has(Number(f.p)) || loose.has(Number(f.p))) keep.add(h); // an option goes with its parent
   }
   const removed = [...allocated].filter((h) => !keep.has(h));
   return { allocated: keep, removed };
@@ -208,6 +238,27 @@ export function pointsSpent(tree, allocated, weaponSets = new Map()) {
     else main += c;
   }
   return { main, asc, set1, set2 };
+}
+
+/**
+ * Points spent against points available. Set 1 and set 2 passives draw on the
+ * same points (only one set is active at a time), so the larger set counts.
+ * The limits are the official planner's for this tree, plus what taken
+ * passives grant; counting the larger set towards the total is ours (the
+ * official planner only counts shared passives there).
+ */
+export const POINT_LIMITS = { passives: 123, weaponSet: 25, ascendancy: 8 };
+
+export function pointTotals(tree, allocated, weaponSets) {
+  const { main, asc, set1, set2 } = pointsSpent(tree, allocated, weaponSets);
+  let passives = POINT_LIMITS.passives;
+  let weaponSet = POINT_LIMITS.weaponSet;
+  for (const h of allocated) {
+    const f = tree.nodes.get(h)?.f;
+    passives += f?.pts || 0;
+    weaponSet += f?.wpts || 0;
+  }
+  return { used: main + Math.max(set1, set2), max: passives, asc, ascMax: POINT_LIMITS.ascendancy, set1, set2, setMax: weaponSet };
 }
 
 /** Every rule an allocation must satisfy; [] when valid. */

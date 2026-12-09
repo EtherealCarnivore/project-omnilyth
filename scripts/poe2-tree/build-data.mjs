@@ -19,7 +19,8 @@
  *             Ascendancy order = GGG's order; placeholders (no name) are kept
  *             as null so 1-based link indexes stay right.
  *   nodes   { hash: { i: string id, n: name, s: [stats], x, y, t: type,
- *             a?: ascendancy area, r?: anoint recipe, f?: flags } }
+ *             a?: ascendancy area, r?: anoint recipe, f?: flags,
+ *             ic?: icon (index into `icons`), fx?: mastery art (same table) } }
  *             t: start | ascStart | keystone | notable | jewel | mastery |
  *                attribute | small
  *             f: free, mc (multiple-choice parent), mco (option; p = parent),
@@ -27,7 +28,9 @@
  *                pts (passive points granted), wpts (weapon-set points granted)
  *   edges   [[from, to] | [from, to, cx, cy]]  — with cx,cy the line is an arc
  *             around that centre.
- *   overrides { hash: { i, n, s, t?, a? } }  — skillOverrides (attribute
+ *   icons   [GGG art paths] — the keys used by the sprite sheets on
+ *             web.poecdn.com (see src/lib/poe2Tree/art.js)
+ *   overrides { hash: { i, n, s, t?, a?, ic? } }  — skillOverrides (attribute
  *             choices, class / ascendancy node swaps)
  *   attributeChoices { str, dex, int }  — override hashes for "+5 to any Attribute"
  */
@@ -90,6 +93,16 @@ function nodeType(n) {
   return 'small';
 }
 
+const icons = [];
+const iconIndex = new Map();
+function iconRef(file) {
+  if (!iconIndex.has(file)) {
+    iconIndex.set(file, icons.length);
+    icons.push(file);
+  }
+  return iconIndex.get(file);
+}
+
 function compactNode(n) {
   const out = { i: n.id, n: n.name, s: n.stats || [] };
   if (n.x !== undefined) {
@@ -99,6 +112,9 @@ function compactNode(n) {
   out.t = nodeType(n);
   if (n.ascendancyId) out.a = n.ascendancyId;
   if (n.recipe) out.r = n.recipe;
+  if (n.isMastery) {
+    if (n.activeEffectImage) out.fx = iconRef(n.activeEffectImage);
+  } else if (n.icon) out.ic = iconRef(n.icon);
   const f = {};
   if (n.isFree) f.free = 1;
   if (n.isMultipleChoice) f.mc = 1;
@@ -108,7 +124,9 @@ function compactNode(n) {
   }
   if (n.unlockConstraint) f.uc = n.unlockConstraint;
   if (n.hideConnection) f.hide = 1;
-  if (n.passivePointsGranted || n.grantedPassivePoints) f.pts = n.passivePointsGranted ?? n.grantedPassivePoints;
+  // Not passivePointsGranted: Weapon Master's -100 there says its points become
+  // weapon-set points, which doesn't change how many there are.
+  if (n.grantedPassivePoints) f.pts = n.grantedPassivePoints;
   if (n.weaponPassivePointsGranted) f.wpts = n.weaponPassivePointsGranted;
   if (n.isBlighted) f.sinister = 1;
   if (Object.keys(f).length) out.f = f;
@@ -157,6 +175,7 @@ for (const [hash, o] of Object.entries(raw.skillOverrides || {})) {
   if (o.isNotable) overrides[hash].t = 'notable';
   if (o.isKeystone) overrides[hash].t = 'keystone';
   if (o.ascendancyId) overrides[hash].a = o.ascendancyId;
+  if (o.icon) overrides[hash].ic = iconRef(o.icon);
 }
 
 const findOverride = (name) => Number(Object.entries(raw.skillOverrides || {}).find(([, o]) => o.name === name)?.[0]) || null;
@@ -168,6 +187,7 @@ const data = {
   classes,
   nodes,
   edges,
+  icons,
   overrides,
   attributeChoices: { str: findOverride('Strength'), dex: findOverride('Dexterity'), int: findOverride('Intelligence') },
 };

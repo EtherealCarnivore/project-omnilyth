@@ -127,6 +127,10 @@ export default function useZoomPan(bounds, zoomConfig) {
   // Pan move — only start panning after exceeding drag threshold
   const onPointerMove = useCallback((e) => {
     if (!isPanning.current) return;
+    if (e.buttons === 0) {
+      isPanning.current = false; // released outside the tree
+      return;
+    }
 
     const dx = e.clientX - lastPointer.current.x;
     const dy = e.clientY - lastPointer.current.y;
@@ -176,20 +180,14 @@ export default function useZoomPan(bounds, zoomConfig) {
     lastTouchDist.current = null;
   }, []);
 
-  // Zoom in/out by step (for keyboard shortcuts and buttons)
-  const zoomIn = useCallback(() => {
-    scheduleTransform(prev => ({
-      ...prev,
-      scale: Math.min(config.max, prev.scale * (1 + config.step)),
-    }));
-  }, [scheduleTransform]);
+  // Zoom in/out by step around the middle of the view (keyboard shortcuts and buttons)
+  const zoomAtCentre = useCallback((delta) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect) zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, delta);
+  }, [zoomAt]);
 
-  const zoomOut = useCallback(() => {
-    scheduleTransform(prev => ({
-      ...prev,
-      scale: Math.max(config.min, prev.scale * (1 - config.step)),
-    }));
-  }, [scheduleTransform]);
+  const zoomIn = useCallback(() => zoomAtCentre(config.step), [zoomAtCentre]);
+  const zoomOut = useCallback(() => zoomAtCentre(-config.step), [zoomAtCentre]);
 
   // Pan to a specific world coordinate (for "go to node")
   const panTo = useCallback((worldX, worldY) => {

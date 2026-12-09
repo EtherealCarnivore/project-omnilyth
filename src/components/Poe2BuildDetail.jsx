@@ -114,7 +114,7 @@ function DownloadSection({ build }) {
       >
         <div className="space-y-0.5">
           <h2 className="text-sm font-semibold text-zinc-300 uppercase tracking-wide">.build file</h2>
-          <p className="text-xs text-zinc-500">Available once GGG publishes the 1.0 build format.</p>
+          <p className="text-xs text-zinc-500">This build's .build file isn't available yet.</p>
         </div>
         <span className="inline-flex items-center px-4 py-2 rounded-md bg-zinc-800/60 border border-white/[0.04] text-zinc-500 text-sm font-semibold cursor-not-allowed">
           ↓ Download .build
@@ -127,26 +127,26 @@ function DownloadSection({ build }) {
     <section className="bg-zinc-900/60 backdrop-blur-sm border border-cyan-500/30 rounded-lg p-5 space-y-3">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-zinc-100 uppercase tracking-wide">Download</h2>
+          <h2 className="text-sm font-semibold text-zinc-100 uppercase tracking-wide">.build file</h2>
           <p className="text-xs text-zinc-400">
             Drop the file in <code className="text-zinc-300 text-[0.95em] px-1 py-0.5 rounded bg-black/40 border border-white/[0.04]">Documents/My Games/Path of Exile 2/BuildPlanner/</code> to load it in-game.
           </p>
         </div>
-        <a
-          href={build.buildFile}
-          download
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-sm font-semibold transition-colors"
-        >
-          ↓ {build.slug}.build
-        </a>
-      </div>
-      <div className="text-xs text-zinc-500">
-        <Link
-          to="/poe2/build/file-lint"
-          className="text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2 transition-colors"
-        >
-          Validate this file in the Linter →
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/poe2/build/passive-tree?build=${build.slug}`}
+            className="inline-flex items-center min-h-11 lg:min-h-0 gap-2 px-4 py-2 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-sm font-semibold transition-colors"
+          >
+            Open in planner
+          </Link>
+          <a
+            href={build.buildFile}
+            download
+            className="inline-flex items-center min-h-11 lg:min-h-0 gap-2 px-4 py-2 rounded-md bg-zinc-800/80 hover:bg-zinc-700/80 border border-white/[0.08] text-zinc-100 text-sm font-semibold transition-colors"
+          >
+            ↓ Download .build
+          </a>
+        </div>
       </div>
     </section>
   );
