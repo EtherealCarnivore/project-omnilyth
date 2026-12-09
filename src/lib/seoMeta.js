@@ -240,7 +240,6 @@ export const ROUTE_META = {
     title: 'Path of Exile 2 Tools — 1.0 Conquerors of Wraeclast',
     description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, Liquid Emotion anointing, vendor leveling regex and an act-by-act leveling tracker.',
     kind: 'doc',
-    noindex: true,
   },
   '/poe2/runes-of-aldur': {
     title: 'Runes of Aldur — PoE 2 Patch 0.5 Summary (Archived)',
