@@ -34,15 +34,20 @@ import { listBuilds, submitBuild, removeBuild, InputError } from './creatorBuild
 const PORTAL_ORIGIN = 'https://creators.omnilyth.app';
 // Submissions per creator per hour (in memory, per isolate).
 const SUBMIT_LIMIT = 20;
+// Build-list reads per creator per hour; each one costs several GitHub calls.
+const READ_LIMIT = 300;
 const submits = new Map();
-function allowSubmit(creator) {
+const reads = new Map();
+function allowWithin(map, creator, limit) {
   const now = Date.now();
-  const recent = (submits.get(creator) || []).filter((t) => now - t < 3600_000);
-  if (recent.length >= SUBMIT_LIMIT) return false;
+  const recent = (map.get(creator) || []).filter((t) => now - t < 3600_000);
+  if (recent.length >= limit) return false;
   recent.push(now);
-  submits.set(creator, recent);
+  map.set(creator, recent);
   return true;
 }
+const allowSubmit = (creator) => allowWithin(submits, creator, SUBMIT_LIMIT);
+const allowRead = (creator) => allowWithin(reads, creator, READ_LIMIT);
 
 const CERTS_TTL_MS = 60 * 60_000;
 const CLOCK_SKEW_S = 60;
@@ -270,7 +275,10 @@ export async function handleCreatorApi(request, env) {
   if (url.pathname === '/api/builds' || url.pathname === '/api/builds/remove') {
     if (!env.GITHUB_PR_TOKEN || !env.GITHUB_REPO) return json(503, { error: 'Build editing is not switched on yet.' });
     try {
-      if (route === 'GET /api/builds') return json(200, await listBuilds(env, creator));
+      if (route === 'GET /api/builds') {
+        if (!allowRead(creator)) return json(429, { error: 'Too many requests. Try again in a while.' });
+        return json(200, await listBuilds(env, creator));
+      }
       if (!allowSubmit(creator)) return json(429, { error: 'That is a lot of changes in an hour. Try again later.' });
       if (route === 'POST /api/builds') return json(200, await submitBuild(request, env, creator));
       if (route === 'POST /api/builds/remove') return json(200, await removeBuild(request, env, creator));

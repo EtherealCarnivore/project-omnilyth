@@ -89,10 +89,10 @@ async function fakeGitHub(url, init = {}) {
   }
   if (path === '/pulls' && method === 'GET') {
     const head = u.searchParams.get('head').split(':')[1];
-    return json(gh.pulls.filter((p) => p.head === head && p.state === u.searchParams.get('state')));
+    return json(gh.pulls.filter((p) => p.head === head && p.state === u.searchParams.get('state')).map((p) => ({ ...p, head: { sha: 'h1' } })));
   }
   if (path === '/pulls' && method === 'POST') {
-    const pr = { number: gh.pulls.length + 1, head: body.head, state: 'open', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), merged_at: null };
+    const pr = { number: gh.pulls.length + 1, head: body.head, headSha: 'h1', state: 'open', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), merged_at: null };
     gh.pulls.push(pr);
     return json(pr, 201);
   }
@@ -184,7 +184,7 @@ const st = Object.fromEntries(r.body.builds.map((b) => [b.slug, b.status]));
 check('list shows live-with-changes, new builds and waiting review',
   st['iva-stormweaver-spark-coc-comet'] === 'changed' && st['iva-lightning-spear-amazon'] === 'new' && r.body.review?.state === 'waiting', JSON.stringify(st));
 
-gh.reviews.set(1, [{ state: 'CHANGES_REQUESTED', body: 'Please add the ascendancy.' }]);
+gh.reviews.set(1, [{ created_at: '2025-12-01T00:00:00Z', body: 'old note' }, { created_at: '2026-02-01T00:00:00Z', body: 'Please add the ascendancy.' }]);
 r = await call('GET', '/api/builds');
 check('a change request shows the owner\'s note', r.body.review?.state === 'changesRequested' && r.body.review.note === 'Please add the ascendancy.');
 

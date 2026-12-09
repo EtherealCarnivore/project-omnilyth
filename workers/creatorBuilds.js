@@ -82,11 +82,18 @@ async function openPull(env, creator) {
   return pulls && pulls[0] ? pulls[0] : null;
 }
 
-/** The newest review note asking for changes on a pull request, if any. */
-async function changesRequested(env, number) {
-  const reviews = (await gh(env, `/pulls/${number}/reviews?per_page=100`)) || [];
-  const latest = reviews.filter((r) => r.state === 'CHANGES_REQUESTED' || r.state === 'APPROVED').pop();
-  return latest && latest.state === 'CHANGES_REQUESTED' ? (latest.body || '').slice(0, 2000) : null;
+/**
+ * A note for the creator: the newest comment on the pull request made after
+ * the creator's latest submission. (The pull request is opened with the
+ * owner's token, so GitHub won't let the owner "request changes" on it; a
+ * plain comment does the job, and the creator's next submit clears it.)
+ */
+async function changesRequested(env, pr) {
+  const commit = await gh(env, `/commits/${pr.head.sha}`);
+  const since = Date.parse(commit?.commit?.committer?.date || pr.updated_at);
+  const comments = (await gh(env, `/issues/${pr.number}/comments?per_page=100`)) || [];
+  const latest = comments.filter((c) => Date.parse(c.created_at) > since).pop();
+  return latest ? String(latest.body || '').slice(0, 2000) : null;
 }
 
 /** The last closed-without-merging pull request in the past two weeks, if any. */
@@ -221,7 +228,7 @@ export async function listBuilds(env, creator) {
   const live = await readFile(env, creator, BASE);
   const pr = await openPull(env, creator);
   const pending = pr ? await readFile(env, creator, branchName(creator)) : null;
-  const note = pr ? await changesRequested(env, pr.number) : null;
+  const note = pr ? await changesRequested(env, pr) : null;
   const declined = pr ? null : await recentlyDeclined(env, creator);
 
   const liveBySlug = new Map(live.file.builds.map((b) => [b.slug, b]));
@@ -249,6 +256,8 @@ export async function listBuilds(env, creator) {
 async function readJsonBody(request) {
   const type = request.headers.get('content-type') || '';
   if (!type.startsWith('application/json')) throw new InputError('Send JSON.');
+  // Refuse a declared oversize body before reading it; the length check below covers the rest.
+  if (Number(request.headers.get('content-length') || 0) > MAX_BODY) throw new InputError('That is too long.');
   const raw = await request.text();
   if (raw.length > MAX_BODY) throw new InputError('That is too long.');
   try {
@@ -267,8 +276,8 @@ async function commitChange(env, creator, mutate, summary) {
     // Start the branch from master (also resets a leftover branch from an old review).
     const head = await gh(env, `/git/ref/heads/${BASE}`);
     if (!head) throw new GitHubError(500, 'master not found');
-    const existing = await gh(env, `/git/ref/heads/${encodeURIComponent(branch)}`);
-    if (existing) await gh(env, `/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', body: { sha: head.object.sha, force: true } });
+    const existing = await gh(env, `/git/ref/heads/${branch}`);
+    if (existing) await gh(env, `/git/refs/heads/${branch}`, { method: 'PATCH', body: { sha: head.object.sha, force: true } });
     else await gh(env, '/git/refs', { method: 'POST', body: { ref: `refs/heads/${branch}`, sha: head.object.sha } });
   }
 
@@ -293,7 +302,7 @@ async function commitChange(env, creator, mutate, summary) {
         title: `Creator portal: ${creator} build changes`,
         head: branch,
         base: BASE,
-        body: `Submitted by the creator through creators.omnilyth.app. Only \`${filePath(creator)}\` changes.\n\nCheck the text and links, then merge to publish (pushing master deploys). Request changes to send a note back to the creator's portal.`,
+        body: `Submitted by the creator through creators.omnilyth.app. Only \`${filePath(creator)}\` changes.\n\nCheck the text and links, then merge to publish (pushing master deploys). To send a note back to the creator's portal, comment on this pull request; it clears when they submit again.`,
       },
     });
   }
