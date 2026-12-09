@@ -9,7 +9,10 @@
  * Env: CLOUDFLARE_API_TOKEN (needs "Account Analytics: Read").
  *      CLOUDFLARE_ACCOUNT_ID (defaults to the account in wrangler.toml).
  *
- * Usage: node scripts/analytics/query.mjs [--days 7] [--game poe1|poe2] [--json]
+ * Usage: node scripts/analytics/query.mjs [--days 7] [--game poe1|poe2] [--json] [--clicks]
+ *
+ * --clicks: count promo / outbound link clicks instead (featured creator,
+ * featured build), by link target, where it sat, and the page it was on.
  *
  * Analytics Engine samples at high volume; every aggregate below is weighted
  * by _sample_interval so the numbers stay unbiased.
@@ -24,6 +27,7 @@ const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) +
 const days = Number.parseInt(opt('--days', '7'), 10);
 const game = opt('--game', null);
 const asJson = args.includes('--json');
+const clicks = args.includes('--clicks');
 
 if (!TOKEN) {
   console.error('CLOUDFLARE_API_TOKEN is not set (needs Account Analytics: Read).');
@@ -56,17 +60,50 @@ ORDER BY views DESC
 LIMIT 200
 FORMAT JSON`;
 
-const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/analytics_engine/sql`, {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${TOKEN}` },
-  body: sql,
-});
-const text = await res.text();
-if (!res.ok) {
-  console.error(`Analytics Engine SQL API -> HTTP ${res.status}\n${text}`);
-  process.exit(1);
+async function runSql(query) {
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/analytics_engine/sql`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TOKEN}` },
+    body: query,
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    console.error(`Analytics Engine SQL API -> HTTP ${res.status}\n${text}`);
+    process.exit(1);
+  }
+  return JSON.parse(text).data;
 }
-const rows = JSON.parse(text).data.map((r) => ({
+
+if (clicks) {
+  const clickRows = (await runSql(`
+SELECT
+  blob6 AS target,
+  blob7 AS source,
+  blob1 AS route,
+  SUM(_sample_interval) AS clicks
+FROM ${DATASET}
+WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob2 = 'click' ${gameFilter}
+GROUP BY target, source, route
+ORDER BY clicks DESC
+LIMIT 200
+FORMAT JSON`)).map((r) => ({ target: r.target, source: r.source, route: r.route, clicks: Math.round(Number(r.clicks)) }));
+
+  if (asJson) {
+    console.log(JSON.stringify({ days, game: game || 'all', fetchedAt: new Date().toISOString(), rows: clickRows }, null, 2));
+  } else {
+    console.log(`Link clicks, last ${days} day(s), game: ${game || 'all'}\n`);
+    console.log('| Link | Placed in | Page | Clicks |');
+    console.log('|---|---|---|---:|');
+    for (const r of clickRows) console.log(`| ${r.target} | ${r.source || '-'} | ${r.route} | ${r.clicks} |`);
+    if (!clickRows.length) console.log('| (no clicks yet) | | | |');
+    const total = clickRows.reduce((n, r) => n + r.clicks, 0);
+    console.log(`\nTotal: ${total}`);
+  }
+  process.exit(0);
+}
+
+const data = await runSql(sql);
+const rows = data.map((r) => ({
   route: r.route,
   views: Math.round(Number(r.views)),
   stays: Math.round(Number(r.stays)),

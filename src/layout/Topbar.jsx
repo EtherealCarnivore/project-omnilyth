@@ -361,7 +361,9 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
   const { loading, prices, error, refresh } = usePricesContext();
   const { league, setLeague, leagues, leaguesLoading } = useLeague();
 
-  const currentModule = modules.find(m => m.route === location.pathname);
+  const currentModule = modules.find(m =>
+    m.route === location.pathname ||
+    (m.dynamicChildren && location.pathname.startsWith(`${m.route}/`)));
   const title = currentModule?.title || 'Dashboard';
 
   return (

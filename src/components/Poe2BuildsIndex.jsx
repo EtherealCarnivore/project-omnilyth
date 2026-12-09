@@ -26,8 +26,8 @@ export default function Poe2BuildsIndex() {
 
       {/* Frames why the grid is sparse today */}
       <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/[0.04] p-3 text-xs text-cyan-200/80">
-        <strong className="font-semibold text-cyan-200">Featured builds return for 1.0.</strong>{' '}
-        1.0 changes the passive tree and several ascendancies, so creator builds get added once they're written against the live game. For now the grid shows GGG's reference example.
+        <strong className="font-semibold text-cyan-200">More builds arrive with 1.0.</strong>{' '}
+        The featured build was made for 0.5; 1.0 versions and new creator builds get added once they're written against the live game.
       </div>
 
       {/* Card grid */}

@@ -11,9 +11,47 @@
  * `lastVerifiedPatch` is mandatory — it surfaces on the detail page
  * and on the card so visitors can spot stale content at a glance. The
  * league-refresh skill flow re-checks all builds at every patch bump.
+ *
+ * Creator builds also carry: `featured` (at most one true; the sidebar and
+ * home tiles link to it), `videoId` (YouTube id; the page shows a thumbnail
+ * that opens YouTube), `guides` (external guide links), `patch` (badge),
+ * `staleAfter` (ISO date; after it the page says the build predates the
+ * current patch) and a nullable `buildFile` (download shown greyed out
+ * while null).
  */
+import { IVA } from '../../config/featuredCreators';
 
 const builds = [
+  {
+    slug: 'iva-stormweaver-spark-coc-comet',
+    title: 'Stormweaver Spark CoC Comet',
+    subtitle: "Iva's Stormweaver Sorceress",
+    games: ['poe2'],
+    featured: true,
+    creator: { ...IVA, channelUrl: IVA.url, kind: 'creator' },
+    videoId: 'KDogQoTI3yY',
+    video: 'https://www.youtube.com/watch?v=KDogQoTI3yY',
+    guides: [
+      {
+        kind: 'mobalytics',
+        label: 'Full guide on Mobalytics',
+        url: 'https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/1b820cf0-b4a5-4aff-ac9f-837615e59f27?weaponSet=set1&ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C3afeb2e9-5f5b-4b1d-8c3b-964ffe936f23',
+      },
+    ],
+    ascendancy: 'Stormweaver (Sorceress)',
+    primarySkill: 'Spark · Cast on Critical · Comet',
+    levelBand: null,
+    patch: '0.5',
+    staleAfter: '2026-12-11',
+    lastVerifiedPatch: '0.5',
+    summary: [
+      'A Stormweaver Sorceress that uses Spark to land critical strikes and Cast on Critical to trigger Comet.',
+      'The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup.',
+    ],
+    buildFile: null,
+    tags: ['sorceress', 'stormweaver', 'spark', 'comet', 'cast-on-crit', 'iva'],
+    sourceUrl: null,
+  },
   {
     slug: 'shield-wall-mercenary-reference',
     title: 'Shield Wall Mercenary',
@@ -47,6 +85,10 @@ export default builds;
 
 export function getBuildBySlug(slug) {
   return builds.find((b) => b.slug === slug) || null;
+}
+
+export function featuredBuild() {
+  return builds.find((b) => b.featured) || null;
 }
 
 export function buildsForGame(game = 'poe1') {

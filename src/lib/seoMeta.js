@@ -296,6 +296,11 @@ export const ROUTE_META = {
     description: 'Curated Path of Exile 2 builds with downloadable .build files for the in-game build planner. Validated against the official spec; updated for the current patch.',
     kind: 'overview',
   },
+  '/poe2/builds/iva-stormweaver-spark-coc-comet': {
+    title: 'Stormweaver Spark CoC Comet — Iva\'s PoE 2 Sorceress Build',
+    description: "Iva's Stormweaver Sorceress for Path of Exile 2 0.5: Spark with Cast on Critical triggering Comet. Video walkthrough on YouTube and the full guide on Mobalytics.",
+    kind: 'doc',
+  },
   '/poe2/builds/shield-wall-mercenary-reference': {
     // Per-build detail page (Phase 0). Manual seoMeta entry per build
     // until the dynamic resolver lands in Phase 2 (target: ~10 builds).

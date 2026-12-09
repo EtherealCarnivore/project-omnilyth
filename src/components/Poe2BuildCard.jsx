@@ -43,6 +43,11 @@ export default function Poe2BuildCard({ build }) {
             </span>
           </div>
         )}
+        {build.featured && (
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600/90 text-white text-[10px] font-bold uppercase tracking-wider">
+            Featured
+          </span>
+        )}
       </div>
 
       <div className="p-4 space-y-2">

@@ -1,22 +1,27 @@
 /**
- * YouTubeCard.jsx — Featured creator card, two variants.
+ * YouTubeCard.jsx — the featured creator + featured build slot, two variants.
  *
- * variant="dashboard" (default): big card with banner image, avatar,
- * handle, and red Subscribe pill. Wrapped in the user's signature runic
- * framing (`ᛃ IV ᛃ` / `❤️`). Mounted on HomePage above the category
- * hubs as a tasteful credit, hidden during search.
+ * variant="sidebar": pinned at the top of the sidebar on every page. A
+ * "Featured build" row (to /poe2/builds/<slug>, shown in both games and
+ * labelled PoE 2) above a compact creator row (to YouTube).
  *
- * variant="sidebar": compact pill — 32px avatar + name + handle + small
- * external-link icon. No banner, no Subscribe pill, no runic framing.
- * Sits at the bottom of the sidebar above the legal/byline footer,
- * persistent across every page.
+ * variant="dashboard" (default): big creator card with banner, avatar,
+ * handle and Subscribe pill, wrapped in the signature runic framing
+ * (`ᛃ IV ᛃ` / `❤️`), plus a featured-build tile under it. Mounted on both
+ * home pages.
+ *
+ * One slot for one creator: the featured build and the creator card never
+ * render as two separate promos. Every link reports a click to the
+ * cookieless page statistics (trackClick).
  *
  * Game-aware via useGame() + src/config/featuredCreators.js. When the
- * active game's creator is null (PoE 2 default today), the component
- * renders nothing — no placeholder copy.
+ * active game's creator is null, the creator part renders nothing.
  */
+import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { FEATURED_CREATORS } from '../config/featuredCreators';
+import { featuredBuild } from '../data/builds';
+import { trackClick } from '../hooks/usePageAnalytics';
 
 function avatarFallback(creator) {
   return (e) => {
@@ -32,53 +37,74 @@ function avatarFallback(creator) {
 export default function YouTubeCard({ variant = 'dashboard' }) {
   const { game } = useGame();
   const creator = FEATURED_CREATORS[game];
-  if (!creator) return null;
+  const build = featuredBuild();
+  if (!creator && !build) return null;
 
-  if (variant === 'sidebar') return <SidebarPill creator={creator} />;
-  return <DashboardTile creator={creator} />;
+  if (variant === 'sidebar') return <SidebarSlot creator={creator} build={build} />;
+  return <DashboardTile creator={creator} build={build} />;
 }
 
-function SidebarPill({ creator }) {
+function SidebarSlot({ creator, build }) {
   return (
-    <div className="border-t border-white/5 px-3 py-3 space-y-1">
+    <div className="border-b border-white/5 px-3 py-2 space-y-0.5">
       <div className="px-2 text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
-        Featured Creator
+        Featured
       </div>
-      <a
-        href={creator.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${creator.name} on YouTube — opens in a new tab`}
-        className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
-      >
-        <div className="w-8 h-8 rounded-full overflow-hidden bg-zinc-800/60 shrink-0">
-          <img
-            src={creator.avatar}
-            alt=""
-            className="w-full h-full object-cover"
-            onError={avatarFallback(creator)}
-          />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-zinc-200 font-medium text-sm truncate">{creator.name}</p>
-          <p className="text-zinc-500 text-[10px] truncate">{creator.handle}</p>
-        </div>
-        <svg
-          className="w-3 h-3 text-zinc-600 group-hover:text-red-400 motion-safe:transition-colors shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-          aria-hidden="true"
+      {build && (
+        <Link
+          to={`/poe2/builds/${build.slug}`}
+          onClick={() => trackClick('featured-build', 'sidebar')}
+          className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-        </svg>
-      </a>
+          <span className="w-8 h-8 rounded-md bg-red-600/20 border border-red-500/30 text-red-300 flex items-center justify-center text-xs shrink-0" aria-hidden="true">
+            ▶
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-zinc-200 font-medium text-sm truncate group-hover:text-white">{build.title}</span>
+            <span className="block text-zinc-500 text-[10px] truncate">
+              Build · PoE 2 {build.patch}{build.creator?.name ? ` · ${build.creator.name}` : ''}
+            </span>
+          </span>
+        </Link>
+      )}
+      {creator && (
+        <a
+          href={creator.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackClick('yt-channel', 'sidebar')}
+          aria-label={`${creator.name} on YouTube — opens in a new tab`}
+          className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
+        >
+          <div className="w-8 h-8 rounded-full overflow-hidden bg-zinc-800/60 shrink-0">
+            <img
+              src={creator.avatar}
+              alt=""
+              className="w-full h-full object-cover"
+              onError={avatarFallback(creator)}
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-zinc-200 font-medium text-sm truncate">{creator.name}</p>
+            <p className="text-zinc-500 text-[10px] truncate">{creator.handle}</p>
+          </div>
+          <svg
+            className="w-3 h-3 text-zinc-600 group-hover:text-red-400 motion-safe:transition-colors shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      )}
     </div>
   );
 }
 
-function DashboardTile({ creator }) {
+function DashboardTile({ creator, build }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 px-1">
@@ -87,47 +113,75 @@ function DashboardTile({ creator }) {
           Featured Creator
         </h2>
       </div>
-      <div className="max-w-md mx-auto">
-        <p className="text-2xl text-center mb-3" aria-hidden="true">ᛃ IV ᛃ</p>
-        <a
-          href={creator.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${creator.name} on YouTube — opens in a new tab`}
-          className="block rounded-2xl overflow-hidden border border-white/[0.08] bg-zinc-900/40 hover:border-red-500/40 motion-safe:transition-all motion-safe:duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-        >
-          {/* Banner */}
-          <div className="h-20 sm:h-24 overflow-hidden bg-gradient-to-r from-red-900/40 via-zinc-900/40 to-red-900/40">
-            <img
-              src={creator.banner}
-              alt=""
-              className="w-full h-full object-cover"
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
-          </div>
-
-          {/* Profile section */}
-          <div className="px-4 py-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800/60 shrink-0">
+      <div className="max-w-md mx-auto space-y-3">
+        <p className="text-2xl text-center" aria-hidden="true">ᛃ IV ᛃ</p>
+        {creator && (
+          <a
+            href={creator.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackClick('yt-channel', 'dashboard')}
+            aria-label={`${creator.name} on YouTube — opens in a new tab`}
+            className="block rounded-2xl overflow-hidden border border-white/[0.08] bg-zinc-900/40 hover:border-red-500/40 motion-safe:transition-all motion-safe:duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+          >
+            {/* Banner */}
+            <div className="h-20 sm:h-24 overflow-hidden bg-gradient-to-r from-red-900/40 via-zinc-900/40 to-red-900/40">
               <img
-                src={creator.avatar}
-                alt={creator.name}
+                src={creator.banner}
+                alt=""
                 className="w-full h-full object-cover"
-                onError={avatarFallback(creator)}
+                onError={(e) => { e.target.style.display = 'none'; }}
               />
             </div>
 
-            <div className="flex-1 min-w-0">
-              <p className="text-zinc-100 font-semibold text-sm truncate">{creator.name}</p>
-              <p className="text-zinc-400 text-xs">{creator.handle}</p>
-            </div>
+            {/* Profile section */}
+            <div className="px-4 py-3 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800/60 shrink-0">
+                <img
+                  src={creator.avatar}
+                  alt={creator.name}
+                  className="w-full h-full object-cover"
+                  onError={avatarFallback(creator)}
+                />
+              </div>
 
-            <span className="shrink-0 px-3 py-1.5 rounded-full bg-red-600 text-white text-xs font-semibold group-hover:bg-red-500 motion-safe:transition-colors">
-              Subscribe
+              <div className="flex-1 min-w-0">
+                <p className="text-zinc-100 font-semibold text-sm truncate">{creator.name}</p>
+                <p className="text-zinc-400 text-xs">{creator.handle}</p>
+              </div>
+
+              <span className="shrink-0 px-3 py-1.5 rounded-full bg-red-600 text-white text-xs font-semibold group-hover:bg-red-500 motion-safe:transition-colors">
+                Subscribe
+              </span>
+            </div>
+          </a>
+        )}
+        {build && (
+          <Link
+            to={`/poe2/builds/${build.slug}`}
+            onClick={() => trackClick('featured-build', 'dashboard')}
+            className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-900/40 hover:border-cyan-500/40 p-2 motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+          >
+            {build.videoId && (
+              <img
+                src={`https://i.ytimg.com/vi/${build.videoId}/mqdefault.jpg`}
+                alt=""
+                loading="lazy"
+                className="w-24 aspect-video rounded-md object-cover shrink-0 bg-zinc-800"
+              />
+            )}
+            <span className="flex-1 min-w-0">
+              <span className="block text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
+                Featured build · PoE 2 {build.patch}
+              </span>
+              <span className="block text-zinc-100 font-semibold text-sm truncate group-hover:text-cyan-300">
+                {build.title}
+              </span>
             </span>
-          </div>
-        </a>
-        <p className="text-2xl text-center mt-3" aria-hidden="true">❤️</p>
+            <span className="text-zinc-500 group-hover:text-cyan-300 shrink-0 pr-1" aria-hidden="true">→</span>
+          </Link>
+        )}
+        <p className="text-2xl text-center" aria-hidden="true">❤️</p>
       </div>
     </div>
   );

@@ -50,6 +50,8 @@ When you open a page, your browser sends one small record to our own server (`ap
 - Screen size class (mobile, tablet or desktop)
 - Your country as a two-letter code, added by Cloudflare's network
 
+When you follow a featured-creator or featured-build link (for example to YouTube or Mobalytics), one more record of the same kind is sent, naming which link it was and where on the page it sat. Nothing about you or your account on those sites is included.
+
 We store **no** IP address, cookie, user ID, session ID or browser fingerprint, so records can't be joined into one person's history. Records are kept in Cloudflare Analytics Engine for 90 days and are never shared or sold. We use them only to see which tools are used and which need work.
 
 **Turning it off:** click "Opt out of anonymous statistics" on the [privacy page](https://omnilyth.app/privacy). If your browser sends Global Privacy Control or Do Not Track, nothing is sent at all.

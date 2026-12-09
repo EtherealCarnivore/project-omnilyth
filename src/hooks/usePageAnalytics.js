@@ -64,11 +64,27 @@ function send(payload) {
   }
 }
 
+// The active game, kept for trackClick (which runs outside the hook).
+let currentGame = 'poe1';
+
+/**
+ * Record that a promo or outbound link was followed. `target` names the link
+ * ('yt-channel', 'yt-subscribe', 'yt-video', 'mob-guide', 'mob-profile',
+ * 'featured-build'); `source` names where it sat ('sidebar', 'dashboard',
+ * 'build-page'). Lowercase slugs, 32 characters max. Same rules as page
+ * views: nothing is sent when opted out, under GPC/DNT, or in dev.
+ */
+export function trackClick(target, source) {
+  if (!ENABLED) return;
+  send({ p: window.location.pathname, ms: 0, g: currentGame, v: viewportClass(), e: 'click', t: target, s: source });
+}
+
 export default function usePageAnalytics(game) {
   const { pathname } = useLocation();
   const state = useRef({ path: null, visibleSince: null, accumulated: 0 });
   const gameRef = useRef(game);
   gameRef.current = game;
+  currentGame = game;
 
   const flush = () => {
     const s = state.current;

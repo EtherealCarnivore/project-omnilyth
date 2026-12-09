@@ -10,6 +10,7 @@
  */
 import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
+import YouTubeCard from '../components/YouTubeCard';
 
 const LAUNCH_AT = Date.parse('2026-12-11T21:00:00Z');
 
@@ -37,6 +38,8 @@ export default function Poe2HomePage() {
           </p>
         </div>
       </div>
+
+      <YouTubeCard variant="dashboard" />
 
       {/* Current patch */}
       <section>

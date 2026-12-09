@@ -588,7 +588,10 @@ async function handleFeedback(request, env, origin) {
 //
 // POST /beacon, body (text/plain JSON, sent by navigator.sendBeacon from
 // src/hooks/usePageAnalytics.js): { p: route path, ms: visible dwell time,
-// g: 'poe1'|'poe2', v: 'mobile'|'tablet'|'desktop', e: 'view'|'leave' }.
+// g: 'poe1'|'poe2', v: 'mobile'|'tablet'|'desktop', e: 'view'|'leave'|'click' }.
+// A 'click' record (a promo or outbound link was followed) also carries
+// t: link target id (e.g. 'yt-channel') and s: where on the page it sat
+// (e.g. 'sidebar'); both are short slugs, never URLs.
 // Writes one data point to the Analytics Engine dataset bound as ANALYTICS.
 // Stores no IP, no cookie, no user id: route, game, viewport class, country
 // (from Cloudflare's edge, two letters) and the dwell time. Silently 204s
@@ -598,7 +601,9 @@ const BEACON_PATH_RE = /^\/[a-z0-9/_-]{0,120}$/;
 const BEACON_MAX_MS = 30 * 60_000;
 const BEACON_GAMES = ['poe1', 'poe2'];
 const BEACON_VIEWPORTS = ['mobile', 'tablet', 'desktop'];
-const BEACON_EVENTS = ['view', 'leave'];
+const BEACON_EVENTS = ['view', 'leave', 'click'];
+const BEACON_SLUG_RE = /^[a-z0-9-]{1,32}$/;
+const beaconSlug = (v) => (typeof v === 'string' && BEACON_SLUG_RE.test(v) ? v : '');
 
 async function handleBeacon(request, env, origin) {
   const ok = new Response(null, { status: 204, headers: corsHeaders(origin, 'POST') });
@@ -620,10 +625,13 @@ async function handleBeacon(request, env, origin) {
   const viewport = BEACON_VIEWPORTS.includes(body.v) ? body.v : 'desktop';
   const ms = Number.isFinite(body.ms) ? Math.min(Math.max(Math.round(body.ms), 0), BEACON_MAX_MS) : 0;
   const country = (request.cf && typeof request.cf.country === 'string') ? request.cf.country : 'XX';
+  const target = event === 'click' ? beaconSlug(body.t) : '';
+  const source = event === 'click' ? beaconSlug(body.s) : '';
+  if (event === 'click' && !target) return ok;
 
   env.ANALYTICS.writeDataPoint({
     indexes: [path],
-    blobs: [path, event, game, viewport, country],
+    blobs: [path, event, game, viewport, country, target, source],
     doubles: [ms, event === 'view' ? 1 : 0],
   });
   return ok;

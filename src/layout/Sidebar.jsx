@@ -232,6 +232,9 @@ export default function Sidebar({ open, onClose }) {
           </div>
         </div>
 
+        {/* Featured build + creator — pinned above the nav on every page */}
+        <YouTubeCard variant="sidebar" />
+
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
 
@@ -380,9 +383,6 @@ export default function Sidebar({ open, onClose }) {
             </div>
           )}
         </nav>
-
-        {/* Featured creator pill — game-aware; renders nothing when null */}
-        <YouTubeCard variant="sidebar" />
 
         {/* Footer */}
         <div className="border-t border-white/5 px-4 py-3 space-y-1">
