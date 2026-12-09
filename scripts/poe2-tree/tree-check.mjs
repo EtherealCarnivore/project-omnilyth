@@ -39,6 +39,7 @@
  *   - Mastery nodes (isMastery) are art, not allocatable.
  *   - Nodes with unlockConstraint are only allocatable when their constraint
  *     (an ascendancy and/or other allocated nodes) is met.
+ *   - A multiple-choice parent takes at most one of its options.
  *   - Class start and ascendancy start cost no points; isFree nodes cost none.
  */
 
@@ -156,6 +157,14 @@ function allocatable(g, r, n, allocated) {
   if (uc) {
     if (uc.ascendancy && (!r.asc || (uc.ascendancy !== r.asc.id && uc.ascendancy !== r.ascAreaId))) return false;
     if (uc.nodes && !uc.nodes.every((k) => allocated.has(String(k)))) return false;
+  }
+  // A multiple-choice parent takes one option.
+  if (n.isMultipleChoiceOption) {
+    const parent = String(n.multipleChoiceParent);
+    for (const k of allocated) {
+      const o = g.nodes.get(k);
+      if (k !== n.key && o?.isMultipleChoiceOption && String(o.multipleChoiceParent) === parent) return false;
+    }
   }
   return true;
 }

@@ -170,13 +170,16 @@ function Planner({ tree }) {
   );
 
   // Right-click an allocated attribute node: cycle Str → Dex → Int → any.
+  // Pathfinder also gets its Damage / Defences / Cost Efficiency choices.
   const onNodeContext = useCallback(
     (hash) => {
       const n = tree.nodes.get(hash);
       if (!n || n.t !== 'attribute') return;
       setState((s) => {
         if (!s.allocated.has(hash)) return s;
-        const cycle = [tree.attributeChoices.str, tree.attributeChoices.dex, tree.attributeChoices.int, null];
+        const asc = s.ascIndex ? tree.classes[s.classIndex].ascendancies[s.ascIndex - 1] : null;
+        const extra = asc?.name === 'Pathfinder' ? ['Damage', 'Defences', 'Cost Efficiency'].map((name) => Number(Object.keys(tree.overrides).find((k) => tree.overrides[k].n === name))).filter(Boolean) : [];
+        const cycle = [tree.attributeChoices.str, tree.attributeChoices.dex, tree.attributeChoices.int, ...extra, null];
         const cur = s.attributes.get(hash) ?? null;
         const nextChoice = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
         const at = new Map(s.attributes);
