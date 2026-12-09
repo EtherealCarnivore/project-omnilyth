@@ -19,11 +19,30 @@
  * {"someone@example.com":"iva"} (emails stay out of the public repo);
  * ANALYTICS_TOKEN — Cloudflare token with Account Analytics: Read.
  *
- * Routes (GET, same-origin only, never cached):
- *   /api/me              who is signed in and which creator they are
- *   /api/stats?days=30   page-analytics rows for that creator's build pages
- *                        and featured links (same shape the local board uses)
+ * Routes (same-origin only, never cached):
+ *   GET  /api/me              who is signed in and which creator they are
+ *   GET  /api/stats?days=30   page-analytics rows for that creator's build pages
+ *                             and featured links (same shape the local board uses)
+ *   GET  /api/builds          their builds, pending changes and review status
+ *   POST /api/builds          add or edit a build (opens/updates a review)
+ *   POST /api/builds/remove   take a build down (through review)
+ * POSTs must come from the portal page itself: Origin is checked and the body
+ * must be JSON (see creatorBuilds.js).
  */
+import { listBuilds, submitBuild, removeBuild, InputError } from './creatorBuilds.js';
+
+const PORTAL_ORIGIN = 'https://creators.omnilyth.app';
+// Submissions per creator per hour (in memory, per isolate).
+const SUBMIT_LIMIT = 20;
+const submits = new Map();
+function allowSubmit(creator) {
+  const now = Date.now();
+  const recent = (submits.get(creator) || []).filter((t) => now - t < 3600_000);
+  if (recent.length >= SUBMIT_LIMIT) return false;
+  recent.push(now);
+  submits.set(creator, recent);
+  return true;
+}
 
 const CERTS_TTL_MS = 60 * 60_000;
 const CLOCK_SKEW_S = 60;
@@ -236,13 +255,34 @@ export async function handleCreatorApi(request, env) {
   const claims = await verifyAccessJwt(request, env);
   if (!claims) return json(401, { error: 'Sign in through creators.omnilyth.app.' });
 
-  // Reads only for now; anything else is refused before it is looked at.
-  if (request.method !== 'GET') return json(405, { error: 'Method not allowed' });
+  if (request.method !== 'GET' && request.method !== 'POST') return json(405, { error: 'Method not allowed' });
+  // Writes only from the portal page itself (the Access cookie is SameSite=Lax too).
+  if (request.method === 'POST' && request.headers.get('Origin') !== PORTAL_ORIGIN) {
+    return json(403, { error: 'Send this from creators.omnilyth.app.' });
+  }
 
   const creator = creatorFor(claims.email, env);
   if (!creator) return json(403, { error: 'This account is not linked to a creator.' });
 
   const url = new URL(request.url);
+  const route = `${request.method} ${url.pathname}`;
+
+  if (url.pathname === '/api/builds' || url.pathname === '/api/builds/remove') {
+    if (!env.GITHUB_PR_TOKEN || !env.GITHUB_REPO) return json(503, { error: 'Build editing is not switched on yet.' });
+    try {
+      if (route === 'GET /api/builds') return json(200, await listBuilds(env, creator));
+      if (!allowSubmit(creator)) return json(429, { error: 'That is a lot of changes in an hour. Try again later.' });
+      if (route === 'POST /api/builds') return json(200, await submitBuild(request, env, creator));
+      if (route === 'POST /api/builds/remove') return json(200, await removeBuild(request, env, creator));
+      return json(405, { error: 'Method not allowed' });
+    } catch (err) {
+      if (err instanceof InputError) return json(400, { error: err.message });
+      console.error('creator builds:', err.message);
+      return json(502, { error: "Couldn't send. Nothing was lost. Try again." });
+    }
+  }
+
+  if (request.method !== 'GET') return json(405, { error: 'Method not allowed' });
   if (url.pathname === '/api/me') return json(200, { email: claims.email, creator });
 
   if (url.pathname === '/api/stats') {
