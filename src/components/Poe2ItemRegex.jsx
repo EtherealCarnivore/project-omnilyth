@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import itemModsData from '../data/poe2/itemMods.json';
 import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
 import SaveRegexButton from './SaveRegexButton';
+import QuickSearches from './QuickSearches';
 
 const ITEM_TYPES = Object.keys(itemModsData).filter((k) => !k.startsWith('_'));
 const VALID_KEYS = new Set(ITEM_TYPES.flatMap((t) => itemModsData[t].map((m) => `${t}|${m.text}`)));
@@ -136,6 +137,8 @@ export default function Poe2ItemRegex() {
           exceed PoE's {DEFAULT_MAX_LEN}-character search limit.
         </p>
       </div>
+
+      <QuickSearches group="leveling" />
 
       {/* Type selector + selection state + global toggle */}
       <div className="flex flex-wrap items-center justify-between gap-4">

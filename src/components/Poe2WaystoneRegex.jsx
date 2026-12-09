@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import waystoneData from '../data/poe2/waystoneMods.json';
 import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
 import SaveRegexButton from './SaveRegexButton';
+import QuickSearches from './QuickSearches';
 import { MAX_TIER, WAYSTONE_STATS, waystoneStatGroups } from '../lib/poe2Waystone';
 
 const ALL_AFFIXES = waystoneData.affixes;
@@ -148,6 +149,8 @@ export default function Poe2WaystoneRegex() {
           {DEFAULT_MAX_LEN}-character search limit.
         </p>
       </div>
+
+      <QuickSearches group="waystones" />
 
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
