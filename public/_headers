@@ -1,0 +1,11 @@
+# Cloudflare Pages response headers.
+#
+# Creator portal (creators.omnilyth.app, behind Cloudflare Access): never framed
+# (the CSP <meta> tag's frame-ancestors is ignored by browsers, so it is sent
+# as a header here), no referrer to the image hosts, never indexed.
+https://creators.omnilyth.app/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+  Strict-Transport-Security: max-age=31536000
