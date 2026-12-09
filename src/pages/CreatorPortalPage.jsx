@@ -12,6 +12,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import builds from '../data/builds';
 import { FEATURED_CREATORS } from '../config/featuredCreators';
 import { summarise, formatDuration, times } from '../lib/creatorStats';
+import CreatorBuildsTab from '../components/creatorPortal/CreatorBuildsTab';
+
+// #builds, #builds/new, #builds/<slug> → My builds; anything else → Stats.
+function readHash() {
+  const h = window.location.hash;
+  if (h === '#builds') return { tab: 'builds', view: 'list' };
+  if (h.startsWith('#builds/')) return { tab: 'builds', view: decodeURIComponent(h.slice(8)) || 'list' };
+  return { tab: 'stats', view: null };
+}
 
 const RANGES = [7, 30, 90];
 const DEST = {
@@ -141,6 +150,13 @@ export default function CreatorPortalPage() {
   const [me, setMe] = useState(null);
   const [days, setDays] = useState(30);
   const [state, setState] = useState({ status: 'loading' });
+  const [{ tab, view }, setRoute] = useState(readHash);
+
+  useEffect(() => {
+    const onHash = () => setRoute(readHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const load = useCallback(async (range) => {
     setState((s) => ({ ...s, status: 'loading' }));
@@ -162,7 +178,7 @@ export default function CreatorPortalPage() {
   }, []);
 
   useEffect(() => { load(days); }, [days, load]);
-  useEffect(() => { document.title = 'Creator stats · Omnilyth'; }, []);
+  useEffect(() => { document.title = `${tab === 'builds' ? 'My builds' : 'Creator stats'} · Omnilyth`; }, [tab]);
 
   const creator = me ? creatorFor(me.creator) : null;
   const myBuilds = useMemo(
@@ -180,11 +196,11 @@ export default function CreatorPortalPage() {
             {creator?.avatar && <img src={creator.avatar} alt="" referrerPolicy="no-referrer" className="w-12 h-12 rounded-full object-cover bg-zinc-800" />}
             <div>
               <h1 className="text-2xl font-bold">Hi {name}</h1>
-              <p className="text-sm text-zinc-400">Your stats on Omnilyth{me ? ` · signed in as ${me.email}` : ''}</p>
+              <p className="text-sm text-zinc-400">Your page on Omnilyth{me ? ` · signed in as ${me.email}` : ''}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="inline-flex rounded-lg border border-white/[0.06] bg-zinc-900 p-1" role="group" aria-label="Time range">
+            {tab === 'stats' && <div className="inline-flex rounded-lg border border-white/[0.06] bg-zinc-900 p-1" role="group" aria-label="Time range">
               {RANGES.map((r) => (
                 <button
                   key={r}
@@ -196,22 +212,37 @@ export default function CreatorPortalPage() {
                   {r} days
                 </button>
               ))}
-            </div>
+            </div>}
             <a href="/cdn-cgi/access/logout" className="text-sm text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2">Log out</a>
           </div>
         </header>
 
-        {state.status === 'loading' && !s && <div className={`${CARD} text-zinc-400`}>Loading your numbers…</div>}
+        <nav aria-label="Portal sections" className="flex gap-1 border-b border-white/[0.06]">
+          {[['stats', 'Stats', '#stats'], ['builds', 'My builds', '#builds']].map(([id, label, href]) => (
+            <a
+              key={id}
+              href={href}
+              aria-current={tab === id ? 'page' : undefined}
+              className={`px-4 py-2 -mb-px border-b-2 text-sm font-medium ${tab === id ? 'border-red-500 text-white' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        {tab === 'builds' && me && <CreatorBuildsTab creator={me.creator} profile={creator} view={view} />}
+
+        {(tab === 'stats' || !me) && state.status === 'loading' && !s && <div className={`${CARD} text-zinc-400`}>Loading…</div>}
         {state.status === 'signedOut' && (
           <div className={CARD}>Your sign-in has expired. <button type="button" className="underline" onClick={() => window.location.reload()}>Reload</button> to sign in again.</div>
         )}
         {state.status === 'notCreator' && <div className={CARD}>This email isn't linked to a creator page yet. Ask Omnilyth to add it.</div>}
-        {state.status === 'notConfigured' && <div className={CARD}>Your stats aren't switched on yet. They'll appear here soon.</div>}
-        {state.status === 'error' && (
+        {tab === 'stats' && state.status === 'notConfigured' && <div className={CARD}>Your stats aren't switched on yet. They'll appear here soon.</div>}
+        {(tab === 'stats' || !me) && state.status === 'error' && (
           <div className={CARD}>Couldn't load your numbers. <button type="button" className="underline" onClick={() => load(days)}>Try again</button></div>
         )}
 
-        {s && (
+        {tab === 'stats' && s && (
           <div className={state.status === 'loading' ? 'opacity-60 transition-opacity' : ''}>
             <section className="rounded-xl border border-red-900/40 bg-gradient-to-br from-red-950/40 to-zinc-900/60 p-5 sm:p-6 space-y-5">
               <p className="text-lg leading-relaxed text-zinc-200 max-w-3xl">

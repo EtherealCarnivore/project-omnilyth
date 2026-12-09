@@ -285,6 +285,20 @@ export async function handleCreatorApi(request, env) {
   if (request.method !== 'GET') return json(405, { error: 'Method not allowed' });
   if (url.pathname === '/api/me') return json(200, { email: claims.email, creator });
 
+  // Video title for the editor's autofill (the page's CSP doesn't allow youtube.com).
+  if (url.pathname === '/api/video') {
+    const id = url.searchParams.get('id') || '';
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return json(400, { error: 'Not a video id' });
+    try {
+      const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`);
+      if (!res.ok) return json(404, { error: 'Video not found' });
+      const v = await res.json();
+      return json(200, { title: String(v.title || '').slice(0, 200), channel: String(v.author_name || '').slice(0, 100) });
+    } catch {
+      return json(502, { error: 'YouTube did not answer' });
+    }
+  }
+
   if (url.pathname === '/api/stats') {
     const days = Number.parseInt(url.searchParams.get('days') || '30', 10);
     if (!Number.isInteger(days) || days < 1 || days > 90) return json(400, { error: 'days must be 1-90' });

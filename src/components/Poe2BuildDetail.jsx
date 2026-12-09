@@ -10,6 +10,10 @@
  * The .build download shows greyed out while `buildFile` is null (the
  * format is on hold until 1.0). After `staleAfter` the page says the
  * build was made for an earlier patch.
+ *
+ * BuildDetailView renders a build record and is also the creator portal's
+ * editor preview (inside its own MemoryRouter); the default export is the
+ * route wrapper that looks the build up by slug.
  */
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { getBuildBySlug } from '../data/builds';
@@ -162,7 +166,10 @@ export default function Poe2BuildDetail() {
   if (!build) {
     return <Navigate to="/poe2/builds" replace />;
   }
+  return <BuildDetailView build={build} />;
+}
 
+export function BuildDetailView({ build }) {
   const isOfficial = build.creator?.kind === 'official';
   const isCreator = build.creator?.kind === 'creator';
   const stale = build.staleAfter && Date.now() >= Date.parse(build.staleAfter);
