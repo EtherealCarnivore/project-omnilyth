@@ -82,8 +82,8 @@ export default function Poe2HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <AvailableCard
             to="/poe2/crafting/item-regex"
-            title="Item Mod Regex"
-            desc="Find gear by its mods in the stash or at a vendor, with minimum values. Ready-made leveling searches included."
+            title="Item Regex"
+            desc="Find gear by its mods, at vendors or in your stash. Ready-made leveling searches included."
           />
           <AvailableCard
             to="/poe2/atlas/waystone-regex"
@@ -94,11 +94,6 @@ export default function Poe2HomePage() {
             to="/poe2/build/anointing"
             title="Liquid Emotion Anointing"
             desc="Find the three Liquid Emotions for any passive tree notable, or work backwards from the emotions you have."
-          />
-          <AvailableCard
-            to="/poe2/leveling/vendor-regex"
-            title="Vendor Leveling Regex"
-            desc="Vendor-window search patterns for leveling gear such as movement speed and resistances."
           />
           <AvailableCard
             to="/poe2/leveling/mode"
