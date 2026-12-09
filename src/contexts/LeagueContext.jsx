@@ -153,6 +153,14 @@ function readPersistedActiveLeague(game) {
   }
 }
 
+// The league to select once a list arrives: the user's persisted pick if the
+// list still has it, else the list's first entry. An un-persisted in-memory
+// value (the fallback default) is not a choice and must not pin the selection.
+function pickFromList(list, game) {
+  const persisted = readPersistedActiveLeague(game);
+  return list.some(l => l.value === persisted) ? persisted : list[0].value;
+}
+
 const LeagueContext = createContext(null);
 
 export function LeagueProvider({ children }) {
@@ -198,10 +206,7 @@ export function LeagueProvider({ children }) {
         const ttl = between ? BETWEEN_LEAGUES_TTL : CACHE_TTL;
         if (Date.now() - timestamp < ttl && cachedLeagues?.length) {
           setLeagues(cachedLeagues);
-          setLeagueState(prev => {
-            const exists = cachedLeagues.some(l => l.value === prev);
-            return exists ? prev : cachedLeagues[0].value;
-          });
+          setLeagueState(pickFromList(cachedLeagues, game));
           setLeaguesLoading(false);
           return;
         }
@@ -215,10 +220,7 @@ export function LeagueProvider({ children }) {
 
       if (transformed.length) {
         setLeagues(transformed);
-        setLeagueState(prev => {
-          const exists = transformed.some(l => l.value === prev);
-          return exists ? prev : transformed[0].value;
-        });
+        setLeagueState(pickFromList(transformed, game));
         localStorage.setItem(cacheKey, JSON.stringify({
           leagues: transformed,
           timestamp: Date.now(),
@@ -237,10 +239,7 @@ export function LeagueProvider({ children }) {
           const { leagues: cachedLeagues } = JSON.parse(cached);
           if (cachedLeagues?.length) {
             setLeagues(cachedLeagues);
-            setLeagueState(prev => {
-              const exists = cachedLeagues.some(l => l.value === prev);
-              return exists ? prev : cachedLeagues[0].value;
-            });
+            setLeagueState(pickFromList(cachedLeagues, game));
           }
         }
       } catch { /* use existing fallback */ }
@@ -248,10 +247,6 @@ export function LeagueProvider({ children }) {
       setLeaguesLoading(false);
     }
   }, [game, cacheKey]);
-
-  // Re-fetches whenever `game` changes, by way of fetchLeagues' deps.
-  // The classic useEffect-calls-useCallback dance. React devs call this "elegant".
-  useEffect(() => { fetchLeagues(); }, [fetchLeagues]);
 
   // When game changes, swap the in-memory active league to whatever this
   // game has persisted (or its fallback) immediately, so the swap feels
@@ -266,6 +261,13 @@ export function LeagueProvider({ children }) {
     // intentionally only re-run on game change; setLeagueState is stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
+
+  // Re-fetches whenever `game` changes, by way of fetchLeagues' deps.
+  // The classic useEffect-calls-useCallback dance. React devs call this "elegant".
+  // Declared after the game-swap effect on purpose: a fresh-cache hit picks
+  // the league synchronously, and running second keeps that pick from being
+  // overwritten by the fallback default.
+  useEffect(() => { fetchLeagues(); }, [fetchLeagues]);
 
   return (
     <LeagueContext.Provider value={{ league, setLeague, leagues, leaguesLoading }}>
