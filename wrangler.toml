@@ -15,8 +15,8 @@ routes = [
 # CREATORS (JSON: login email -> creator id) and ANALYTICS_TOKEN (Account
 # Analytics: Read).
 [vars]
-ACCESS_TEAM_DOMAIN = ""
-ACCESS_AUD = ""
+ACCESS_TEAM_DOMAIN = "omnilyth.cloudflareaccess.com"
+ACCESS_AUD = "48417e91ec79157cb479f228789c3159fecb267a0b7cd2c2c26de6c6a0183d88"
 CF_ACCOUNT_ID = "de762c1447c2671cda02a6d5412acf1c"
 
 # Free plan: 100K requests/day, 10ms CPU per request
