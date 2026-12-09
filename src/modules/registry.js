@@ -229,31 +229,24 @@ const modules = [
     component: lazy(() => import('../pages/Poe2LevelingModePage')),
   },
   {
-    // Phase 0 preview (2026-05-18). The .build format spec went public
-    // on 2026-05-16 (pathofexile.com/developer/docs/game) — Phase 4 in
-    // CLAUDE.md §0.5 is now unblocked. This route ships a working
-    // markup-tag renderer as the page hero today; validator + diagnostics
-    // + normalized download wire up at the 0.5 launch (2026-05-29).
-    // Phase 1 flip checklist lives in memory/project_build_file_lint_preview.md.
+    // Checks a .build file against GGG's published format, the passive tree and the gem list.
     id: 'build-file-lint-poe2',
     games: ['poe2'],
-    title: 'Build File Linter',
-    description: 'Validate and preview .build files for the PoE 2 build planner',
+    title: 'Build File Checker',
+    description: 'Check PoE 2 .build files: format, passives, gems and notes',
     category: 'Build Planning',
     subcategory: 'Build Files',
     route: '/poe2/build/file-lint',
     icon: 'item',
-    wip: true,
     component: lazy(() => import('../pages/Poe2BuildFileLintPage')),
   },
   {
-    // Phase 0 build-content surface (2026-05-18). Top-level "Builds"
+    // Top-level "Builds"
     // category per ui-architect call — curated content ≠ interactive
     // tooling, so it doesn't nest under Build Planning. The index lists
     // featured builds (card grid); dynamicChildren wires the per-slug
     // detail route under the same registry entry so the contract stays
-    // single-source. Phase 0 ships the GGG Shield Wall reference; real
-    // creator content lands at 0.5 launch (2026-05-29).
+    // single-source.
     id: 'builds-poe2',
     games: ['poe2'],
     title: 'Builds',
