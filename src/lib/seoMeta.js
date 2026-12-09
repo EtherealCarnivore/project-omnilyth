@@ -248,8 +248,8 @@ export const ROUTE_META = {
     kind: 'doc',
   },
   '/poe2/crafting/item-regex': {
-    title: 'PoE 2 Item Mod Regex — Stash Search Patterns',
-    description: 'Generate stash-search regex over the Path of Exile 2 item mod pool. Pick mods, get patterns under PoE’s 250-character limit, with auto-split into multiple chunks.',
+    title: 'PoE 2 Item Regex — Vendor and Stash Search',
+    description: 'Find Path of Exile 2 gear at vendors or in your stash: ready-made leveling searches, or build your own from every mod with minimum values, item type and rarity.',
     kind: 'tool',
   },
   '/poe2/atlas/waystone-regex': {
@@ -268,11 +268,6 @@ export const ROUTE_META = {
     // Data-mined 0.5.5 anoint table (875 ordered recipes, incl. Potent emotions).
     title: 'PoE 2 Liquid Emotion Anointing — Amulet Notables | Omnilyth',
     description: 'Look up which 3 Liquid Emotions anoint any passive-tree notable onto your Path of Exile 2 amulet. Forward and reverse search across all 875 ordered anoint recipes for patch 0.5.5.',
-    kind: 'tool',
-  },
-  '/poe2/leveling/vendor-regex': {
-    title: 'PoE 2 Vendor Leveling Regex — Find Gear Fast',
-    description: 'Generate a vendor-window search pattern to highlight Path of Exile 2 leveling gear by slot and stat — movement speed, life, resists, spirit, and more, under the 250-character cap.',
     kind: 'tool',
   },
   '/poe2/leveling/mode': {

@@ -187,8 +187,9 @@ function packChunks(fragments, maxLen, exclude, groups = []) {
  * @param {Array} pool     - The full pool (selected + the rest). Used to
  *                           compute disambiguating fragments for entries
  *                           without a precomputed `regex`.
- * @param {{maxLen?:number, round10?:boolean, exclude?:boolean, groups?:string[]}} options
+ * @param {{maxLen?:number, round10?:boolean, exclude?:boolean, all?:boolean, groups?:string[]}} options
  *        exclude: highlight items with none of the selected mods (`"!a|b"`).
+ *        all: highlight items with every selected mod (`"a" "b"`).
  *        groups: extra quoted groups every pattern must also satisfy (AND).
  * @returns {string[]} One or more quoted patterns, each ≤ maxLen chars.
  */
@@ -228,6 +229,8 @@ export function generateRegex(selected, pool, options = {}) {
     return frag;
   });
 
+  // AND can't be split over several searches, so it may run past maxLen.
+  if (options.all) return [[...groups, ...fragments.map((f) => `"${f}"`)].join(' ')];
   return packChunks(fragments, maxLen, options.exclude, groups);
 }
 

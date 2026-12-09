@@ -228,10 +228,10 @@ export default function Poe2RouteStep({
 
           {isTown && (
             <Link
-              to="/poe2/leveling/vendor-regex"
+              to="/poe2/crafting/item-regex"
               className={`mt-1.5 inline-block text-xs text-cyan-400/90 hover:text-cyan-300 hover:underline underline-offset-2 ${FOCUS_MARGIN}`}
             >
-              Shopping? Vendor Leveling Regex →
+              Shopping? Item Regex →
             </Link>
           )}
         </div>

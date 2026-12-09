@@ -120,8 +120,8 @@ function PendingActPanel({ act }) {
         Until then, follow the in-game quest markers, and grab every passive, Spirit and resistance
         reward you're offered.
       </p>
-      <Link to="/poe2/leveling/vendor-regex" className={`inline-block text-sm text-cyan-400/90 hover:text-cyan-300 hover:underline underline-offset-2 ${FOCUS_MARGIN}`}>
-        Shopping a vendor? Vendor Leveling Regex →
+      <Link to="/poe2/crafting/item-regex" className={`inline-block text-sm text-cyan-400/90 hover:text-cyan-300 hover:underline underline-offset-2 ${FOCUS_MARGIN}`}>
+        Shopping a vendor? Item Regex →
       </Link>
     </section>
   );
@@ -405,10 +405,10 @@ export default function Poe2LevelingModePage() {
               </ol>
 
               <Link
-                to="/poe2/leveling/vendor-regex"
+                to="/poe2/crafting/item-regex"
                 className="block rounded-lg border border-white/[0.06] bg-zinc-900/40 p-3 text-sm text-zinc-400 hover:text-zinc-200 hover:border-cyan-400/30 motion-safe:transition-colors"
               >
-                Shopping a vendor this act? → <span className="text-cyan-400/90">Generate a Vendor Leveling Regex</span>
+                Shopping a vendor this act? → <span className="text-cyan-400/90">Build a search with Item Regex</span>
               </Link>
             </>
           )}

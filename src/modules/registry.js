@@ -170,8 +170,8 @@ const modules = [
   {
     id: 'item-regex-poe2',
     games: ['poe2'],
-    title: 'Item Mod Regex',
-    description: 'Generate stash-search regex over the PoE 2 item mod pool',
+    title: 'Item Regex',
+    description: 'Find PoE 2 gear by its mods, at vendors or in your stash',
     category: 'Crafting',
     subcategory: 'Item Search',
     route: '/poe2/crafting/item-regex',
@@ -216,17 +216,6 @@ const modules = [
     route: '/poe2/build/anointing',
     icon: 'item',
     component: lazy(() => import('../pages/Poe2AnointingPage')),
-  },
-  {
-    id: 'vendor-regex-poe2',
-    games: ['poe2'],
-    title: 'Vendor Leveling Regex',
-    description: 'Vendor-window search patterns to find PoE 2 leveling gear',
-    category: 'Leveling',
-    subcategory: 'Vendors',
-    route: '/poe2/leveling/vendor-regex',
-    icon: 'vendor',
-    component: lazy(() => import('../pages/Poe2VendorRegexPage')),
   },
   {
     id: 'leveling-mode-poe2',

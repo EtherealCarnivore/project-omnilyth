@@ -2,4 +2,7 @@
 # dist/<route>/index.html shells from scripts/prerender-meta.js) are served
 # first; only genuinely unmatched paths fall through to the SPA shell so
 # client-side routes and dynamic routes (e.g. /poe2/builds/:slug) resolve.
+# Merged into Item Regex 2026-12-10.
+/poe2/leveling/vendor-regex  /poe2/crafting/item-regex/  301
+/poe2/leveling/vendor-regex/  /poe2/crafting/item-regex/  301
 /*  /index.html  200
