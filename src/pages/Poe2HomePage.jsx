@@ -106,6 +106,16 @@ export default function Poe2HomePage() {
             desc="Act-by-act campaign tracker for Acts 1–4. Acts 5 and 6 follow once 1.0 is out."
           />
           <AvailableCard
+            to="/poe2/build/passive-tree"
+            title="Passive Tree Planner"
+            desc="Plan a tree, or load a .build file and see its passives, skills and gear level by level."
+          />
+          <AvailableCard
+            to="/poe2/build/file-lint"
+            title="Build File Checker"
+            desc="Check a .build file for mistakes and see how its notes look in game."
+          />
+          <AvailableCard
             to="/poe2/builds"
             title="Builds"
             desc="Featured builds with downloadable .build files for the in-game planner."
@@ -132,11 +142,6 @@ export default function Poe2HomePage() {
             title="Rune Combination Browser"
             desc="Search the rune list by reward type, including the cross-build reference the in-client Runebook can't show."
             tag="Planned"
-          />
-          <ComingSoonCard
-            title="Build File Linter"
-            desc="Validate .build files and preview their markup before you share them. Live as a preview today."
-            tag="Preview"
           />
         </div>
       </section>

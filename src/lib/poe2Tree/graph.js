@@ -16,7 +16,8 @@
  *   - Only your class's start node can be passed through; other starts can't.
  *   - Mastery nodes are art. unlockConstraint nodes need their ascendancy and
  *     listed nodes. A multiple-choice parent takes at most one option.
- *   - Start nodes, ascendancy starts and isFree nodes cost no points.
+ *   - Start nodes, ascendancy starts and isFree nodes cost no points, nor do
+ *     multiple-choice options (the parent holds the point).
  */
 
 export function buildTree(data) {
@@ -36,7 +37,16 @@ export function buildTree(data) {
   const byStringId = new Map();
   for (const n of nodes.values()) if (n.i) byStringId.set(n.i, n.hash);
 
-  const { minX, minY, maxX, maxY } = data.bounds;
+  // The area in use: the export's own bounds also take in the ascendancies,
+  // which it parks around the tree but the planner draws in the middle.
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const n of nodes.values()) {
+    if (n.a || n.x === undefined || !adj.has(n.hash)) continue;
+    minX = Math.min(minX, n.x);
+    maxX = Math.max(maxX, n.x);
+    minY = Math.min(minY, n.y);
+    maxY = Math.max(maxY, n.y);
+  }
   return {
     version: data.version,
     source: data.source,
@@ -70,7 +80,7 @@ export function classContext(tree, classIndex, ascIndex = 0) {
 export const areaOf = (n) => n.a || 'main';
 
 export function nodeCost(n) {
-  if (n.t === 'start' || n.t === 'ascStart' || n.f?.free) return 0;
+  if (n.t === 'start' || n.t === 'ascStart' || n.f?.free || n.f?.mco) return 0;
   return 1;
 }
 
@@ -208,6 +218,26 @@ export function pointsSpent(tree, allocated, weaponSets = new Map()) {
     else main += c;
   }
   return { main, asc, set1, set2 };
+}
+
+/**
+ * Points spent against points available. Set 1 and set 2 passives draw on the
+ * same points (only one set is active at a time), so the larger set counts.
+ * Limits are the official planner's for this tree, plus what taken passives
+ * grant.
+ */
+export const POINT_LIMITS = { passives: 123, weaponSet: 25, ascendancy: 8 };
+
+export function pointTotals(tree, allocated, weaponSets) {
+  const { main, asc, set1, set2 } = pointsSpent(tree, allocated, weaponSets);
+  let passives = POINT_LIMITS.passives;
+  let weaponSet = POINT_LIMITS.weaponSet;
+  for (const h of allocated) {
+    const f = tree.nodes.get(h)?.f;
+    passives += f?.pts || 0;
+    weaponSet += f?.wpts || 0;
+  }
+  return { used: main + Math.max(set1, set2), max: passives, asc, ascMax: POINT_LIMITS.ascendancy, set1, set2, setMax: weaponSet };
 }
 
 /** Every rule an allocation must satisfy; [] when valid. */

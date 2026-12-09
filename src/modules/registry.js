@@ -248,13 +248,12 @@ const modules = [
     // Phase 1 flip checklist lives in memory/project_build_file_lint_preview.md.
     id: 'build-file-lint-poe2',
     games: ['poe2'],
-    title: 'Build File Linter',
-    description: 'Validate and preview .build files for the PoE 2 build planner',
+    title: 'Build File Checker',
+    description: 'Check PoE 2 .build files: format, passives, gems and notes',
     category: 'Build Planning',
     subcategory: 'Build Files',
     route: '/poe2/build/file-lint',
     icon: 'item',
-    wip: true,
     component: lazy(() => import('../pages/Poe2BuildFileLintPage')),
   },
   {

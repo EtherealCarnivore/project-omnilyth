@@ -10,16 +10,21 @@
  * user didn't touch keep their exact form (bare string or object, level
  * interval, notes).
  *
- * Respec plans: `level_interval` splits passives into level bands. The
- * planner shows the end state (entries with no interval, a single start
- * level, or a band reaching level 100). Entries in earlier bands aren't
- * shown and are written back untouched.
+ * Levelling plans: `level_interval` gives entries a level range, so one file
+ * can hold a different tree for every stretch of levels. buildStages() lists
+ * those stretches. The planner edits the last one; the earlier ones can be
+ * viewed, and their entries are written back untouched.
+ *
+ * Repeated ids: real files list the same passive more than once (once per
+ * level range, or once shared and once per weapon set). A passive with any
+ * untagged entry is shared; only one listed solely under set 1 or set 2
+ * belongs to that set. Counted this way every file checked stays within the
+ * game's 25 weapon-set points. Repeats are kept on export.
  *
  * Passive ids are the tree's string ids (`strength89`), not node hashes.
  * There is no class field: the class comes from `ascendancy`, or from the
  * start node the passives connect to.
- * weapon_set: 0 / absent = shared, 1 = set 1, 2 = set 2 (inferred; the docs
- * only say "0 to 2").
+ * weapon_set: 0 / absent = shared, 1 = set 1, 2 = set 2.
  * Attribute choices have no field; GGG's example writes them as
  * additional_text ("Strength +5 is recommended"), which we read and write.
  */
@@ -35,12 +40,82 @@ const ATTR_TEXT = {
 
 const entryId = (e) => (typeof e === 'string' ? e : e && typeof e === 'object' ? e.id : null);
 
-function inEndState(e) {
-  if (typeof e === 'string' || !e || e.level_interval == null) return true;
-  const li = e.level_interval;
-  if (typeof li === 'number') return true;
-  if (Array.isArray(li) && li.length === 2) return Number(li[1]) >= 100;
-  return true;
+const LEVEL_CAP = 100;
+const listOf = (v) => (Array.isArray(v) ? v : []);
+
+/** [first, last] level an entry applies to. A single number is a start level. */
+export function levelRange(e) {
+  const li = e && typeof e === 'object' ? e.level_interval : null;
+  if (typeof li === 'number') return [Math.max(1, li), LEVEL_CAP];
+  if (Array.isArray(li) && li.length === 2 && li.every(Number.isFinite)) return [Math.max(1, li[0]), Math.min(LEVEL_CAP, li[1])];
+  return [1, LEVEL_CAP];
+}
+
+const activeAt = (e, level) => {
+  const [from, to] = levelRange(e);
+  return from <= level && level <= to;
+};
+
+/**
+ * The stretches of levels over which the file's passive list stays the same:
+ * [{ from, to }], lowest first, at least one. Empty stretches before the
+ * first passive are left out; plans that stop early (last range ends at 90)
+ * end there.
+ */
+export function buildStages(doc) {
+  const ranges = listOf(doc?.passives).filter((e) => e && typeof e === 'object' && e.level_interval != null).map(levelRange);
+  const end = ranges.length ? Math.max(...ranges.map((r) => r[1])) : LEVEL_CAP;
+  const starts = new Set([1]);
+  for (const [from, to] of ranges) {
+    if (from <= end) starts.add(from);
+    if (to < end) starts.add(to + 1);
+  }
+  const sorted = [...starts].sort((a, b) => a - b);
+  const stages = sorted.map((from, i) => ({ from, to: i + 1 < sorted.length ? sorted[i + 1] - 1 : end }));
+  // A plan that starts at level 65 has nothing to show before it.
+  const first = stages.findIndex((st) => listOf(doc?.passives).some((e) => entryId(e) && activeAt(e, st.to)));
+  return first > 0 ? stages.slice(first) : stages;
+}
+
+const lastStage = (doc) => {
+  const stages = buildStages(doc);
+  return stages[stages.length - 1];
+};
+
+/** Skills, supports or gear entries that apply somewhere within a stage. */
+export function inStage(e, stage) {
+  if (!stage) return true;
+  const [from, to] = levelRange(e);
+  return from <= stage.to && to >= stage.from;
+}
+
+/**
+ * The passives a document gives at one level:
+ * { allocated: Set, weaponSets: Map, attributes: Map, order: [hash] }.
+ */
+export function passivesAt(tree, doc, level) {
+  const allocated = new Set();
+  const sets = new Map();
+  const attributes = new Map();
+  for (const e of listOf(doc?.passives)) {
+    const hash = tree.byStringId.get(entryId(e));
+    if (hash == null || !activeAt(e, level)) continue;
+    const n = tree.nodes.get(hash);
+    if (n.t === 'start' || n.t === 'ascStart') continue;
+    allocated.add(hash);
+    if (!sets.has(hash)) sets.set(hash, new Set());
+    sets.get(hash).add(!n.a && typeof e === 'object' && (e.weapon_set === 1 || e.weapon_set === 2) ? e.weapon_set : 0);
+    const attr = n.t === 'attribute' && typeof e === 'object' ? attributeFromText(e.additional_text) : null;
+    if (attr && tree.attributeChoices[attr] && !attributes.has(hash)) attributes.set(hash, tree.attributeChoices[attr]);
+  }
+  // Some exporters list a multiple-choice option without its parent.
+  for (const hash of [...allocated]) {
+    const f = tree.nodes.get(hash).f;
+    if (f?.mco && tree.nodes.has(Number(f.p))) allocated.add(Number(f.p));
+  }
+  const weaponSets = new Map();
+  for (const [hash, s] of sets) if (s.size === 1 && !s.has(0)) weaponSets.set(hash, [...s][0]);
+  return { allocated, weaponSets, attributes, order: [...allocated] };
 }
 
 function attributeFromText(text) {
@@ -69,132 +144,138 @@ function resolveClass(tree, ascId, hashes) {
   return best ? { classIndex: best.classIndex, ascIndex: 0, guessed: true } : null;
 }
 
-/**
- * Parse a .build file's text. Returns
- * { doc, classIndex, ascIndex, classGuessed, allocated: Set, weaponSets: Map,
- *   attributes: Map, order: [hash], warnings }
- * `doc` is the parsed JSON, kept whole for export.
- */
-export function parseBuildFile(tree, text) {
+/** Notes the file attaches to passives at one level: Map(hash → markup text). */
+export function passiveNotes(tree, doc, level) {
+  const notes = new Map();
+  for (const e of listOf(doc?.passives)) {
+    if (!e || typeof e !== 'object' || typeof e.additional_text !== 'string' || !e.additional_text.trim() || !activeAt(e, level)) continue;
+    const hash = tree.byStringId.get(e.id);
+    if (hash != null && !notes.has(hash)) notes.set(hash, e.additional_text);
+  }
+  return notes;
+}
+
+/** Parse .build text to its JSON document, or throw with a readable message. */
+export function readBuildDoc(text) {
   let doc;
   try {
-    doc = JSON.parse(String(text).replace(/^﻿/, ''));
+    doc = JSON.parse(String(text).replace(/^\uFEFF/, ''));
   } catch (e) {
     throw new Error(`This file isn't valid JSON (${e.message}).`);
   }
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error("This file isn't a .build file (expected a JSON object).");
+  return doc;
+}
+
+/** Passive ids in the document that this tree doesn't have. */
+export function unknownPassives(tree, doc) {
+  const ids = listOf(doc?.passives).map(entryId).filter((id) => id && !tree.byStringId.has(id));
+  return [...new Set(ids)];
+}
+
+/**
+ * Parse a .build file's text. Returns
+ * { doc, classIndex, ascIndex, classGuessed, allocated: Set, weaponSets: Map,
+ *   attributes: Map, order: [hash], stages, unknown: [id], warnings }
+ * `doc` is the parsed JSON, kept whole for export. The passives are those of
+ * the last stage.
+ */
+export function parseBuildFile(tree, text) {
+  const doc = readBuildDoc(text);
   const warnings = [];
   if (typeof doc.name !== 'string') warnings.push('The file has no "name"; the game requires one. One will be added on export.');
-  const passives = Array.isArray(doc.passives) ? doc.passives : [];
   if (doc.passives != null && !Array.isArray(doc.passives)) warnings.push('"passives" is not a list; it was ignored.');
+  const noId = listOf(doc.passives).filter((e) => !entryId(e)).length;
+  if (noId) warnings.push(`${noId} passive ${noId === 1 ? 'entry has' : 'entries have'} no id; kept in the file but not shown.`);
 
-  const allocated = new Set();
-  const weaponSets = new Map();
-  const attributes = new Map();
-  const order = [];
-  const unknown = [];
-  let hiddenBands = 0;
+  const stages = buildStages(doc);
+  const view = passivesAt(tree, doc, stages[stages.length - 1].to);
 
-  for (const e of passives) {
-    const id = entryId(e);
-    if (!id) {
-      warnings.push('A passive entry has no id; it was kept in the file but not shown.');
-      continue;
-    }
-    const hash = tree.byStringId.get(id);
-    if (hash == null) {
-      unknown.push(id);
-      continue;
-    }
-    if (!inEndState(e)) {
-      hiddenBands++;
-      continue;
-    }
-    const n = tree.nodes.get(hash);
-    if (n.t === 'start' || n.t === 'ascStart') continue;
-    if (!allocated.has(hash)) order.push(hash);
-    allocated.add(hash);
-    if (typeof e === 'object') {
-      if (e.weapon_set === 1 || e.weapon_set === 2) weaponSets.set(hash, e.weapon_set);
-      const attr = n.t === 'attribute' ? attributeFromText(e.additional_text) : null;
-      if (attr && tree.attributeChoices[attr]) attributes.set(hash, tree.attributeChoices[attr]);
-    }
-  }
-
+  const unknown = unknownPassives(tree, doc);
   if (unknown.length) {
-    warnings.push(`${unknown.length} passive id${unknown.length === 1 ? '' : 's'} aren't in the ${tree.version} tree (${unknown.slice(0, 4).join(', ')}${unknown.length > 4 ? ', …' : ''}). They stay in the file but can't be shown.`);
-  }
-  if (hiddenBands) {
-    warnings.push(`${hiddenBands} passive${hiddenBands === 1 ? ' belongs' : 's belong'} to an earlier level band of a respec plan. The tree shows the final setup; those entries are kept in the file unchanged.`);
+    warnings.push(`${unknown.length} passive${unknown.length === 1 ? " isn't" : "s aren't"} in the ${tree.version} tree (${unknown.slice(0, 4).join(', ')}${unknown.length > 4 ? ', …' : ''}). They stay in the file but can't be shown.`);
   }
 
-  const cls = resolveClass(tree, typeof doc.ascendancy === 'string' ? doc.ascendancy : null, [...allocated]);
+  const cls = resolveClass(tree, typeof doc.ascendancy === 'string' ? doc.ascendancy : null, [...view.allocated]);
   if (!cls) throw new Error("Couldn't work out the class for this build.");
   if (doc.ascendancy && cls.guessed) warnings.push(`Ascendancy "${doc.ascendancy}" isn't in the ${tree.version} tree; the class was worked out from the passives.`);
   else if (cls.guessed) warnings.push(`The file has no ascendancy, so the class (${tree.classes[cls.classIndex].name}) was worked out from the passives. Change it if that's wrong.`);
 
-  return { doc, classIndex: cls.classIndex, ascIndex: cls.ascIndex, classGuessed: cls.guessed, allocated, weaponSets, attributes, order, warnings };
+  return { doc, classIndex: cls.classIndex, ascIndex: cls.ascIndex, classGuessed: cls.guessed, ...view, stages, unknown, warnings };
 }
 
 /**
  * Write planner state back into a .build document. Pass the `doc` from
  * parseBuildFile to keep everything else in the file; omit it to start a
- * new file. Returns the JSON text.
+ * new file. `name` sets the build name. Returns the JSON text.
+ *
+ * Only passives that differ from what the document says for its last stage
+ * are touched: removed ones lose the entries that reach that stage, new ones
+ * are added for that stage, and changed ones are rewritten in place.
  */
 export function serializeBuildFile(tree, state, { doc = null, name = null, link = null } = {}) {
   const { classIndex, ascIndex, allocated, weaponSets = new Map(), attributes = new Map(), order = [] } = state;
   const out = doc ? { ...doc } : {};
-  if (typeof out.name !== 'string') out.name = name || `${tree.classes[classIndex].name} passive tree`;
+  if (name) out.name = name;
+  else if (typeof out.name !== 'string') out.name = `${tree.classes[classIndex].name} passive tree`;
   if (!doc && link) out.link = link;
 
   const asc = ascIndex > 0 ? tree.classes[classIndex].ascendancies[ascIndex - 1] : null;
+  const docAscKnown = tree.classes.some((c) => c.ascendancies.some((a) => a && a.id === doc?.ascendancy));
   if (asc) out.ascendancy = asc.id;
-  else delete out.ascendancy;
+  else if (docAscKnown) delete out.ascendancy; // an ascendancy this tree doesn't know stays as it was
 
-  const attrKey = (hash) => Object.entries(tree.attributeChoices).find(([, h]) => h === attributes.get(hash))?.[0] ?? null;
-
+  const stage = lastStage(doc);
+  const before = passivesAt(tree, doc, stage.to);
   const desired = new Set([...allocated].filter((h) => {
     const n = tree.nodes.get(h);
     return n && n.t !== 'start' && n.t !== 'ascStart';
   }));
+  const setOf = (hash) => (tree.nodes.get(hash).a ? 0 : weaponSets.get(hash) || 0);
+  const setChanged = (hash) => setOf(hash) !== (before.weaponSets.get(hash) || 0);
+  const attrChanged = (hash) => (attributes.get(hash) ?? null) !== (before.attributes.get(hash) ?? null);
+
   const written = new Set();
   const passives = [];
-
-  for (const e of Array.isArray(doc?.passives) ? doc.passives : []) {
-    const id = entryId(e);
-    const hash = id != null ? tree.byStringId.get(id) : undefined;
-    // Unknown ids, id-less entries and earlier respec bands: keep exactly.
-    if (hash == null || !inEndState(e)) {
+  for (const e of listOf(doc?.passives)) {
+    const hash = tree.byStringId.get(entryId(e));
+    const n = hash == null ? null : tree.nodes.get(hash);
+    // Unknown ids, start nodes and entries that end before the last stage: keep exactly.
+    if (!n || n.t === 'start' || n.t === 'ascStart' || !activeAt(e, stage.to)) {
       passives.push(e);
       continue;
     }
-    if (!desired.has(hash) || written.has(hash)) continue; // removed in the planner (or a duplicate)
+    if (!desired.has(hash)) continue; // removed in the planner
+    if (!setChanged(hash) && !attrChanged(hash)) {
+      written.add(hash);
+      passives.push(e);
+      continue;
+    }
+    if (written.has(hash)) continue; // a changed passive collapses to one entry
     written.add(hash);
     passives.push(updateEntry(e, hash));
   }
-  const rest = [...order.filter((h) => desired.has(h)), ...desired];
-  for (const hash of rest) {
-    if (written.has(hash)) continue;
+  for (const hash of [...order.filter((h) => desired.has(h)), ...desired]) {
+    // Already in the file, or implied by it (a multiple-choice parent).
+    if (written.has(hash) || before.allocated.has(hash)) continue;
     written.add(hash);
-    passives.push(updateEntry(tree.nodes.get(hash).i, hash));
+    const id = tree.nodes.get(hash).i;
+    passives.push(updateEntry(stage.from > 1 ? { id, level_interval: [stage.from, stage.to] } : id, hash));
   }
-  out.passives = passives;
+  if (passives.length || !doc || 'passives' in doc) out.passives = passives;
   return JSON.stringify(out, null, 4);
 
   function updateEntry(e, hash) {
-    const ws = weaponSets.get(hash) || 0;
-    const attr = attrKey(hash);
     const obj = typeof e === 'string' ? { id: e } : { ...e };
-    const before = JSON.stringify(obj);
+    const ws = setOf(hash);
     if (ws) obj.weapon_set = ws;
-    else if (obj.weapon_set) delete obj.weapon_set;
+    else delete obj.weapon_set;
+    const attr = Object.entries(tree.attributeChoices).find(([, h]) => h === attributes.get(hash))?.[0] ?? null;
     if (attr) {
       if (attributeFromText(obj.additional_text) !== attr) obj.additional_text = ATTR_TEXT[attr];
-    } else if (attributeFromText(obj.additional_text) && tree.nodes.get(hash).t === 'attribute') {
+    } else if (tree.nodes.get(hash).t === 'attribute' && attributeFromText(obj.additional_text)) {
       delete obj.additional_text;
     }
-    // Untouched entries keep their original form, including bare strings.
-    if (JSON.stringify(obj) === before) return e;
     return Object.keys(obj).length === 1 ? obj.id : obj;
   }
 }

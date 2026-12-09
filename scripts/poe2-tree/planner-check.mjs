@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTree, classContext, findPath, removeNode, initialAllocation, pointsSpent, nodeCost } from '../../src/lib/poe2Tree/graph.js';
 import { decodeTreeCode, encodeTreeCode, codeToState, stateToCode, extractCode } from '../../src/lib/poe2Tree/treeLink.js';
-import { parseBuildFile, serializeBuildFile } from '../../src/lib/poe2BuildFile.js';
+import { buildStages, parseBuildFile, passivesAt, serializeBuildFile, unknownPassives } from '../../src/lib/poe2BuildFile.js';
 import { buildGraph, makeRules, validateAllocation, pointsUsed } from './tree-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -131,6 +131,70 @@ console.log(`  edit: removed ${removed.length}, added 1, other fields unchanged`
 
 const fresh = JSON.parse(serializeBuildFile(tree, { classIndex: 7, ascIndex: 1, allocated: new Set([...initialAllocation(classContext(tree, 7, 1))]), order: [] }));
 ok(fresh.name && fresh.ascendancy === 'Sorceress1' && Array.isArray(fresh.passives) && fresh.passives.length === 0, `fresh export ${JSON.stringify(fresh)}`);
+
+// Shapes real files use that the reference file doesn't. Passives are taken
+// from the tree itself, so the cases survive a new tree version.
+{
+  const ci = tree.classes.findIndex((c) => c.ascendancies.length > 1);
+  const ctx = classContext(tree, ci, 1);
+  const picked = [];
+  const queue = [ctx.startHash];
+  const seen = new Set(queue);
+  while (picked.length < 6 && queue.length) {
+    for (const nb of tree.adj.get(queue.shift()) || []) {
+      const node = tree.nodes.get(nb);
+      if (seen.has(nb) || node.a || node.t !== 'small') continue;
+      seen.add(nb);
+      queue.push(nb);
+      picked.push(node.i);
+    }
+  }
+  const ids = picked.slice(0, 6);
+  ok(ids.length === 6, 'found passives to test with');
+  const hash = (id) => tree.byStringId.get(id);
+  const same = (doc, label) => {
+    const p = parseBuildFile(tree, JSON.stringify(doc));
+    const out = JSON.parse(serializeBuildFile(tree, p, { doc: p.doc }));
+    ok(JSON.stringify(out) === JSON.stringify(doc), `${label}: unedited export is identical`);
+    return p;
+  };
+  const base = { name: 'Case', ascendancy: ctx.asc.id };
+
+  // The same passive listed for two level ranges, with an unrelated one between.
+  same({ ...base, passives: [{ id: ids[0], level_interval: [1, 20] }, ids[1], { id: ids[0], level_interval: [21, 100] }] }, 'repeated passive');
+
+  // Shared beats a weapon set; a set only when nothing else lists it.
+  const sets = same({ ...base, passives: [ids[0], { id: ids[0], weapon_set: 1 }, { id: ids[1], weapon_set: 2 }] }, 'weapon sets');
+  ok(!sets.weaponSets.get(hash(ids[0])), 'a passive also listed as shared is shared');
+  ok(sets.weaponSets.get(hash(ids[1])) === 2, 'a passive listed only for set 2 is in set 2');
+
+  // Stages.
+  const staged = same(
+    { ...base, passives: [ids[0], { id: ids[1], level_interval: [1, 29] }, { id: ids[2], level_interval: [30, 100] }] },
+    'levelling plan',
+  );
+  const stages = buildStages(staged.doc);
+  ok(stages.length === 2 && stages[0].to === 29 && stages[1].from === 30, `stages split at level 30 (got ${JSON.stringify(stages)})`);
+  const early = passivesAt(tree, staged.doc, 10).allocated;
+  ok(early.has(hash(ids[1])) && !early.has(hash(ids[2])), 'early stage shows the early passives');
+  ok(staged.allocated.has(hash(ids[2])) && !staged.allocated.has(hash(ids[1])), 'a plan opens on its last stage');
+
+  // Adding a passive to the final tree leaves the earlier stages alone.
+  const grown = { ...staged, allocated: new Set([...staged.allocated, hash(ids[3])]), order: [...staged.order, hash(ids[3])] };
+  const grownDoc = JSON.parse(serializeBuildFile(tree, grown, { doc: staged.doc }));
+  ok(passivesAt(tree, grownDoc, 100).allocated.has(hash(ids[3])), 'a new passive is in the last stage');
+  ok(!passivesAt(tree, grownDoc, 10).allocated.has(hash(ids[3])), 'a new passive is not in earlier stages');
+
+  // Content from a newer game version survives.
+  const odd = same({ ...base, passives: [ids[0], 'not_a_passive_yet'], future_section: { a: 1 } }, 'unknown passive and section');
+  ok(unknownPassives(tree, odd.doc).join() === 'not_a_passive_yet', 'unknown passive is reported');
+  same({ ...base, ascendancy: 'Duelist9', passives: [] }, 'unknown ascendancy');
+
+  // A fresh tree, with no file behind it, exports and reads back.
+  const fresh = { classIndex: ci, ascIndex: 1, allocated: new Set([...initialAllocation(ctx), hash(ids[0])]), weaponSets: new Map(), attributes: new Map(), order: [hash(ids[0])] };
+  const back = parseBuildFile(tree, serializeBuildFile(tree, fresh, { doc: null, name: 'Fresh' }));
+  ok(back.classIndex === ci && back.ascIndex === 1 && back.allocated.has(hash(ids[0])), 'fresh export reads back');
+}
 
 // ─── 3. pathing vs oracle ───────────────────────────────────────────────────
 section('Planner pathing judged by the oracle');

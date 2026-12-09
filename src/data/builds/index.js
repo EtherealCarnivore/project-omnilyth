@@ -71,7 +71,7 @@ const builds = [
     levelBand: 'Acts → mapping',
     lastVerifiedPatch: '0.5 announcement (2026-05-08)',
     summary: [
-      'The reference Shield Wall build published by GGG alongside the official .build file format spec on 2026-05-16. Useful as a known-good fixture for the linter and as a worked example for build authors writing their first .build file.',
+      'The reference Shield Wall build published by GGG alongside the official .build file format spec on 2026-05-16. Useful as a known-good file for the checker and as a worked example for build authors writing their first .build file.',
       'Leveling band: Permafrost Bolts + High Velocity Rounds + Fragmentation Rounds with a Crossbow until level 22. Transition to Shield Wall once the gem is available; Resonating Shield + Fortifying Cry as detonators. Reserves Spirit on Scavenged Plating and Magma Barrier for defence.',
       'Treat this as a starting point, not a finished build — the GGG example does not include passive-tree pathing notes, item bases, or boss-fight rotations.',
     ],

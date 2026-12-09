@@ -115,9 +115,18 @@ The following files contain Path of Exile game data compiled from public sources
 | `src/data/timeless/alternatePassiveSkills.json` | GGG timeless-jewel data dump |
 | `src/data/timeless/alternatePassiveAdditions.json` | GGG timeless-jewel data dump |
 | `src/data/timeless/translations.json` | GGG localisation export |
-| Sprite icons rendered via `web.poecdn.com` | Hot-linked from GGG's CDN, never bundled |
+| `src/data/poe2/buildFileNames.json` (~82 KB) | chesler410/poe2-build-forge (MIT), see below |
+| Sprite icons and PoE 2 passive tree art rendered via `web.poecdn.com` | Hot-linked from GGG's CDN, never bundled |
 
 If you are a Grinding Gear Games rights holder and believe any of this content is incorrectly attributed or should be removed, please open an issue at <https://github.com/EtherealCarnivore/project-omnilyth/issues> or contact the maintainer directly via that repo. Omnilyth is not affiliated with, endorsed by, or connected to Grinding Gear Games.
+
+### PoE 2 `.build` names, via chesler410/poe2-build-forge (MIT)
+
+- **Upstream:** <https://github.com/chesler410/poe2-build-forge>
+- **License:** MIT. Compatible with GPL-3.0; the copyright and permission notice must be preserved.
+- **Used in:** `src/data/poe2/buildFileNames.json`, the gem and unique names shown for the ids in a `.build` file.
+- **What we took:** ids and names only, from its pruned data tables. No source code. They describe Grinding Gear Games game data (see the notice above).
+- **Regenerate:** `node scripts/poe2-data/build-file-names.mjs` (pinned to a commit in the script).
 
 ---
 

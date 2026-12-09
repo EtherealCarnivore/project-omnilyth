@@ -41,6 +41,7 @@
  *     (an ascendancy and/or other allocated nodes) is met.
  *   - A multiple-choice parent takes at most one of its options.
  *   - Class start and ascendancy start cost no points; isFree nodes cost none.
+ *     A multiple-choice option costs none either: its parent holds the point.
  */
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -177,7 +178,7 @@ function canStep(g, r, a, b, allocated) {
   return allocatable(g, r, nb, allocated);
 }
 
-const cost = (n) => (isStart(n) || n.isAscendancyStart || n.isFree ? 0 : 1);
+const cost = (n) => (isStart(n) || n.isAscendancyStart || n.isFree || n.isMultipleChoiceOption ? 0 : 1);
 
 /** Nodes reachable from the area root through allocated nodes only. */
 function connectedFromRoots(g, r, allocated) {
