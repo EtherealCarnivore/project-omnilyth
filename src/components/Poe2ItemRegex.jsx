@@ -20,9 +20,20 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    // Saved state can outlive the data (item types / mod lines renamed or
+    // removed on a data refresh): fall back to the default type and drop
+    // selections that no longer match a mod of their type.
+    const itemType = ITEM_TYPES.includes(parsed.itemType) ? parsed.itemType : ITEM_TYPES[0];
+    const isKnownKey = (key) => {
+      const sep = typeof key === 'string' ? key.indexOf('|') : -1;
+      if (sep < 0) return false;
+      const type = key.slice(0, sep);
+      const text = key.slice(sep + 1);
+      return ITEM_TYPES.includes(type) && itemModsData[type].some((m) => m.text === text);
+    };
     return {
-      itemType: parsed.itemType || ITEM_TYPES[0],
-      selected: new Set(parsed.selected || []),
+      itemType,
+      selected: new Set((parsed.selected || []).filter(isKnownKey)),
       minValues: new Map(parsed.minValues || []),
       round10: Boolean(parsed.round10),
     };
