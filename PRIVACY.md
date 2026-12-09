@@ -49,6 +49,7 @@ When you open a page, your browser sends one small record to our own server (`ap
 - The active game mode (PoE 1 or PoE 2)
 - Screen size class (mobile, tablet or desktop)
 - Your country as a two-letter code, added by Cloudflare's network
+- On the first page of a visit only: the name of the site that linked you here (e.g. `reddit.com`), or "direct". Only the site name is kept, never the address of the page you came from.
 
 When you follow a featured-creator or featured-build link (for example to YouTube or Mobalytics), one more record of the same kind is sent, naming which link it was and where on the page it sat. Nothing about you or your account on those sites is included.
 
@@ -135,7 +136,7 @@ We only access data **you explicitly authorize**.
 - We can't store your data even if we wanted to
 
 ❌ **No behavioral tracking**
-- We don't track clicks or scrolls
+- We don't track clicks or scrolls, apart from counting follows of featured links (section 4)
 - We count page views and time on page anonymously (section 4), never per person
 - We don't build user profiles
 
@@ -304,6 +305,8 @@ We respond to privacy inquiries within 7 days.
 1. Announced it on the homepage
 2. Explain exactly what is sent, and why, in section 4
 3. Provide a one-click opt-out on the privacy page, and send nothing at all to browsers with Global Privacy Control or Do Not Track
+
+**December 2026 change:** section 4 now also records the referring site's name on the first page of a visit, and counts follows of featured-creator / featured-build links. Both use the same anonymous record, the same opt-out and the same GPC / Do Not Track rule; the referring site is kept as a bare site name, never a page address.
 
 **If we ever collect anything beyond section 4, we will make it opt-in only.**
 

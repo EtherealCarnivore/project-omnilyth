@@ -127,7 +127,17 @@ export default function PrivacyPage() {
             <li>Which game mode was active (PoE 1 or PoE 2)</li>
             <li>Screen size class (mobile, tablet or desktop)</li>
             <li>Your country, as two letters, added by Cloudflare's network</li>
+            <li>
+              On the first page of a visit only: the name of the site that linked you here
+              (for example <code>reddit.com</code>), or "direct". Only the site name is kept,
+              never the address of the page you came from.
+            </li>
           </ul>
+          <p className="mt-2">
+            When you follow a featured-creator or featured-build link (for example to
+            YouTube or Mobalytics), one more record of the same kind is sent, naming which
+            link it was and where on the page it sat.
+          </p>
           <p className="mt-2">
             No IP address, cookie, user ID, session ID or browser fingerprint is stored,
             and records can't be joined into a history of one person. Statistics are kept

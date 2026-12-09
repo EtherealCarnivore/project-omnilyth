@@ -592,10 +592,16 @@ async function handleFeedback(request, env, origin) {
 // A 'click' record (a promo or outbound link was followed) also carries
 // t: link target id (e.g. 'yt-channel') and s: where on the page it sat
 // (e.g. 'sidebar'); both are short slugs, never URLs.
+// The first 'view' of a page load carries r: the referring site's domain
+// (e.g. 'reddit.com'), or 'direct' when no other site sent the visitor, so
+// a non-empty r also marks the landing page. Only a bare hostname is kept: anything that still
+// parses as a URL is cut to its hostname here as well, 'www.' is dropped,
+// and IP addresses, localhost and our own domains are discarded.
 // Writes one data point to the Analytics Engine dataset bound as ANALYTICS.
 // Stores no IP, no cookie, no user id: route, game, viewport class, country
-// (from Cloudflare's edge, two letters) and the dwell time. Silently 204s
-// when the binding is absent so a Worker deployed without it keeps working.
+// (from Cloudflare's edge, two letters), referring domain and the dwell time.
+// Silently 204s when the binding is absent so a Worker deployed without it
+// keeps working.
 
 const BEACON_PATH_RE = /^\/[a-z0-9/_-]{0,120}$/;
 const BEACON_MAX_MS = 30 * 60_000;
@@ -604,6 +610,22 @@ const BEACON_VIEWPORTS = ['mobile', 'tablet', 'desktop'];
 const BEACON_EVENTS = ['view', 'leave', 'click'];
 const BEACON_SLUG_RE = /^[a-z0-9-]{1,32}$/;
 const beaconSlug = (v) => (typeof v === 'string' && BEACON_SLUG_RE.test(v) ? v : '');
+const BEACON_HOST_RE = /^(?=.{1,64}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const BEACON_OWN_HOSTS = ['omnilyth.app', 'project-omnilyth.pages.dev'];
+
+function beaconReferrer(v) {
+  if (typeof v !== 'string' || !v || v.length > 512) return '';
+  if (v === 'direct') return 'direct';
+  let host = v.trim().toLowerCase();
+  if (host.includes('/') || host.includes(':')) {
+    try { host = new URL(host).hostname; } catch { return ''; }
+  }
+  host = host.replace(/^www\./, '');
+  if (!BEACON_HOST_RE.test(host)) return '';
+  if (/^[0-9.]+$/.test(host)) return '';
+  if (BEACON_OWN_HOSTS.some((h) => host === h || host.endsWith('.' + h))) return '';
+  return host;
+}
 
 async function handleBeacon(request, env, origin) {
   const ok = new Response(null, { status: 204, headers: corsHeaders(origin, 'POST') });
@@ -628,10 +650,11 @@ async function handleBeacon(request, env, origin) {
   const target = event === 'click' ? beaconSlug(body.t) : '';
   const source = event === 'click' ? beaconSlug(body.s) : '';
   if (event === 'click' && !target) return ok;
+  const referrer = event === 'view' ? beaconReferrer(body.r) : '';
 
   env.ANALYTICS.writeDataPoint({
     indexes: [path],
-    blobs: [path, event, game, viewport, country, target, source],
+    blobs: [path, event, game, viewport, country, target, source, referrer],
     doubles: [ms, event === 'view' ? 1 : 0],
   });
   return ok;
