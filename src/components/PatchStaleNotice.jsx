@@ -17,15 +17,21 @@
  *
  * Remove this from a page once its math is re-derived against the current
  * socket rules.
+ *
+ * `title` / `footer` override the socket-rework copy for other stale
+ * surfaces (e.g. PoE 2 Leveling Mode acts not yet re-verified for 1.0).
+ * Pass `footer={null}` to drop the footer line.
  */
 
-export default function PatchStaleNotice({ severity = 'wrong', children }) {
+const SOCKET_FOOTER = 'Socket colours were reworked in 3.29 and still work that way in 3.30. Recalibrating once the new roll odds are measured.';
+
+export default function PatchStaleNotice({ severity = 'wrong', title, footer = SOCKET_FOOTER, className = 'mb-6', children }) {
   const isDead = severity === 'dead';
 
   return (
     <div
       role="note"
-      className={`mb-6 rounded-lg border p-4 ${
+      className={`${className} rounded-lg border p-4 ${
         isDead
           ? 'border-red-500/40 bg-red-950/30'
           : 'border-amber-500/40 bg-amber-950/30'
@@ -40,18 +46,14 @@ export default function PatchStaleNotice({ severity = 'wrong', children }) {
         </span>
         <div className="space-y-1.5">
           <p className={`font-semibold text-sm ${isDead ? 'text-red-300' : 'text-amber-300'}`}>
-            {isDead
+            {title ?? (isDead
               ? 'This tool describes a mechanic removed in 3.29.'
-              : 'These numbers are 3.28 math — the 3.29 socket rework is still live in 3.30.'}
+              : 'These numbers are 3.28 math — the 3.29 socket rework is still live in 3.30.')}
           </p>
           <div className="text-sm text-zinc-300 space-y-1.5 [&_a]:underline [&_a]:decoration-dotted hover:[&_a]:text-white">
             {children}
           </div>
-          <p className="text-xs text-zinc-500 pt-0.5">
-            Socket colours were reworked in 3.29 and still work that way in
-            3.30. Recalibrating once the new roll odds are
-            measured.
-          </p>
+          {footer && <p className="text-xs text-zinc-500 pt-0.5">{footer}</p>}
         </div>
       </div>
     </div>

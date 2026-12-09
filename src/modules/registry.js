@@ -215,7 +215,7 @@ const modules = [
     id: 'leveling-mode-poe2',
     games: ['poe2'],
     title: 'Leveling Mode',
-    description: 'Interactive PoE 2 campaign tracker — zones, objectives, permanent rewards',
+    description: 'Speedrun campaign route — steps, town visits, permanent bonuses',
     category: 'Leveling',
     subcategory: 'Guide',
     route: '/poe2/leveling/mode',

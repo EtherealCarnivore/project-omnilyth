@@ -269,8 +269,8 @@ export const ROUTE_META = {
     kind: 'tool',
   },
   '/poe2/leveling/mode': {
-    title: 'PoE 2 Leveling Mode — Interactive Campaign Tracker',
-    description: 'Track your Path of Exile 2 campaign act-by-act: check off zones and objectives, and never miss a permanent reward — including one-time irreversible choices and uncut-gem unlocks.',
+    title: 'PoE 2 Leveling Mode — Speedrun Campaign Route',
+    description: 'Speedrun campaign route — steps, town visits, permanent bonuses',
     kind: 'howto',
   },
   '/poe2/build/file-lint': {
