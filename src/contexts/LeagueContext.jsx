@@ -161,6 +161,23 @@ function pickFromList(list, game) {
   return list.some(l => l.value === persisted) ? persisted : list[0].value;
 }
 
+// The cached league list for `game` if it is still within its TTL, else null.
+function readFreshCache(game) {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY_PREFIX + game);
+    if (!cached) return null;
+    const { leagues: cachedLeagues, timestamp } = JSON.parse(cached);
+    // A list with only permanent leagues was fetched between leagues
+    // (e.g. PoE 2's 2026-12-07 → 12-11 gap): re-check it soon so the
+    // new challenge league shows up shortly after launch, not a day later.
+    const between = cachedLeagues?.every(l => PERMANENT_LEAGUE_NAMES.has(l.value));
+    const ttl = between ? BETWEEN_LEAGUES_TTL : CACHE_TTL;
+    return Date.now() - timestamp < ttl && cachedLeagues?.length ? cachedLeagues : null;
+  } catch {
+    return null;
+  }
+}
+
 const LeagueContext = createContext(null);
 
 export function LeagueProvider({ children }) {
@@ -175,6 +192,10 @@ export function LeagueProvider({ children }) {
   const [leagues, setLeagues] = useState(() => fallbackForGame(game));
   const [leaguesLoading, setLeaguesLoading] = useState(true);
   const [league, setLeagueState] = useState(() => {
+    // A fresh cache already knows the list: start on its pick so children
+    // don't fetch prices for the fallback default first.
+    const fresh = readFreshCache(game);
+    if (fresh) return pickFromList(fresh, game);
     const persisted = readPersistedActiveLeague(game);
     if (persisted) return persisted;
     return fallbackForGame(game)[0]?.value ?? '';
@@ -192,24 +213,18 @@ export function LeagueProvider({ children }) {
     [activeLeagueKey],
   );
 
-  const fetchLeagues = useCallback(async () => {
+  // `ignored()` turns true once `game` has changed (effect cleanup): a late
+  // response for the previous game must not touch the new game's state.
+  const fetchLeagues = useCallback(async (ignored = () => false) => {
     setLeaguesLoading(true);
     try {
       // Check cache first
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        const { leagues: cachedLeagues, timestamp } = JSON.parse(cached);
-        // A list with only permanent leagues was fetched between leagues
-        // (e.g. PoE 2's 2026-12-07 → 12-11 gap): re-check it soon so the
-        // new challenge league shows up shortly after launch, not a day later.
-        const between = cachedLeagues?.every(l => PERMANENT_LEAGUE_NAMES.has(l.value));
-        const ttl = between ? BETWEEN_LEAGUES_TTL : CACHE_TTL;
-        if (Date.now() - timestamp < ttl && cachedLeagues?.length) {
-          setLeagues(cachedLeagues);
-          setLeagueState(pickFromList(cachedLeagues, game));
-          setLeaguesLoading(false);
-          return;
-        }
+      const fresh = readFreshCache(game);
+      if (fresh) {
+        setLeagues(fresh);
+        setLeagueState(pickFromList(fresh, game));
+        setLeaguesLoading(false);
+        return;
       }
 
       // Fetch from API
@@ -217,6 +232,7 @@ export function LeagueProvider({ children }) {
       if (!res.ok) throw new Error(`API returned ${res.status}`);
       const data = await res.json();
       const transformed = transformAndSort(unwrapLeagues(data), game);
+      if (ignored()) return;
 
       if (transformed.length) {
         setLeagues(transformed);
@@ -231,6 +247,7 @@ export function LeagueProvider({ children }) {
         setLeagues(fallbackForGame(game));
       }
     } catch (err) {
+      if (ignored()) return;
       console.warn('Failed to fetch leagues, using fallback:', err);
       // Try to use stale cache
       try {
@@ -244,7 +261,7 @@ export function LeagueProvider({ children }) {
         }
       } catch { /* use existing fallback */ }
     } finally {
-      setLeaguesLoading(false);
+      if (!ignored()) setLeaguesLoading(false);
     }
   }, [game, cacheKey]);
 
@@ -252,8 +269,11 @@ export function LeagueProvider({ children }) {
   // game has persisted (or its fallback) immediately, so the swap feels
   // synchronous even before fetchLeagues lands the new league list.
   useEffect(() => {
+    const fresh = readFreshCache(game);
     const persisted = readPersistedActiveLeague(game);
-    if (persisted) {
+    if (fresh) {
+      setLeagueState(pickFromList(fresh, game));
+    } else if (persisted) {
       setLeagueState(persisted);
     } else {
       setLeagueState(fallbackForGame(game)[0]?.value ?? '');
@@ -267,7 +287,11 @@ export function LeagueProvider({ children }) {
   // Declared after the game-swap effect on purpose: a fresh-cache hit picks
   // the league synchronously, and running second keeps that pick from being
   // overwritten by the fallback default.
-  useEffect(() => { fetchLeagues(); }, [fetchLeagues]);
+  useEffect(() => {
+    let ignore = false;
+    fetchLeagues(() => ignore);
+    return () => { ignore = true; };
+  }, [fetchLeagues]);
 
   return (
     <LeagueContext.Provider value={{ league, setLeague, leagues, leaguesLoading }}>
