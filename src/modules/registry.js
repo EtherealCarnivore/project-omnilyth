@@ -472,7 +472,7 @@ const modules = [
     id: 'regex-library',
     games: ['poe1', 'poe2'],
     title: 'Regex Library',
-    description: 'View and manage your saved regex patterns from all tools',
+    description: 'Suggested PoE 2 searches, plus your saved patterns from all tools',
     category: 'Regex Library',
     subcategory: 'Saved Patterns',
     route: '/library',

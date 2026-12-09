@@ -11,7 +11,7 @@
  *     Pipe-only tools can't express this, which is our edge.
  *
  * PoE 2 vendor search matches the visible item text (name, Class: line, stat
- * lines), case-insensitive, capped at 50 chars per box; over-limit patterns
+ * lines), case-insensitive, capped at 250 chars per box; over-limit patterns
  * can't be split across searches, so the user must trim.
  *
  * Fragments are our own, derived from PoE 2 stat / Class-line text and
@@ -19,10 +19,13 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import vendorData from '../data/poe2/vendorLevelingStats.json';
+import { Link } from 'react-router-dom';
+import { DEFAULT_MAX_LEN } from '../lib/poe2Regex';
+import SaveRegexButton from './SaveRegexButton';
 
 const STORAGE_KEY = 'omnilyth_poe2_vendor_regex_v2';
 const MODE_KEY = 'omnilyth_poe2_vendor_regex_mode';
-const SEARCH_LIMIT = vendorData._meta?.searchCharLimit ?? 50;
+const SEARCH_LIMIT = vendorData._meta?.searchCharLimit ?? DEFAULT_MAX_LEN;
 
 function loadMode() {
   try {
@@ -110,6 +113,10 @@ export default function Poe2VendorRegex() {
           <strong className="text-zinc-300">{SEARCH_LIMIT} characters</strong> and can't be split,
           so trim if you go over.
         </p>
+        <p className="text-sm text-zinc-400">
+          In a hurry?{' '}
+          <Link to="/library" className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200">Copy a ready-made leveling search</Link>.
+        </p>
       </div>
 
       {/* Output panel — sticky on top */}
@@ -149,6 +156,11 @@ export default function Poe2VendorRegex() {
                 <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
               </button>
             )}
+            {pattern && (
+              <div className="flex">
+                <SaveRegexButton pattern={pattern} toolId="poe2-vendor-regex" toolLabel="PoE 2 Vendor Leveling" variant="compact" />
+              </div>
+            )}
             {selected.size > 0 && (
               <button
                 type="button"
@@ -187,9 +199,8 @@ export default function Poe2VendorRegex() {
 
       {/* Provenance */}
       <p className="text-xs text-zinc-600 leading-relaxed border-t border-white/5 pt-3">
-        Movement, +levels, resistances, sockets, and several item classes are verified in-game.
-        Damage types, skill-type +levels, and the remaining item classes are flagged best-effort —
-        verify after the {`0.5`} launch (2026-05-29). The 50-char cap may rise to 250 (as PoE 1's did).
+        Modifier patterns are checked against every regular PoE 2 mod line as of patch 0.5.5.
+        Some item classes still need an in-game check, and 1.0 may reword or add mods.
       </p>
     </div>
   );
