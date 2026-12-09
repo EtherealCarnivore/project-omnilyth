@@ -6,7 +6,11 @@
  * Per route over the last N days: views, visits with a measured stay,
  * average and median visible time, and the mobile share. Sorted by views.
  *
- * Env: CLOUDFLARE_API_TOKEN (needs "Account Analytics: Read").
+ * Env: OMNILYTH_ANALYTICS_TOKEN (needs "Account Analytics: Read"; kept apart
+ *      from CLOUDFLARE_API_TOKEN so wrangler never picks up a read-only token).
+ *      On Windows it is also read from the user environment, so a terminal
+ *      opened before the variable was set still finds it.
+ *      CLOUDFLARE_API_TOKEN is used as a fallback.
  *      CLOUDFLARE_ACCOUNT_ID (defaults to the account in wrangler.toml).
  *
  * Usage: node scripts/analytics/query.mjs [--days 7] [--game poe1|poe2] [--json] [--clicks]
@@ -18,8 +22,24 @@
  * by _sample_interval so the numbers stay unbiased.
  */
 
+import { execFileSync } from 'node:child_process';
+
 const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID || 'de762c1447c2671cda02a6d5412acf1c';
-const TOKEN = process.env.CLOUDFLARE_API_TOKEN;
+const TOKEN = process.env.OMNILYTH_ANALYTICS_TOKEN || userEnvToken() || process.env.CLOUDFLARE_API_TOKEN;
+
+function userEnvToken() {
+  if (process.platform !== 'win32') return null;
+  try {
+    const out = execFileSync('reg', ['query', 'HKCU\\Environment', '/v', 'OMNILYTH_ANALYTICS_TOKEN'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const m = out.match(/OMNILYTH_ANALYTICS_TOKEN\s+REG_\w+\s+(\S+)/);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
 const DATASET = 'omnilyth_pageviews';
 
 const args = process.argv.slice(2);
@@ -30,7 +50,7 @@ const asJson = args.includes('--json');
 const clicks = args.includes('--clicks');
 
 if (!TOKEN) {
-  console.error('CLOUDFLARE_API_TOKEN is not set (needs Account Analytics: Read).');
+  console.error('OMNILYTH_ANALYTICS_TOKEN is not set (needs Account Analytics: Read).');
   process.exit(1);
 }
 if (!Number.isInteger(days) || days < 1 || days > 90) {
@@ -49,9 +69,9 @@ SELECT
   blob1 AS route,
   SUM(IF(blob2 = 'view', _sample_interval, 0)) AS views,
   SUM(IF(blob2 = 'leave', _sample_interval, 0)) AS stays,
-  SUM(IF(blob2 = 'leave', _sample_interval * double1, 0))
+  SUM(IF(blob2 = 'leave', _sample_interval * double1, 0.0))
     / IF(SUM(IF(blob2 = 'leave', _sample_interval, 0)) = 0, 1, SUM(IF(blob2 = 'leave', _sample_interval, 0))) AS avg_ms,
-  quantileExactWeighted(0.5)(IF(blob2 = 'leave', double1, NULL), _sample_interval) AS median_ms,
+  quantileExactWeighted(0.5)(double1, IF(blob2 = 'leave', _sample_interval, 0)) AS median_ms,
   SUM(IF(blob2 = 'view' AND blob4 = 'mobile', _sample_interval, 0)) AS mobile_views
 FROM ${DATASET}
 WHERE timestamp > NOW() - INTERVAL '${days}' DAY ${gameFilter}
@@ -99,9 +119,14 @@ FORMAT JSON`)).map((r) => ({ target: r.target, source: r.source, route: r.route,
     const total = clickRows.reduce((n, r) => n + r.clicks, 0);
     console.log(`\nTotal: ${total}`);
   }
-  process.exit(0);
+} else {
+  await printPages();
 }
 
+// Ends by falling off the script rather than process.exit(): exiting while
+// fetch's sockets are still closing trips a libuv assertion on Windows
+// (exit code 9), which breaks `npm run analytics`'s `&&` chain.
+async function printPages() {
 const data = await runSql(sql);
 const rows = data.map((r) => ({
   route: r.route,
@@ -122,4 +147,5 @@ if (asJson) {
     console.log(`| ${r.route} | ${r.views} | ${r.stays} | ${r.avgSec} | ${r.medianSec ?? '-'} | ${r.mobilePct} |`);
   }
   if (!rows.length) console.log('| (no data yet) | | | | | |');
+}
 }
