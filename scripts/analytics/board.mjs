@@ -53,10 +53,10 @@ async function fetchData() {
     runSql(`
 SELECT toStartOfInterval(timestamp, INTERVAL '1' HOUR) AS hour,
   blob1 AS route, blob2 AS event, blob3 AS game, blob4 AS viewport, blob5 AS country,
-  blob6 AS target, blob7 AS placement, blob8 AS referrer, SUM(_sample_interval) AS w
+  blob6 AS target, blob7 AS placement, blob8 AS referrer, blob9 AS campaign, blob10 AS build, SUM(_sample_interval) AS w
 FROM ${DATASET}
 WHERE ${inWindow(days)}
-GROUP BY hour, route, event, game, viewport, country, target, placement, referrer
+GROUP BY hour, route, event, game, viewport, country, target, placement, referrer, campaign, build
 ORDER BY hour
 LIMIT ${ROW_LIMIT}
 FORMAT JSON`),
@@ -93,6 +93,8 @@ FORMAT JSON`)
       target: r.target,
       placement: r.placement,
       referrer: r.referrer,
+      campaign: r.campaign,
+      build: r.build,
       w: num(r.w),
     })),
     leaves: leaves.map((r) => ({
@@ -125,6 +127,31 @@ async function flagImages(countries) {
     }
   }));
   return out;
+}
+
+/**
+ * Titles for campaign tags that are YouTube video ids, from YouTube's public
+ * oEmbed endpoint (no key). Cached; a tag that is not a video keeps its text.
+ */
+async function videoTitles(tags) {
+  const path = join(VENDOR_DIR, 'videos.json');
+  let cache = {};
+  try { cache = JSON.parse(await readFile(path, 'utf8')); } catch { /* first run */ }
+  const missing = [...tags].filter((t) => /^[A-Za-z0-9_-]{11}$/.test(t) && !(t in cache));
+  await Promise.all(missing.map(async (id) => {
+    try {
+      const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`;
+      const res = await fetch(url);
+      cache[id] = res.ok ? (await res.json()).title : null;
+    } catch {
+      // Offline: try again next run.
+    }
+  }));
+  if (missing.length) {
+    await mkdir(VENDOR_DIR, { recursive: true });
+    await writeFile(path, JSON.stringify(cache, null, 2));
+  }
+  return Object.fromEntries([...tags].filter((t) => cache[t]).map((t) => [t, cache[t]]));
 }
 
 /**
@@ -172,8 +199,9 @@ async function main() {
   ]);
   const routes = new Set([...data.events, ...data.leaves].map((r) => r.route));
   const countries = new Set(data.events.map((r) => r.country));
-  const [flags, labels] = await Promise.all([flagImages(countries), siteLabels(routes)]);
-  Object.assign(data, { flags }, labels);
+  const campaigns = new Set(data.events.map((r) => r.campaign).filter(Boolean));
+  const [flags, labels, videos] = await Promise.all([flagImages(countries), siteLabels(routes), videoTitles(campaigns)]);
+  Object.assign(data, { flags, videos }, labels);
   // Function replacers: the minified libraries contain "$&"-style sequences.
   const html = template
     .replace('/*__D3__*/', () => safeScript(d3))

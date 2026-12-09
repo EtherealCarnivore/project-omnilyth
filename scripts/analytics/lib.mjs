@@ -11,6 +11,7 @@
  * Dataset columns: blob1 path, blob2 event (view/leave/click), blob3 game,
  * blob4 viewport, blob5 country, blob6 click target, blob7 click placement,
  * blob8 referrer domain ('direct' when none; set on landing views only),
+ * blob9 campaign tag from ?ref= (landing views only), blob10 build slug (clicks),
  * double1 visible ms. Analytics Engine samples at high volume, so every
  * aggregate is weighted by _sample_interval.
  */

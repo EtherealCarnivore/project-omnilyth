@@ -106,7 +106,7 @@ FORMAT JSON`)).map((r) => ({ target: r.target, source: r.source, route: r.route,
 
   async sources() {
     const landing = "AND blob2 = 'view' AND blob8 != ''";
-    const [refs, pages] = await Promise.all([
+    const [refs, pages, tags] = await Promise.all([
       runSql(`
 SELECT blob8 AS referrer, SUM(_sample_interval) AS visits
 FROM ${DATASET}
@@ -124,10 +124,19 @@ GROUP BY route
 ORDER BY visits DESC
 LIMIT 50
 FORMAT JSON`),
+      runSql(`
+SELECT blob9 AS tag, blob1 AS route, SUM(_sample_interval) AS visits
+FROM ${DATASET}
+${where(`${landing} AND blob9 != ''`)}
+GROUP BY tag, route
+ORDER BY visits DESC
+LIMIT 50
+FORMAT JSON`),
     ]);
     const refRows = refs.map((r) => ({ referrer: r.referrer, visits: n(r.visits) }));
     const pageRows = pages.map((r) => ({ route: r.route, visits: n(r.visits), referred: n(r.referred) }));
-    if (asJson) return { referrers: refRows, landingPages: pageRows };
+    const tagRows = tags.map((r) => ({ tag: r.tag, route: r.route, visits: n(r.visits) }));
+    if (asJson) return { referrers: refRows, landingPages: pageRows, campaigns: tagRows };
     const total = refRows.reduce((s, r) => s + r.visits, 0);
     table(
       'Where visitors came from',
@@ -139,7 +148,13 @@ FORMAT JSON`),
       [['Page'], ['Visits', 1], ['From another site', 1]],
       pageRows.map((r) => [r.route, r.visits, r.referred]),
     );
-    return { referrers: refRows, landingPages: pageRows };
+    table(
+      'Tagged links (?ref=)',
+      [['Tag'], ['Page'], ['Visits', 1]],
+      tagRows.map((r) => [r.tag, r.route, r.visits]),
+      'no tagged links used yet',
+    );
+    return { referrers: refRows, landingPages: pageRows, campaigns: tagRows };
   },
 
   async countries() {

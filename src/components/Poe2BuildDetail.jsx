@@ -17,13 +17,13 @@ import { trackClick } from '../hooks/usePageAnalytics';
 
 const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' };
 
-function VideoThumbnail({ videoId, title }) {
+function VideoThumbnail({ videoId, title, slug }) {
   const href = `https://www.youtube.com/watch?v=${videoId}`;
   return (
     <a
       href={href}
       {...EXTERNAL}
-      onClick={() => trackClick('yt-video', 'build-page')}
+      onClick={() => trackClick('yt-video', 'build-page', slug)}
       aria-label={`Watch "${title}" on YouTube (opens in a new tab)`}
       className="group relative block aspect-video w-full rounded-lg overflow-hidden border border-white/[0.06] bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60"
     >
@@ -47,7 +47,7 @@ function VideoThumbnail({ videoId, title }) {
   );
 }
 
-function CreatorBlock({ creator, guides }) {
+function CreatorBlock({ creator, guides, slug }) {
   const mobalyticsGuide = guides?.find((g) => g.kind === 'mobalytics');
   return (
     <section className="bg-zinc-900/60 backdrop-blur-sm border border-white/[0.06] rounded-lg p-4 space-y-4">
@@ -60,7 +60,7 @@ function CreatorBlock({ creator, guides }) {
           <a
             href={creator.url}
             {...EXTERNAL}
-            onClick={() => trackClick('yt-channel', 'build-page')}
+            onClick={() => trackClick('yt-channel', 'build-page', slug)}
             className="text-xs text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2"
           >
             {creator.handle} on YouTube
@@ -73,7 +73,7 @@ function CreatorBlock({ creator, guides }) {
           <a
             href={creator.subscribeUrl}
             {...EXTERNAL}
-            onClick={() => trackClick('yt-subscribe', 'build-page')}
+            onClick={() => trackClick('yt-subscribe', 'build-page', slug)}
             className="inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-red-600 hover:bg-red-500 text-white text-sm font-semibold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300/60"
           >
             Subscribe on YouTube
@@ -83,7 +83,7 @@ function CreatorBlock({ creator, guides }) {
           <a
             href={mobalyticsGuide.url}
             {...EXTERNAL}
-            onClick={() => trackClick('mob-guide', 'build-page')}
+            onClick={() => trackClick('mob-guide', 'build-page', slug)}
             className="inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-zinc-800/80 hover:bg-zinc-700/80 border border-white/[0.08] text-zinc-100 text-sm font-semibold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
           >
             Read the guide on Mobalytics ↗
@@ -95,7 +95,7 @@ function CreatorBlock({ creator, guides }) {
         <a
           href={creator.mobalyticsProfileUrl}
           {...EXTERNAL}
-          onClick={() => trackClick('mob-profile', 'build-page')}
+          onClick={() => trackClick('mob-profile', 'build-page', slug)}
           className="inline-block text-xs text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2"
         >
           More builds by {creator.name} on Mobalytics →
@@ -222,9 +222,9 @@ export default function Poe2BuildDetail() {
         </div>
       )}
 
-      {build.videoId && <VideoThumbnail videoId={build.videoId} title={build.title} />}
+      {build.videoId && <VideoThumbnail videoId={build.videoId} title={build.title} slug={build.slug} />}
 
-      {isCreator && <CreatorBlock creator={build.creator} guides={build.guides} />}
+      {isCreator && <CreatorBlock creator={build.creator} guides={build.guides} slug={build.slug} />}
 
       {build.summary?.length > 0 && (
         <section className="space-y-3">

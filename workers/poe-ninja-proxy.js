@@ -591,15 +591,21 @@ async function handleFeedback(request, env, origin) {
 // g: 'poe1'|'poe2', v: 'mobile'|'tablet'|'desktop', e: 'view'|'leave'|'click' }.
 // A 'click' record (a promo or outbound link was followed) also carries
 // t: link target id (e.g. 'yt-channel') and s: where on the page it sat
-// (e.g. 'sidebar'); both are short slugs, never URLs.
+// (e.g. 'sidebar'); both are short slugs, never URLs. b: the featured
+// build's slug when the link belongs to one.
 // The first 'view' of a page load carries r: the referring site's domain
 // (e.g. 'reddit.com'), or 'direct' when no other site sent the visitor, so
 // a non-empty r also marks the landing page. Only a bare hostname is kept: anything that still
 // parses as a URL is cut to its hostname here as well, 'www.' is dropped,
-// and IP addresses, localhost and our own domains are discarded.
+// and IP addresses, localhost and our own domains are discarded. It may
+// also carry c: the campaign tag from the link's ?ref= (e.g. a YouTube
+// video id), letters, digits, '-' and '_' only.
 // Writes one data point to the Analytics Engine dataset bound as ANALYTICS.
 // Stores no IP, no cookie, no user id: route, game, viewport class, country
-// (from Cloudflare's edge, two letters), referring domain and the dwell time.
+// (from Cloudflare's edge, two letters), referring domain, campaign tag,
+// build slug and the dwell time.
+// Blobs: 1 path, 2 event, 3 game, 4 viewport, 5 country, 6 click target,
+// 7 click placement, 8 referrer, 9 campaign tag, 10 build slug.
 // Silently 204s when the binding is absent so a Worker deployed without it
 // keeps working.
 
@@ -610,6 +616,9 @@ const BEACON_VIEWPORTS = ['mobile', 'tablet', 'desktop'];
 const BEACON_EVENTS = ['view', 'leave', 'click'];
 const BEACON_SLUG_RE = /^[a-z0-9-]{1,32}$/;
 const beaconSlug = (v) => (typeof v === 'string' && BEACON_SLUG_RE.test(v) ? v : '');
+const BEACON_BUILD_RE = /^[a-z0-9-]{1,64}$/;
+const BEACON_CAMPAIGN_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const beaconMatch = (re, v) => (typeof v === 'string' && re.test(v) ? v : '');
 const BEACON_HOST_RE = /^(?=.{1,64}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const BEACON_OWN_HOSTS = ['omnilyth.app', 'project-omnilyth.pages.dev'];
 
@@ -653,10 +662,12 @@ async function handleBeacon(request, env, origin) {
   const source = event === 'click' ? beaconSlug(body.s) : '';
   if (event === 'click' && !target) return ok;
   const referrer = event === 'view' ? beaconReferrer(body.r) : '';
+  const campaign = event === 'view' && referrer ? beaconMatch(BEACON_CAMPAIGN_RE, body.c) : '';
+  const build = event === 'click' ? beaconMatch(BEACON_BUILD_RE, body.b) : '';
 
   env.ANALYTICS.writeDataPoint({
     indexes: [path],
-    blobs: [path, event, game, viewport, country, target, source, referrer],
+    blobs: [path, event, game, viewport, country, target, source, referrer, campaign, build],
     doubles: [ms, event === 'view' ? 1 : 0],
   });
   return ok;

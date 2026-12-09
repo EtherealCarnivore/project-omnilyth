@@ -130,13 +130,16 @@ export default function PrivacyPage() {
             <li>
               On the first page of a visit only: the name of the site that linked you here
               (for example <code>reddit.com</code>), or "direct". Only the site name is kept,
-              never the address of the page you came from.
+              never the address of the page you came from. If the link you followed carried a
+              tag (an address ending in <code>?ref=</code>, for example the id of the YouTube
+              video whose description linked here), that tag is kept too, and then removed
+              from the address bar.
             </li>
           </ul>
           <p className="mt-2">
             When you follow a featured-creator or featured-build link (for example to
             YouTube or Mobalytics), one more record of the same kind is sent, naming which
-            link it was and where on the page it sat.
+            link it was, where on the page it sat and which featured build it belongs to.
           </p>
           <p className="mt-2">
             No IP address, cookie, user ID, session ID or browser fingerprint is stored,

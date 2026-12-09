@@ -105,6 +105,7 @@
   <section class="grid">
     <div class="card"><h3>What people clicked</h3><p class="hint" id="clicks-hint"></p><div id="link-list"></div></div>
     <div class="card"><h3>How people found her build page</h3><p class="hint">Each time the page was opened, where the visitor came from</p><div id="found-list"></div></div>
+    <div class="card wide"><h3>Which videos sent visitors</h3><p class="hint">Visits that arrived through a tagged link (a link ending in <code>?ref=&lt;video id&gt;</code>, for example in a video description)</p><div id="video-list"></div></div>
     <div class="card"><h3>Clicks per day</h3><p class="hint">Red: to YouTube · purple: to Mobalytics · amber: to her build page</p><div class="chart" id="clicks-time"></div></div>
     <div class="card"><h3>Where her visitors are</h3><p class="hint">Countries of the people who opened her build page</p><div id="creator-countries"></div></div>
     <div class="card wide">
@@ -113,6 +114,7 @@
         A click is counted the moment someone presses a link on Omnilyth that leads to YouTube or Mobalytics.
         The <b>Subscribe</b> button opens YouTube's own subscribe prompt; whether they then confirm happens on YouTube and no website can see it.
         In <b>YouTube Studio → Analytics → Content → Traffic source → External</b>, Iva can see the views that came from <b>omnilyth.app</b>.
+        To see which video sends people here, link to the build page with the video's id added, for example <b id="ref-example"></b>; the tag is removed from the address once the page opens.
         Nothing here identifies a person: no names, accounts, cookies or IP addresses, only the page, the country and the site they came from.
       </div>
     </div>
@@ -279,11 +281,28 @@ function creatorSection() {
 
   // Each link × placement, in words.
   document.getElementById('clicks-hint').textContent = `${times(sumW(clicks))} in total. Each row is one link and where it sits on Omnilyth.`;
-  const rows = d3.rollups(clicks, (g) => sumW(g), (r) => r.target, (r) => r.placement)
-    .flatMap(([t, places]) => places.map(([p, n]) => ({ t, p, n })))
+  // Build name next to the place, once there is more than one build (clicks before 2026-12-10 carry none).
+  const buildName = (slug) => (slug ? (DATA.names[`/poe2/builds/${slug}`] || slug).replace(`${c.name}'s build page: `, '') : '');
+  const manyBuilds = c.pages.length > 1;
+  const rows = d3.rollups(clicks, (g) => sumW(g), (r) => r.target, (r) => r.placement, (r) => (manyBuilds ? r.build : ''))
+    .flatMap(([t, places]) => places.flatMap(([p, builds]) => builds.map(([b, n]) => ({ t, p, b, n }))))
     .sort((a, b) => b.n - a.n)
-    .map(({ t, p, n }) => ({ label: linkInfo(t).label, sub: PLACES[p] || p, value: n, color: DEST_COLOR[linkInfo(t).dest], icon: chip(DEST_COLOR[linkInfo(t).dest]) }));
+    .map(({ t, p, b, n }) => ({
+      label: linkInfo(t).label, sub: [PLACES[p] || p, buildName(b)].filter(Boolean).join(' · '),
+      value: n, color: DEST_COLOR[linkInfo(t).dest], icon: chip(DEST_COLOR[linkInfo(t).dest]),
+    }));
   barList('link-list', rows);
+
+  // Visits per campaign tag; video ids are shown by their YouTube title.
+  const tagged = events.filter((r) => r.event === 'view' && r.campaign);
+  const totalTagged = sumW(tagged);
+  barList('video-list', d3.rollups(tagged, (g) => sumW(g), (r) => r.campaign).sort((a, b) => b[1] - a[1]).map(([tag, n]) => ({
+    label: DATA.videos[tag] || tag, sub: DATA.videos[tag] ? `youtube.com/watch?v=${tag}` : 'link tag',
+    value: n, small: pctFmt(n / totalTagged), color: DATA.videos[tag] ? '#ef4444' : '#f59e0b',
+  })), { icons: false });
+  if (!tagged.length) empty(document.getElementById('video-list'), 'No tagged links used yet. Add ?ref=<video id> to the Omnilyth link in a video description.');
+  const example = document.getElementById('ref-example');
+  if (example) example.textContent = c.pages[0] ? `omnilyth.app${c.pages[0]}?ref=<video id>` : 'omnilyth.app/poe2/builds/<build>?ref=<video id>';
 
   // How the build page was reached: another site (by name), a card on Omnilyth, or browsing the site.
   const landed = pageViews.filter((r) => r.referrer);

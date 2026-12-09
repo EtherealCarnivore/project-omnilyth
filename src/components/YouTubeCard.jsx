@@ -53,7 +53,7 @@ function SidebarSlot({ creator, build }) {
       {build && (
         <Link
           to={`/poe2/builds/${build.slug}`}
-          onClick={() => trackClick('featured-build', 'sidebar')}
+          onClick={() => trackClick('featured-build', 'sidebar', build.slug)}
           className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
         >
           <span className="w-8 h-8 rounded-md bg-red-600/20 border border-red-500/30 text-red-300 flex items-center justify-center text-xs shrink-0" aria-hidden="true">
@@ -159,7 +159,7 @@ function DashboardTile({ creator, build }) {
         {build && (
           <Link
             to={`/poe2/builds/${build.slug}`}
-            onClick={() => trackClick('featured-build', 'dashboard')}
+            onClick={() => trackClick('featured-build', 'dashboard', build.slug)}
             className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-900/40 hover:border-cyan-500/40 p-2 motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
           >
             {build.videoId && (
