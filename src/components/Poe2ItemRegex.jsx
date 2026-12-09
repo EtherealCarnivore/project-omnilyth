@@ -10,9 +10,11 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import itemModsData from '../data/poe2/itemMods.json';
-import { generateRegex } from '../lib/poe2Regex';
+import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
+import SaveRegexButton from './SaveRegexButton';
 
 const ITEM_TYPES = Object.keys(itemModsData).filter((k) => !k.startsWith('_'));
+const VALID_KEYS = new Set(ITEM_TYPES.flatMap((t) => itemModsData[t].map((m) => `${t}|${m.text}`)));
 const STORAGE_KEY = 'omnilyth_poe2_item_regex_v1';
 
 function loadState() {
@@ -21,8 +23,9 @@ function loadState() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return {
-      itemType: parsed.itemType || ITEM_TYPES[0],
-      selected: new Set(parsed.selected || []),
+      // Saved picks can outlive the mod list they were made from.
+      itemType: ITEM_TYPES.includes(parsed.itemType) ? parsed.itemType : ITEM_TYPES[0],
+      selected: new Set((parsed.selected || []).filter((key) => VALID_KEYS.has(key))),
       minValues: new Map(parsed.minValues || []),
       round10: Boolean(parsed.round10),
     };
@@ -130,7 +133,7 @@ export default function Poe2ItemRegex() {
           stash-search pattern — each selected mod becomes the shortest
           unique-substring fragment relative to the rest of that item type's
           pool. Patterns split across multiple chunks if any single one would
-          exceed PoE's 50-character search limit.
+          exceed PoE's {DEFAULT_MAX_LEN}-character search limit.
         </p>
       </div>
 
@@ -170,6 +173,47 @@ export default function Poe2ItemRegex() {
         </label>
       </div>
 
+      {/* Output: stays in view while picking mods from the long lists below */}
+      <div className="sticky top-0 z-10 max-h-[40vh] overflow-y-auto rounded-xl border border-white/[0.08] bg-zinc-950/95 p-4 space-y-2 backdrop-blur-sm">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Regex output</h2>
+        {chunks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/[0.08] bg-zinc-900/40 p-4 text-sm text-zinc-500">
+            Select one or more mods below to generate a stash-search pattern.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {chunks.map((chunk, idx) => (
+              <div key={idx} className="rounded-xl border border-white/[0.06] bg-zinc-900/60 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                    {chunks.length === 1 ? 'Pattern' : `Pattern ${idx + 1} of ${chunks.length}`}
+                  </span>
+                  <span className={`text-[10px] font-mono tabular-nums ${chunk.length > DEFAULT_MAX_LEN ? 'text-red-400 font-semibold' : 'text-zinc-600'}`} title={chunk.length > DEFAULT_MAX_LEN ? `Pattern exceeds PoE 2's ${DEFAULT_MAX_LEN}-character search limit — consider dropping a min-value or trimming selection.` : undefined}>
+                    {chunk.length}/{DEFAULT_MAX_LEN}
+                  </span>
+                </div>
+                <code className="block text-xs text-cyan-200 font-mono break-all leading-relaxed">
+                  {chunk}
+                </code>
+                <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => copyChunk(chunk, idx)}
+                  aria-label={`Copy pattern ${idx + 1}`}
+                  className="min-h-9 text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+                >
+                  <span aria-live="polite">{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
+                </button>
+                <div className="flex">
+                  <SaveRegexButton pattern={chunk} toolId="poe2-item-regex" toolLabel="PoE 2 Item Mod Regex" variant="compact" />
+                </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Mod selection */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ModColumn
@@ -192,47 +236,12 @@ export default function Poe2ItemRegex() {
         />
       </div>
 
-      {/* Output */}
-      <div className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Regex output</h2>
-        {chunks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/[0.08] bg-zinc-900/40 p-4 text-sm text-zinc-500">
-            Select one or more mods above to generate a stash-search pattern.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {chunks.map((chunk, idx) => (
-              <div key={idx} className="rounded-xl border border-white/[0.06] bg-zinc-900/60 p-4 space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-                    {chunks.length === 1 ? 'Pattern' : `Pattern ${idx + 1} of ${chunks.length}`}
-                  </span>
-                  <span className={`text-[10px] font-mono tabular-nums ${chunk.length > 50 ? 'text-red-400 font-semibold' : 'text-zinc-600'}`} title={chunk.length > 50 ? 'Pattern exceeds PoE 2 50-character search limit — consider dropping a min-value or trimming selection.' : undefined}>
-                    {chunk.length}/50
-                  </span>
-                </div>
-                <code className="block text-xs text-cyan-200 font-mono break-all leading-relaxed">
-                  {chunk}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => copyChunk(chunk, idx)}
-                  aria-label={`Copy pattern ${idx + 1}`}
-                  className="min-h-9 text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                >
-                  <span aria-live="polite">{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Coverage note */}
       <p className="text-xs text-zinc-600 leading-relaxed">
-        v1 dataset is hand-curated and covers common affixes per item type
-        (~10–18 each). Specialty mods, tier ranges, and full coverage will land
-        in a future data refresh against poe2db.tw.
+        Covers every regular prefix and suffix as of patch {itemModsData._meta.patch}. Mod
+        data from{' '}
+        <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-zinc-400">Path of Building</a>.
+        Mods added in 1.0 are not included yet.
       </p>
     </div>
   );
@@ -243,7 +252,7 @@ function ModColumn({ label, mods, itemType, selected, minValues, onToggle, onSet
     return (
       <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
         <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-500 mb-2">{label}</h3>
-        <p className="text-xs text-zinc-600">No {label.toLowerCase()} in v1 dataset.</p>
+        <p className="text-xs text-zinc-600">No {label.toLowerCase()} for this item type.</p>
       </div>
     );
   }
@@ -268,7 +277,7 @@ function ModColumn({ label, mods, itemType, selected, minValues, onToggle, onSet
                 />
                 <span className={isSelected ? 'text-cyan-200' : ''}>{mod.text}</span>
               </label>
-              {isSelected && (
+              {isSelected && mod.min && (
                 <div className="flex items-center gap-2 ml-6">
                   <span className="text-[10px] uppercase tracking-wider text-zinc-500">Min value</span>
                   <input
