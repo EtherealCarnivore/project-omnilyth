@@ -263,7 +263,10 @@ export default function LevelingPlannerPage() {
     if (G > 0) parts.push({ count: G, color: 'G', colorLower: 'g' });
     if (B > 0) parts.push({ count: B, color: 'B', colorLower: 'b' });
     // White gems fit any socket, so they add nothing to search for.
-    if (parts.length === 0) return;
+    if (parts.length === 0) {
+      alert(`No vendor regex for ${socketRequirements.string}.\n\nYour plan only has white gems. They fit any socket colour, and the regex can only search for red, green and blue sockets.`);
+      return;
+    }
 
     // Pattern 1: 3G-1R
     patterns.push(parts.map(p => `${p.count}${p.color}`).join('-'));

@@ -28,7 +28,15 @@ export function LevelingPlanProvider({ children }) {
       // saved before colours came from gem data hold name-guessed colours.
       return {
         ...parsed,
-        gems: (parsed.gems || []).map(g => (g?.name ? { ...g, colors: estimateGemColors(g.name) } : g)),
+        gems: (parsed.gems || []).map(g => {
+          // Per gem, so one malformed saved gem keeps its stored colour instead of wiping the plan.
+          if (typeof g?.name !== 'string') return g;
+          try {
+            return { ...g, colors: estimateGemColors(g.name) };
+          } catch {
+            return g;
+          }
+        }),
       };
     } catch (err) {
       console.error('Failed to load leveling plan:', err);
