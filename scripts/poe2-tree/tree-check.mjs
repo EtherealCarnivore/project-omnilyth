@@ -42,15 +42,24 @@
  *   - Class start and ascendancy start cost no points; isFree nodes cost none.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_TREE_CANDIDATES = [
-  path.resolve(HERE, '../../src/data/poe2/passive-tree/data.json'),
-  path.resolve(HERE, 'data.json'),
-];
+// GGG's full export, cached by build-data.mjs (newest version first).
+const CACHE_DIR = path.resolve(HERE, '../.cache/poe2-tree');
+const cachedExports = () => {
+  try {
+    return readdirSync(CACHE_DIR)
+      .filter((f) => /^\d[\d.]*\.json$/.test(f))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+      .map((f) => path.join(CACHE_DIR, f));
+  } catch {
+    return [];
+  }
+};
+const DEFAULT_TREE_CANDIDATES = [...cachedExports(), path.resolve(HERE, 'data.json')];
 
 // ─── tiny arg parser ────────────────────────────────────────────────────────
 const argv = process.argv.slice(2);
