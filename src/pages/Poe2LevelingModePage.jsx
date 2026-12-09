@@ -16,6 +16,7 @@ import { LEVELING_DATA_VERSION, poe2LevelingActs } from '../data/poe2/leveling-m
 import Poe2RouteStep, { FOCUS_MARGIN } from '../components/leveling/Poe2RouteStep';
 import Poe2BonusStrip from '../components/leveling/Poe2BonusStrip';
 import Poe2CampaignRewardsRail from '../components/leveling/Poe2CampaignRewardsRail';
+import QuickSearches from '../components/QuickSearches';
 import PatchStaleNotice from '../components/PatchStaleNotice';
 import {
   actProgress, groupByZone, isStepDone, isStepPartial, loadProgress, newRun, nextSteps,
@@ -415,6 +416,7 @@ export default function Poe2LevelingModePage() {
 
         {/* Rail — sticky beside the route on desktop, below it on narrow screens. */}
         <aside aria-label="Act bonuses and campaign totals" className="min-w-0 space-y-4 xl:sticky xl:top-4 xl:self-start xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto xl:pr-1">
+          <QuickSearches group="leveling" title="Vendor searches" />
           <Poe2CampaignRewardsRail
             act={act}
             acts={ACTS}

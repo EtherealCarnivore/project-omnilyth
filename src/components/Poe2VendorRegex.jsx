@@ -19,9 +19,9 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import vendorData from '../data/poe2/vendorLevelingStats.json';
-import { Link } from 'react-router-dom';
 import { DEFAULT_MAX_LEN } from '../lib/poe2Regex';
 import SaveRegexButton from './SaveRegexButton';
+import QuickSearches from './QuickSearches';
 
 const STORAGE_KEY = 'omnilyth_poe2_vendor_regex_v2';
 const MODE_KEY = 'omnilyth_poe2_vendor_regex_mode';
@@ -113,11 +113,9 @@ export default function Poe2VendorRegex() {
           <strong className="text-zinc-300">{SEARCH_LIMIT} characters</strong> and can't be split,
           so trim if you go over.
         </p>
-        <p className="text-sm text-zinc-400">
-          In a hurry?{' '}
-          <Link to="/library" className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200">Copy a ready-made leveling search</Link>.
-        </p>
       </div>
+
+      <QuickSearches group="leveling" />
 
       {/* Output panel — sticky on top */}
       <div className="sticky top-0 z-10 rounded-xl border border-white/[0.08] bg-zinc-950/90 backdrop-blur-sm p-4 space-y-2">

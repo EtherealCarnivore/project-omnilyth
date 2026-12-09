@@ -83,12 +83,12 @@ export default function Poe2HomePage() {
           <AvailableCard
             to="/poe2/crafting/item-regex"
             title="Item Mod Regex"
-            desc="Generate stash-search regex over the PoE 2 item mod pool. v1 covers ~10–18 common affixes per item type; refresh against full pool post-launch."
+            desc="Find gear by its mods in the stash or at a vendor, with minimum values. Ready-made leveling searches included."
           />
           <AvailableCard
             to="/poe2/atlas/waystone-regex"
             title="Waystone Mod Regex"
-            desc="Pick the waystone mods to filter for and get a stash-search pattern. Covers a starter set of the waystone mod pool."
+            desc="Find or avoid any waystone mod, and filter by tier, drop chance, rarity and pack size."
           />
           <AvailableCard
             to="/poe2/build/anointing"
