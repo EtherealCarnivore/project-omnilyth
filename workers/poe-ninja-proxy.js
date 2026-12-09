@@ -25,6 +25,10 @@
  */
 
 import { handleAuth } from './auth.js';
+import { handleCreatorApi } from './creatorPortal.js';
+
+// Creator portal API (creators.omnilyth.app/api/*, behind Cloudflare Access).
+const CREATOR_HOST = 'creators.omnilyth.app';
 
 const ALLOWED_ORIGINS = [
   'https://omnilyth.app',
@@ -43,6 +47,7 @@ const RATE_CONFIG = {
   feedback: { limit: 5,  window: 60_000, map: new Map() },
   auth:     { limit: 10, window: 60_000, map: new Map() },
   beacon:   { limit: 120, window: 60_000, map: new Map() },
+  creator:  { limit: 30, window: 60_000, map: new Map() },
 };
 
 function checkRateLimit(route, ip) {
@@ -677,6 +682,17 @@ async function handleBeacon(request, env, origin) {
 
 export default {
   async fetch(request, env) {
+    // The creator portal is same-origin with its own login (Cloudflare Access),
+    // so it skips the public CORS/origin rules and checks the Access token instead.
+    const reqUrl = new URL(request.url);
+    if (reqUrl.hostname === CREATOR_HOST) {
+      if (!reqUrl.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
+      if (!checkRateLimit('creator', getClientIP(request))) {
+        return new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+      }
+      return handleCreatorApi(request, env);
+    }
+
     const origin = getOrigin(request);
     if (!isOriginAllowed(origin)) return jsonError(403, 'Origin not allowed', origin, 'GET, POST');
 
