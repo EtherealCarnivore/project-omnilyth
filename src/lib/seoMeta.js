@@ -257,11 +257,9 @@ export const ROUTE_META = {
     kind: 'tool',
   },
   '/poe2/build/passive-tree': {
-    // wip until the 1.0 tree export lands; noindex until then.
     title: 'PoE 2 Passive Tree Planner — Free .build Import & Export | Omnilyth',
     description: 'Plan your Path of Exile 2 passive tree, load and export .build files for free, and open or share official passive tree links.',
     kind: 'tool',
-    noindex: true,
   },
   '/poe2/build/anointing': {
     // Data-mined 0.5.5 anoint table (875 ordered recipes, incl. Potent emotions).
