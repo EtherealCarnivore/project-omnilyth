@@ -146,7 +146,8 @@ const CREATOR_LINKS = ['yt-subscribe', 'yt-channel', 'yt-video', 'mob-guide', 'm
 async function runSql(env, query) {
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.ANALYTICS_TOKEN}` },
+    // Trimmed: a secret piped in from a shell can carry a trailing newline.
+    headers: { Authorization: `Bearer ${String(env.ANALYTICS_TOKEN).trim()}` },
     body: query,
   });
   if (!res.ok) throw new Error(`Analytics SQL -> HTTP ${res.status}`);
