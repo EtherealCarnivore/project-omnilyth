@@ -170,11 +170,21 @@ function allocatable(g, r, n, allocated) {
   return true;
 }
 
-/** Can a path step from a to b? Same area, and b allocatable. */
+/**
+ * Same area, or out of a taken multiple-choice option into the main tree:
+ * GGG's planner opens the second class start once Pathfinder's "Path of the
+ * Sorceress / Warrior" is taken, and the export links those options to it.
+ */
+function sameGround(na, nb, allocated) {
+  if (areaOf(na) === areaOf(nb)) return true;
+  return Boolean(na.isMultipleChoiceOption) && areaOf(nb) === 'main' && allocated.has(na.key);
+}
+
+/** Can a path step from a to b? */
 function canStep(g, r, a, b, allocated) {
   const na = g.nodes.get(a);
   const nb = g.nodes.get(b);
-  if (areaOf(na) !== areaOf(nb)) return false;
+  if (!sameGround(na, nb, allocated)) return false;
   return allocatable(g, r, nb, allocated);
 }
 
@@ -189,7 +199,7 @@ function connectedFromRoots(g, r, allocated) {
     const k = queue.shift();
     for (const nb of g.adj.get(k) || []) {
       if (seen.has(nb) || !allocated.has(nb)) continue;
-      if (areaOf(g.nodes.get(nb)) !== areaOf(g.nodes.get(k))) continue;
+      if (!sameGround(g.nodes.get(k), g.nodes.get(nb), allocated)) continue;
       seen.add(nb);
       queue.push(nb);
     }

@@ -9,16 +9,24 @@ import { inStage, levelRange } from '../../lib/poe2BuildFile';
 import { gemName, loadBuildNames, slotName } from '../../lib/poe2BuildNames';
 import Poe2MarkupRenderer from '../Poe2MarkupRenderer';
 
-const H2 = 'text-xs uppercase tracking-wider text-zinc-500 mb-1.5';
+const H2 = 'text-xs uppercase tracking-wider text-zinc-400 mb-1.5';
 const CARD = 'rounded bg-zinc-900/70 border border-white/[0.06] px-2 py-1.5';
 const asObject = (e) => (typeof e === 'string' ? { id: e } : e && typeof e === 'object' ? e : null);
 const entries = (list) => (Array.isArray(list) ? list.map(asObject).filter(Boolean) : []);
-const isWebLink = (v) => typeof v === 'string' && /^https?:\/\//i.test(v);
+/** The file's link, if it's a plain web address. One with a login part ("pathofexile.com…@evil.example") is only ever a disguise. */
+function webLink(v) {
+  try {
+    const url = new URL(v);
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url : null;
+  } catch {
+    return null;
+  }
+}
 
 function Levels({ entry }) {
   const [from, to] = levelRange(entry);
   if (from <= 1 && to >= 100) return null;
-  return <span className="shrink-0 text-[11px] text-zinc-500 tabular-nums">{to >= 100 ? `Lv ${from}+` : `Lv ${from}–${to}`}</span>;
+  return <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">{to >= 100 ? `Lv ${from}+` : `Lv ${from}–${to}`}</span>;
 }
 
 function Note({ text }) {
@@ -26,7 +34,8 @@ function Note({ text }) {
   return <Poe2MarkupRenderer text={text.trim()} className="block mt-1 text-xs leading-relaxed text-zinc-400" />;
 }
 
-export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, stage, unknown, treeVersion, onLoad }) {
+export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, stage, passiveNotes, unknown, treeVersion, onLoad }) {
+  const link = webLink(doc?.link);
   const [names, setNames] = useState(null);
   useEffect(() => {
     let live = true;
@@ -48,12 +57,13 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
         value={name}
         onChange={(e) => onRename(e.target.value)}
         placeholder={namePlaceholder}
-        className="w-full bg-zinc-900 border border-white/[0.08] rounded px-2 py-1.5 text-zinc-200 placeholder:text-zinc-600"
+        className="w-full bg-zinc-900 border border-white/[0.08] rounded px-2 py-1.5 text-zinc-200 placeholder:text-zinc-400"
       />
       {typeof doc?.author === 'string' && doc.author && <p className="mt-1 text-xs text-zinc-400">by {doc.author}</p>}
-      {isWebLink(doc?.link) && (
-        <a href={doc.link} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block truncate text-xs text-cyan-300/90 hover:text-cyan-200" title={doc.link}>
-          {doc.link.replace(/^https?:\/\/(www\.)?/i, '')} ↗
+      {link && (
+        <a href={link.href} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block truncate text-xs text-cyan-300/90 hover:text-cyan-200" title={link.href}>
+          {link.host.replace(/^www\./, '')}
+          {link.pathname.length > 1 && link.pathname} ↗
         </a>
       )}
     </section>
@@ -65,7 +75,7 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
         {nameField}
         <section className="rounded border border-dashed border-white/[0.1] p-3 text-xs text-zinc-400 space-y-2">
           <p>Load a .build file to see its skills, gear and notes here. Drop it anywhere on the page, or:</p>
-          <button onClick={onLoad} className="px-2.5 py-1 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">
+          <button onClick={onLoad} className="min-h-11 lg:min-h-0 px-2.5 py-1 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">
             Load .build
           </button>
         </section>
@@ -76,7 +86,7 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
   const skills = entries(doc.skills).filter((s) => inStage(s, stage));
   // Files written before the format settled call this list "items".
   const gear = entries(doc.inventory_slots ?? doc.items).filter((s) => inStage(s, stage));
-  const none = <p className="text-xs text-zinc-500">None listed{stage ? ' for these levels' : ''}.</p>;
+  const none = <p className="text-xs text-zinc-400">None listed{stage ? ' for these levels' : ''}.</p>;
 
   return (
     <>
@@ -138,13 +148,27 @@ export default function Poe2BuildPanel({ doc, name, namePlaceholder, onRename, s
         </ul>
       </section>
 
+      {passiveNotes.length > 0 && (
+        <details>
+          <summary className={`cursor-pointer hover:text-zinc-200 ${H2}`}>Passive notes ({passiveNotes.length})</summary>
+          <ul className="space-y-1.5">
+            {passiveNotes.map((p) => (
+              <li key={p.hash} className={CARD}>
+                <span className="text-zinc-300">{p.name}</span>
+                <Note text={p.text} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {unknown.length > 0 && (
         <section>
           <h2 className="text-xs uppercase tracking-wider text-amber-400 mb-1">Not in the {treeVersion} tree</h2>
           <p className="text-xs text-zinc-400">
             {unknown.length} passive{unknown.length === 1 ? '' : 's'} from the file can&apos;t be shown. Export keeps {unknown.length === 1 ? 'it' : 'them'}.
           </p>
-          <details className="mt-1 text-xs text-zinc-500">
+          <details className="mt-1 text-xs text-zinc-400">
             <summary className="cursor-pointer hover:text-zinc-300">Show ids</summary>
             <p className="mt-1 break-words">{unknown.join(', ')}</p>
           </details>

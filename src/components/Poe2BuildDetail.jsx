@@ -114,7 +114,7 @@ function DownloadSection({ build }) {
       >
         <div className="space-y-0.5">
           <h2 className="text-sm font-semibold text-zinc-300 uppercase tracking-wide">.build file</h2>
-          <p className="text-xs text-zinc-500">Available once GGG publishes the 1.0 build format.</p>
+          <p className="text-xs text-zinc-500">This build's .build file isn't available yet.</p>
         </div>
         <span className="inline-flex items-center px-4 py-2 rounded-md bg-zinc-800/60 border border-white/[0.04] text-zinc-500 text-sm font-semibold cursor-not-allowed">
           ↓ Download .build
@@ -135,14 +135,14 @@ function DownloadSection({ build }) {
         <div className="flex flex-wrap gap-2">
           <Link
             to={`/poe2/build/passive-tree?build=${build.slug}`}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-sm font-semibold transition-colors"
+            className="inline-flex items-center min-h-11 lg:min-h-0 gap-2 px-4 py-2 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-sm font-semibold transition-colors"
           >
             Open in planner
           </Link>
           <a
             href={build.buildFile}
             download
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-zinc-800/80 hover:bg-zinc-700/80 border border-white/[0.08] text-zinc-100 text-sm font-semibold transition-colors"
+            className="inline-flex items-center min-h-11 lg:min-h-0 gap-2 px-4 py-2 rounded-md bg-zinc-800/80 hover:bg-zinc-700/80 border border-white/[0.08] text-zinc-100 text-sm font-semibold transition-colors"
           >
             ↓ Download .build
           </a>

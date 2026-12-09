@@ -10,7 +10,7 @@
  * ({ buildText, fileName }) and takes one back the same way; ?build=<slug>
  * opens a file from /poe2/builds.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { checkBuildFile } from '../lib/poe2BuildCheck';
 import { loadBuildNames } from '../lib/poe2BuildNames';
@@ -21,6 +21,7 @@ import Poe2MarkupRenderer from './Poe2MarkupRenderer';
 const EXAMPLE_SLUG = 'shield-wall-mercenary-reference';
 const SPEC_URL = 'https://www.pathofexile.com/developer/docs/game';
 const NOTES_SHOWN = 40;
+const ISSUES_SHOWN = 100;
 
 const SEVERITY = {
   error: { label: 'Error', text: 'text-red-300', card: 'border-red-500/30 bg-red-500/[0.06]' },
@@ -30,7 +31,7 @@ const SEVERITY = {
 
 const PANEL = 'bg-zinc-900/60 backdrop-blur-sm border border-white/[0.06] rounded-lg p-4 space-y-3 min-w-0';
 const H2 = 'text-sm font-semibold text-zinc-200 uppercase tracking-wide';
-const BUTTON = 'px-3 py-1.5 rounded bg-zinc-800 border border-white/[0.08] text-sm text-zinc-200 hover:bg-zinc-700';
+const BUTTON = 'inline-flex items-center min-h-11 lg:min-h-0 px-3 py-1.5 rounded bg-zinc-800 border border-white/[0.08] text-sm text-zinc-200 hover:bg-zinc-700';
 
 export default function Poe2BuildFileLint() {
   const { state: handed } = useLocation();
@@ -58,17 +59,27 @@ export default function Poe2BuildFileLint() {
     };
   }, []);
 
+  // Counts changes to the text, so a slow download can't replace newer input.
+  const edits = useRef(0);
+  const show = (value, name) => {
+    edits.current++;
+    setText(value);
+    setFileName(name);
+    setLoadError(null);
+    setAllNotes(false);
+  };
+
   const loadSlug = useCallback(async (slug) => {
     const build = getBuildBySlug(slug);
     if (!build?.buildFile) return;
+    const ticket = ++edits.current;
     try {
       const res = await fetch(build.buildFile);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setText(await res.text());
-      setFileName(`${slug}.build`);
-      setLoadError(null);
+      const value = await res.text();
+      if (ticket === edits.current) show(value, `${slug}.build`);
     } catch (e) {
-      setLoadError(`Couldn't load the file (${e.message}).`);
+      if (ticket === edits.current) setLoadError(`Couldn't load the file (${e.message}).`);
     }
   }, []);
 
@@ -79,17 +90,49 @@ export default function Poe2BuildFileLint() {
 
   const readFile = async (file) => {
     if (!file) return;
-    setText(await file.text());
-    setFileName(file.name);
-    setLoadError(null);
+    try {
+      if (file.size > 4_000_000) throw new Error('too big');
+      show(await file.text(), file.name);
+    } catch {
+      setLoadError(`Couldn't read ${file.name}. Choose a .build file.`);
+    }
   };
 
   const empty = !text.trim();
   const result = useMemo(() => (empty ? null : checkBuildFile(text, tables)), [text, empty, tables]);
   const notes = result?.notes ?? [];
+  const ready = tablesState === 'ready';
+  const unchecked = tablesState === 'failed' ? "The format is fine. Passives and gems weren't checked, because their lists couldn't be loaded." : 'The format is fine. Checking passives and gems…';
+
+  // For screen readers: the totals, once typing has settled.
+  const [summary, setSummary] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!result) setSummary('');
+      else if (!result.issues.length) setSummary(ready ? 'No problems found.' : unchecked);
+      else setSummary(Object.entries({ error: 'error', warning: 'warning', info: 'note' }).filter(([k]) => result.counts[k]).map(([k, word]) => `${result.counts[k]} ${word}${result.counts[k] === 1 ? '' : 's'}`).join(', '));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [result, ready, unchecked]);
 
   return (
-    <div className="space-y-6">
+    <div
+      className="space-y-6"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setDragOver(false);
+        readFile(e.dataTransfer.files[0]);
+      }}
+    >
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-zinc-100">Build File Checker</h1>
         <p className="text-sm text-zinc-400 max-w-3xl">
@@ -115,39 +158,29 @@ export default function Poe2BuildFileLint() {
               ) : (
                 <button
                   className={BUTTON}
-                  onClick={() => {
-                    setText('');
-                    setFileName(null);
-                  }}
+                  onClick={() => show('', null)}
                 >
                   Clear
                 </button>
               )}
             </div>
           </div>
-          {loadError && <p className="text-sm text-red-300">{loadError}</p>}
+          {loadError && <p role="alert" className="text-sm text-red-300">{loadError}</p>}
           <label htmlFor="bfc-text" className="sr-only">
             .build file contents
           </label>
           <textarea
             id="bfc-text"
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              readFile(e.dataTransfer.files?.[0]);
+            onChange={(e) => {
+              edits.current++;
+              setText(e.target.value);
             }}
             spellCheck={false}
             placeholder="Paste the file's contents, or drop the file here"
-            className={`w-full h-72 lg:h-[32rem] resize-y rounded-md bg-black/40 border p-3 font-mono text-xs leading-relaxed text-zinc-300 placeholder:text-zinc-500 outline-none focus:border-cyan-500/50 ${dragOver ? 'border-cyan-500/60' : 'border-white/[0.06]'}`}
+            className={`w-full h-72 lg:h-[32rem] resize-y rounded-md bg-black/40 border p-3 font-mono text-xs leading-relaxed text-zinc-300 placeholder:text-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${dragOver ? 'border-cyan-500/60' : 'border-white/[0.06]'}`}
           />
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-400">
             Checked against the{' '}
             <a href={SPEC_URL} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2">
               official format
@@ -155,11 +188,15 @@ export default function Poe2BuildFileLint() {
             {tablesState === 'ready' && ` and the ${tables.tree.version} passive tree`}
             {tablesState === 'loading' && '; loading the passive tree and gem list…'}
             {tablesState === 'failed' && ". The passive tree and gem list couldn't be loaded, so ids aren't checked. Reload to try again"}.
+            {ready && ' Anything new in 1.0 shows as unknown until GGG publishes the 1.0 tree.'}
           </p>
         </section>
 
         <div className="space-y-4 min-w-0">
-          <section className={PANEL} aria-labelledby="bfc-result" aria-live="polite">
+          <section className={PANEL} aria-labelledby="bfc-result">
+            <p role="status" className="sr-only">
+              {summary}
+            </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="bfc-result" className={H2}>
                 Result
@@ -170,13 +207,15 @@ export default function Poe2BuildFileLint() {
                 </button>
               )}
             </div>
-            {!result && <p className="text-sm text-zinc-500">Nothing to check yet.</p>}
-            {result && result.issues.length === 0 && <p className="rounded-md border border-emerald-500/30 bg-emerald-500/[0.06] p-3 text-sm text-emerald-300">No problems found.</p>}
+            {!result && <p className="text-sm text-zinc-400">Nothing to check yet.</p>}
+            {result && result.issues.length === 0 && ready && <p className="rounded-md border border-emerald-500/30 bg-emerald-500/[0.06] p-3 text-sm text-emerald-300">No problems found.</p>}
+            {result && result.issues.length === 0 && !ready && <p className="text-sm text-zinc-300">{unchecked}</p>}
             {result && result.issues.length > 0 && (
               <ul className="space-y-2">
                 {['error', 'warning', 'info'].flatMap((sev) =>
                   result.issues
                     .filter((i) => i.severity === sev)
+                    .slice(0, ISSUES_SHOWN)
                     .map((i, k) => (
                       <li key={`${sev}${k}`} className={`rounded-md border p-2.5 text-sm ${SEVERITY[sev].card}`}>
                         <div className="flex flex-wrap items-baseline gap-x-2">
@@ -191,15 +230,16 @@ export default function Poe2BuildFileLint() {
             )}
           </section>
 
+          {result && result.issues.length > ISSUES_SHOWN && <p className="text-xs text-zinc-400">{result.issues.length} in all; at most {ISSUES_SHOWN} of each kind are listed.</p>}
           {notes.length > 0 && (
             <section className={PANEL} aria-labelledby="bfc-notes">
               <h2 id="bfc-notes" className={H2}>
-                Notes as shown in game
+                Notes preview
               </h2>
               <ul className="space-y-2">
                 {(allNotes ? notes : notes.slice(0, NOTES_SHOWN)).map((n) => (
                   <li key={n.path} className="rounded-md bg-black/40 border border-white/[0.04] p-2.5">
-                    <div className="text-xs text-zinc-500 mb-1">{n.label}</div>
+                    <div className="text-xs text-zinc-400 mb-1">{n.label}</div>
                     <Poe2MarkupRenderer text={n.text} className="text-sm text-zinc-300 leading-relaxed" />
                   </li>
                 ))}

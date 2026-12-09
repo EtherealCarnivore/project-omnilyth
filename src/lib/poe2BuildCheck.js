@@ -54,7 +54,14 @@ function jsonErrorPlace(text) {
 export function checkBuildFile(text, { tree = null, names = null } = {}) {
   const issues = [];
   const notes = [];
-  const add = (severity, path, message) => issues.push({ severity, path, message });
+  // A broken note can hold thousands of the same mistake: say each once per field.
+  const said = new Set();
+  const add = (severity, path, message) => {
+    const key = `${severity}|${path}|${message}`;
+    if (said.has(key)) return;
+    said.add(key);
+    issues.push({ severity, path, message });
+  };
   const done = (doc) => ({
     doc,
     issues,
@@ -66,7 +73,8 @@ export function checkBuildFile(text, { tree = null, names = null } = {}) {
   try {
     doc = readBuildDoc(text);
   } catch (e) {
-    add('error', '', e.message.replace(/ in JSON at position \d+( \(line \d+ column \d+\))?/, '') + jsonErrorPlace(String(text).replace(/^\uFEFF/, '')));
+    if (!e.message.startsWith("This file isn't valid JSON")) add('error', '', e.message);
+    else add('error', '', e.message.replace(/ in JSON at position \d+( \(line \d+ column \d+\))?/, '') + jsonErrorPlace(String(text).replace(/^\uFEFF/, '')));
     return done(null);
   }
 
@@ -194,7 +202,10 @@ export function checkBuildFile(text, { tree = null, names = null } = {}) {
       const taken = new Set([...initialAllocation(ctx), ...build.allocated]);
       const stages = buildStages(doc);
       const at = stages.length > 1 ? ` at level ${stages[stages.length - 1].to}` : '';
-      const loose = [...new Set(validate(tree, ctx, taken).map((p) => p.hash))].map((h) => tree.nodes.get(h)?.n || tree.nodes.get(h)?.i);
+      // Passives we don't know may be what joins the rest up, so say nothing then.
+      const blind = build.unknown.length > 0 || (doc.ascendancy && build.classGuessed);
+      if (blind) add('info', 'passives', `Connections weren't checked: the file has content that isn't in the ${tree.version} tree. That's normal for builds from a newer patch.`);
+      const loose = blind ? [] : [...new Set(validate(tree, ctx, taken).map((p) => p.hash))].map((h) => tree.nodes.get(h)?.n || tree.nodes.get(h)?.i);
       if (loose.length) add('warning', 'passives', `${count(loose.length, 'passive')} not connected to the ${ctx.cls.name} start${at}: ${some(loose)}.`);
       const pts = pointTotals(tree, taken, build.weaponSets);
       if (pts.used > pts.max) add('warning', 'passives', `Uses ${pts.used} passive points${at}; a character has ${pts.max}.`);

@@ -127,6 +127,10 @@ export default function useZoomPan(bounds, zoomConfig) {
   // Pan move — only start panning after exceeding drag threshold
   const onPointerMove = useCallback((e) => {
     if (!isPanning.current) return;
+    if (e.buttons === 0) {
+      isPanning.current = false; // released outside the tree
+      return;
+    }
 
     const dx = e.clientX - lastPointer.current.x;
     const dy = e.clientY - lastPointer.current.y;

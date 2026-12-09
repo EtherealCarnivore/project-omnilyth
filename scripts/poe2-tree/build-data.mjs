@@ -124,7 +124,9 @@ function compactNode(n) {
   }
   if (n.unlockConstraint) f.uc = n.unlockConstraint;
   if (n.hideConnection) f.hide = 1;
-  if (n.passivePointsGranted || n.grantedPassivePoints) f.pts = n.passivePointsGranted ?? n.grantedPassivePoints;
+  // Not passivePointsGranted: Weapon Master's -100 there says its points become
+  // weapon-set points, which doesn't change how many there are.
+  if (n.grantedPassivePoints) f.pts = n.grantedPassivePoints;
   if (n.weaponPassivePointsGranted) f.wpts = n.weaponPassivePointsGranted;
   if (n.isBlighted) f.sinister = 1;
   if (Object.keys(f).length) out.f = f;

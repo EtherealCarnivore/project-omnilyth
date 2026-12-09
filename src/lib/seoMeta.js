@@ -286,11 +286,6 @@ export const ROUTE_META = {
     kind: 'tool',
   },
   '/poe2/builds': {
-    // Phase 0 curated-content index (2026-05-18). Top-level Builds category
-    // per ui-architect call. Sparse today (only the GGG Shield Wall
-    // reference); fills with featured creator content from 0.5 launch
-    // (2026-05-29). Indexable from day one — even the reference build is
-    // legitimate landing-page content.
     title: 'PoE 2 Builds — Curated Guides With .build Downloads',
     description: 'Curated Path of Exile 2 builds with downloadable .build files for the in-game build planner. Validated against the official spec; updated for the current patch.',
     kind: 'overview',

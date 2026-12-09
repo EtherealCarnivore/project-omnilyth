@@ -15,15 +15,19 @@ export function loadBuildNames() {
   return cached;
 }
 
-const gemKey = (id) => String(id).split('/').pop();
+// Ids come from files: anything, including "__proto__".
+const has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
+const text = (id) => (typeof id === 'string' ? id : '');
+const gemKey = (id) => text(id).split('/').pop();
 
 /** "Fire Attunement"; falls back to words from the id for gems not in the table. */
 export function gemName(names, id) {
   const key = gemKey(id);
-  return names?.gems[key] ?? key.replace(/^(Skill|Support)Gem/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
+  if (names && has(names.gems, key)) return names.gems[key];
+  return key.replace(/^(Skill|Support)Gem/, '').replace(/([a-z])([A-Z])/g, '$1 $2') || 'Unnamed gem';
 }
 
-export const isKnownGem = (names, id) => gemKey(id) in names.gems;
+export const isKnownGem = (names, id) => has(names.gems, gemKey(id));
 
 const SLOTS = {
   Weapon1: 'Main hand (set 1)',
@@ -42,4 +46,4 @@ const SLOTS = {
   Flask2: 'Flask 2',
 };
 
-export const slotName = (id) => SLOTS[id] ?? String(id ?? 'Item').replace(/([a-z])([A-Z0-9])/g, '$1 $2');
+export const slotName = (id) => (has(SLOTS, text(id)) ? SLOTS[id] : text(id).replace(/([a-z])([A-Z0-9])/g, '$1 $2') || 'Item');

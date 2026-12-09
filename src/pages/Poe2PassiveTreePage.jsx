@@ -19,21 +19,23 @@
  * the same tree on pathofexile2.com.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Poe2TreeCanvas from '../components/poe2passive/Poe2TreeCanvas';
 import Poe2BuildPanel from '../components/poe2passive/Poe2BuildPanel';
 import Poe2StageStrip from '../components/poe2passive/Poe2StageStrip';
+import RenderGuard from '../components/RenderGuard';
 import Poe2MarkupRenderer from '../components/Poe2MarkupRenderer';
 import { getBuildBySlug } from '../data/builds';
 import { classContext, findPath, removeNode, initialAllocation, pointTotals, validate, displayNode, nodeCost } from '../lib/poe2Tree/graph';
 import { iconStyle, usePoe2TreeArt } from '../lib/poe2Tree/art';
 import { loadPoe2Tree } from '../lib/poe2Tree/load';
 import { decodeTreeCode, codeToState, stateToCode, extractCode, officialTreeUrl } from '../lib/poe2Tree/treeLink';
-import { buildStages, parseBuildFile, passiveNotes, passivesAt, serializeBuildFile, unknownPassives } from '../lib/poe2BuildFile';
+import { buildStages, parseBuildFile, passiveNotes, passivesAt, serializeBuildFile, unknownPassives, unwritableChoices } from '../lib/poe2BuildFile';
 
 const STORAGE_KEY = 'omnilyth_poe2_tree_v1';
 const GAME_FOLDER = 'Documents/My Games/Path of Exile 2/BuildPlanner';
 const isWide = () => window.matchMedia('(min-width: 1024px)').matches;
+const isTouch = () => window.matchMedia('(hover: none)').matches;
 
 /** "[Keyword|Shown text]" → "Shown text", "[Word]" → "Word". */
 function statText(s) {
@@ -75,13 +77,28 @@ export default function Poe2PassiveTreePage() {
       </div>
     );
   }
-  return <Planner tree={tree} />;
+  return (
+    <RenderGuard message="This build couldn't be shown; its file may be damaged." resetLabel="Discard it and start again" onReset={forgetSaved}>
+      <Planner tree={tree} />
+    </RenderGuard>
+  );
+}
+
+function forgetSaved() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage blocked */
+  }
+  window.history.replaceState(window.history.state, '', window.location.pathname);
 }
 
 function Planner({ tree }) {
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
+  const panelButtonRef = useRef(null);
   const navigate = useNavigate();
+  const { key: visit } = useLocation();
 
   // ─── planner state ───────────────────────────────────────────────────────
   // `doc` is the loaded .build document; `name` an edited build name (null = the file's own).
@@ -106,24 +123,37 @@ function Planner({ tree }) {
   const viewing = stageIndex != null && stageIndex < lastStage ? stageIndex : null;
   const isFinal = viewing == null;
   const shownStage = stages[viewing ?? lastStage];
-  // Earlier stages are read from the file as it would be exported now, so edits show in them.
-  const currentDoc = useMemo(() => (isFinal ? state.doc : JSON.parse(serializeBuildFile(tree, state, { doc: state.doc }))), [isFinal, tree, state]);
+  // Earlier stages and notes are read from the file as it would be exported now, so edits show in them.
+  const { classIndex, ascIndex, doc } = state;
+  const currentDoc = useMemo(
+    () => doc && JSON.parse(serializeBuildFile(tree, { classIndex, ascIndex, allocated: state.allocated, weaponSets: state.weaponSets, attributes: state.attributes, order: state.order }, { doc })),
+    [tree, classIndex, ascIndex, doc, state.allocated, state.weaponSets, state.attributes, state.order],
+  );
   const { allocated, weaponSets, attributes } = useMemo(() => {
     if (isFinal) return state;
     const view = passivesAt(tree, currentDoc, shownStage.to);
     return { ...view, allocated: new Set([...initialAllocation(ctx), ...view.allocated]) };
   }, [isFinal, tree, state, currentDoc, shownStage, ctx]);
   const notes = useMemo(() => passiveNotes(tree, currentDoc, shownStage.to), [tree, currentDoc, shownStage]);
+  const noteList = useMemo(() => [...notes].map(([hash, text]) => ({ hash, text, name: displayNode(tree, ctx, tree.nodes.get(hash), attributes.get(hash))?.n || 'Passive' })), [notes, tree, ctx, attributes]);
   const unknown = useMemo(() => unknownPassives(tree, state.doc), [tree, state.doc]);
 
   const shareCode = useMemo(() => stateToCode(tree, state), [tree, state]);
 
-  // Keep the URL hash and the saved copy in step with the tree. Opening
-  // someone's link doesn't replace the saved build until it's edited.
+  // Keep the URL hash in step with the tree, also after the sidebar link to
+  // this page drops it. Browsers limit how often this may be called.
+  useEffect(() => {
+    if (window.location.hash === `#${shareCode}`) return;
+    try {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${shareCode}`);
+    } catch {
+      /* called too often; the next change catches up */
+    }
+  }, [shareCode, visit]);
+
+  // Keep a saved copy. Opening someone's link doesn't replace it until the tree is edited.
   const opened = useRef(state);
   useEffect(() => {
-    const url = `${window.location.pathname}${window.location.search}#${shareCode}`;
-    window.history.replaceState(window.history.state, '', url);
     if (state === opened.current && state.fromLink) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ code: shareCode, fileName: state.fileName, doc: state.doc, name: state.name }));
@@ -131,6 +161,11 @@ function Planner({ tree }) {
       /* storage blocked or full */
     }
   }, [shareCode, state]);
+
+  // Counts loads, so a slow download can't replace a build opened after it.
+  const loads = useRef(0);
+  const latest = useRef(state);
+  latest.current = state;
 
   // Opened from another page: take the build, then drop the request so a
   // reload keeps the edits.
@@ -150,10 +185,11 @@ function Planner({ tree }) {
         setNotice({ kind: 'error', text: "That build doesn't have a .build file." });
         return;
       }
+      const ticket = ++loads.current;
       fetch(build.buildFile)
         .then((res) => (res.ok ? res.text() : Promise.reject(new Error(`HTTP ${res.status}`))))
-        .then((text) => loadText(text, `${build.slug}.build`))
-        .catch((e) => setNotice({ kind: 'error', text: `Couldn't load ${build.title} (${e.message}).` }));
+        .then((text) => ticket === loads.current && loadText(text, `${build.slug}.build`))
+        .catch((e) => ticket === loads.current && setNotice({ kind: 'error', text: `Couldn't load ${build.title} (${e.message}).` }));
     }
     // Runs once, for the build the page was opened with.
   }, []);
@@ -162,7 +198,7 @@ function Planner({ tree }) {
   useEffect(() => {
     const onHash = () => {
       const code = window.location.hash.slice(1);
-      if (code && code !== shareCode) applyCode(code);
+      if (code && code !== shareCode) applyCode(code, { fromLink: true });
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -263,8 +299,22 @@ function Planner({ tree }) {
     [tree, isFinal, readOnlyNotice],
   );
 
+  /** What to go back to if replacing the tree was a mistake; null when there's nothing to lose. */
+  function undoPoint() {
+    const s = latest.current;
+    return s.doc || s.allocated.size > 2 ? s : null;
+  }
+
+  function undo(previous) {
+    setState(previous);
+    setStageIndex(null);
+    setHover(null);
+    setNotice(null);
+  }
+
   function changeClass(classIndex, ascIndex) {
     const { allocated } = state; // the final tree, whichever stage is on screen
+    const before = undoPoint();
     setStageIndex(null);
     const c = classContext(tree, classIndex, ascIndex);
     // Keep main-tree passives only when the start node is the same (two classes share each start).
@@ -272,19 +322,22 @@ function Planner({ tree }) {
     const keep = new Set(initialAllocation(c));
     if (sameStart) for (const h of allocated) if (!tree.nodes.get(h).a) keep.add(h);
     const next = removeNode(tree, c, keep, -1).allocated;
-    setState((s) => ({
-      ...s,
+    const changed = {
+      ...state,
       classIndex,
       ascIndex,
       allocated: next,
-      weaponSets: new Map([...s.weaponSets].filter(([h]) => next.has(h))),
-      attributes: new Map([...s.attributes].filter(([h]) => next.has(h))),
-      order: s.order.filter((h) => next.has(h)),
-    }));
-    setNotice(sameStart || allocated.size <= 2 ? null : { kind: 'info', text: `Switched to ${c.cls.name}: a different start, so the tree was cleared.` });
+      weaponSets: new Map([...state.weaponSets].filter(([h]) => next.has(h))),
+      attributes: new Map([...state.attributes].filter(([h]) => next.has(h))),
+      order: state.order.filter((h) => next.has(h)),
+    };
+    // The file's stages belong to the class it's for now.
+    if (changed.doc) changed.doc = JSON.parse(serializeBuildFile(tree, changed, { doc: changed.doc }));
+    setState(changed);
+    setNotice(sameStart || allocated.size <= 2 ? null : { kind: 'info', text: `Switched to ${c.cls.name}: a different start, so the tree was cleared.`, undo: before });
   }
 
-  function applyCode(input) {
+  function applyCode(input, { fromLink = false } = {}) {
     const code = extractCode(input);
     if (!code) {
       setNotice({ kind: 'error', text: "That doesn't look like a passive tree link or code." });
@@ -294,9 +347,18 @@ function Planner({ tree }) {
       const st = codeToState(tree, decodeTreeCode(code));
       const c = classContext(tree, st.classIndex, st.ascIndex);
       const allocatedNow = new Set([...initialAllocation(c), ...st.allocated]);
-      setState({ classIndex: st.classIndex, ascIndex: st.ascIndex, allocated: allocatedNow, weaponSets: st.weaponSets, attributes: st.attributes, order: [...st.allocated], doc: null, fileName: null, name: null });
+      const next = { classIndex: st.classIndex, ascIndex: st.ascIndex, allocated: allocatedNow, weaponSets: st.weaponSets, attributes: st.attributes, order: [...st.allocated], doc: null, fileName: null, name: null };
+      if (stateToCode(tree, next) === shareCode) return true; // the tree on screen, maybe written differently
+      loads.current++;
+      const before = undoPoint();
+      if (fromLink) {
+        next.fromLink = true;
+        opened.current = next;
+      }
+      setState(next);
       setStageIndex(null);
-      setNotice(st.warnings.length ? { kind: 'warn', text: st.warnings.join(' ') } : { kind: 'ok', text: 'Tree loaded from the link.' });
+      setHover(null);
+      setNotice({ ...(st.warnings.length ? { kind: 'warn', text: st.warnings.join(' ') } : { kind: 'ok', text: 'Tree loaded from the link.' }), undo: before });
       requestAnimationFrame(() => canvasRef.current?.fitToView());
       return true;
     } catch (e) {
@@ -309,6 +371,8 @@ function Planner({ tree }) {
     try {
       const parsed = parseBuildFile(tree, text);
       const c = classContext(tree, parsed.classIndex, parsed.ascIndex);
+      const before = undoPoint();
+      loads.current++;
       setState({
         classIndex: parsed.classIndex,
         ascIndex: parsed.ascIndex,
@@ -325,15 +389,21 @@ function Planner({ tree }) {
       setTab('build');
       // Once the stage strip and message have taken their space.
       setTimeout(() => canvasRef.current?.fitToView(), 50);
-      const plan = parsed.stages.length > 1 ? ['This plan changes with level. You are looking at the final tree; use the bar above it to see earlier levels.'] : [];
-      setNotice({ kind: parsed.warnings.length ? 'warn' : 'ok', text: [`Loaded ${fileName || 'the build'}.`, ...plan, ...parsed.warnings].join(' ') });
+      const plan = parsed.stages.length > 1 ? ['This plan changes with level. You are looking at the final tree; use the arrows above it to see earlier levels.'] : [];
+      setNotice({ kind: parsed.warnings.length ? 'warn' : 'ok', text: [`Loaded ${fileName || 'the build'}.`, ...plan, ...parsed.warnings].join(' '), undo: before });
     } catch (e) {
       setNotice({ kind: 'error', text: e.message });
     }
   }
 
   async function importFile(file) {
-    if (file) loadText(await file.text(), file.name);
+    if (!file) return;
+    try {
+      if (file.size > 4_000_000) throw new Error('too big');
+      loadText(await file.text(), file.name);
+    } catch {
+      setNotice({ kind: 'error', text: `Couldn't read ${file.name}. Choose a .build file.` });
+    }
   }
 
   function buildText() {
@@ -354,7 +424,11 @@ function Planner({ tree }) {
     a.download = exportName();
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    setNotice({ kind: 'ok', text: `Saved ${a.download}. To use it in game, move it to ${GAME_FOLDER}.` });
+    const text = [`Saved ${a.download}. To use it in game, move it to ${GAME_FOLDER}.`];
+    const lost = unwritableChoices(tree, state);
+    if (lost) text.push(`${lost} attribute choice${lost === 1 ? '' : 's'} (Damage, Defences or Cost Efficiency) can't be written to a .build file; the share link keeps ${lost === 1 ? 'it' : 'them'}.`);
+    if (!ctx.asc) text.push(`The format has no field for the class, so without an ascendancy it may open as another class with the same start.`);
+    setNotice({ kind: text.length > 1 ? 'warn' : 'ok', text: text.join(' ') });
   }
 
   async function copy(text, what) {
@@ -368,15 +442,40 @@ function Planner({ tree }) {
   }
 
   function reset() {
+    const before = undoPoint();
+    loads.current++;
     setState({ ...state, allocated: initialAllocation(ctx), weaponSets: new Map(), attributes: new Map(), order: [], doc: null, fileName: null, name: null });
     setStageIndex(null);
-    setNotice(null);
+    setNotice(before && { kind: 'info', text: 'Tree reset.', undo: before });
+  }
+
+  // Escape closes the phone panel, which lies over the tree.
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || isWide()) return;
+      setDrawerOpen(false);
+      panelButtonRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  function onTabKey(e) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 'tree' : e.key === 'End' ? 'build' : tab === 'tree' ? 'build' : 'tree';
+    setTab(next);
+    document.getElementById(`p2t-tab-${next}`)?.focus();
   }
 
   // ─── tooltip ─────────────────────────────────────────────────────────────
   const hoverNode = hover != null ? displayNode(tree, ctx, tree.nodes.get(hover), attributes.get(hover)) : null;
 
   const hoverIcon = hoverNode ? iconStyle(art, tree.data.icons[hoverNode.ic], hoverNode.t, 36) : null;
+  const touch = isTouch();
+  const tapOrClick = touch ? 'Tap again' : 'Click';
+  const canPick = hover != null && tree.nodes.get(hover)?.t === 'attribute' && allocated.has(hover);
   const pathCost = preview.path?.reduce((sum, h) => sum + nodeCost(tree.nodes.get(h)), 0);
 
   const ascOptions = ctx.cls.ascendancies.map((a, i) => (a ? { index: i + 1, name: a.name } : null)).filter(Boolean);
@@ -429,7 +528,7 @@ function Planner({ tree }) {
           className="bg-zinc-900 border border-white/[0.08] rounded px-2 py-1 text-zinc-200"
           disabled={!ascOptions.length}
         >
-          <option value={0}>{ascOptions.length ? 'No ascendancy' : 'No ascendancies yet'}</option>
+          <option value={0}>{ascOptions.length ? 'No ascendancy' : `Not in the ${tree.version} tree`}</option>
           {ascOptions.map((a) => (
             <option key={a.index} value={a.index}>
               {a.name}
@@ -471,23 +570,36 @@ function Planner({ tree }) {
           <button onClick={exportFile} className="px-2.5 py-1 rounded bg-cyan-600/80 border border-cyan-400/40 text-white hover:bg-cyan-500">
             Export .build
           </button>
-          <button onClick={() => copy(window.location.href, 'link')} title="Link to the final tree" className="px-2.5 py-1 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">
+          <button onClick={() => copy(`${window.location.origin}${window.location.pathname}#${shareCode}`, 'link')} title="Link to the final tree" className="px-2.5 py-1 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">
             {copied === 'link' ? 'Copied' : 'Share link'}
           </button>
-          <button onClick={() => setDrawerOpen((o) => !o)} className="px-2 py-1 rounded text-zinc-400 hover:text-zinc-200" aria-expanded={drawerOpen} aria-controls="p2t-drawer">
+          <button ref={panelButtonRef} onClick={() => setDrawerOpen((o) => !o)} className="px-2 py-1 rounded text-zinc-400 hover:text-zinc-200" aria-expanded={drawerOpen} aria-controls="p2t-drawer">
             {drawerOpen ? 'Hide panel' : 'Panel'}
           </button>
         </div>
       </div>
 
+      <p className="px-3 py-1 text-xs text-zinc-400 border-b border-white/[0.06]">
+        Uses the {tree.version} tree. Passives and ascendancies new in 1.0 show as missing until GGG publishes the 1.0 tree.
+      </p>
+
+      {/* Always there, so screen readers announce what appears in it. */}
+      <p role="status" className="sr-only">
+        {copied ? 'Copied' : notice?.text}
+      </p>
       {notice && (
         <div
-          role="status"
+          data-notice
           className={`px-3 py-1.5 text-xs flex items-start gap-2 border-b ${
             notice.kind === 'error' ? 'bg-red-500/10 border-red-500/20 text-red-300' : notice.kind === 'warn' ? 'bg-amber-500/10 border-amber-500/20 text-amber-200' : notice.kind === 'ok' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-200' : 'bg-zinc-800/60 border-white/[0.06] text-zinc-300'
           }`}
         >
           <span className="flex-1">{notice.text}</span>
+          {notice.undo && (
+            <button onClick={() => undo(notice.undo)} className="underline underline-offset-2 hover:text-white">
+              Undo
+            </button>
+          )}
           <button onClick={() => setNotice(null)} className="text-zinc-400 hover:text-zinc-200" aria-label="Dismiss">
             ×
           </button>
@@ -516,7 +628,7 @@ function Planner({ tree }) {
           />
 
           {/* Zoom controls */}
-          <div className="absolute right-3 bottom-3 flex flex-col gap-1">
+          <div className={`absolute right-3 bottom-3 flex-col gap-1 ${drawerOpen ? 'hidden lg:flex' : 'flex'}`}>
             {[
               ['+', 'Zoom in', () => canvasRef.current?.zoomIn()],
               ['−', 'Zoom out', () => canvasRef.current?.zoomOut()],
@@ -534,7 +646,7 @@ function Planner({ tree }) {
               <div className="flex items-center gap-2">
                 {hoverIcon && <span aria-hidden="true" className="shrink-0" style={hoverIcon} />}
                 <span className={`font-semibold ${hoverNode.t === 'keystone' ? 'text-amber-200' : hoverNode.t === 'notable' ? 'text-amber-100' : 'text-zinc-100'}`}>{hoverNode.n || 'Passive'}</span>
-                <span className="text-[10px] uppercase tracking-wider text-zinc-500">{hoverNode.a ? 'Ascendancy' : TYPE_LABEL[hoverNode.t] || ''}</span>
+                <span className="text-[10px] uppercase tracking-wider text-zinc-400">{hoverNode.a ? 'Ascendancy' : TYPE_LABEL[hoverNode.t] || ''}{weaponSets.get(hover) ? ` · Weapon set ${weaponSets.get(hover)}` : ''}</span>
               </div>
               {hoverNode.s.length > 0 && (
                 <ul className="mt-1 space-y-0.5 text-sky-200/90">
@@ -544,17 +656,22 @@ function Planner({ tree }) {
                 </ul>
               )}
               {notes.has(hover) && <Poe2MarkupRenderer text={notes.get(hover)} className="block mt-2 pt-2 border-t border-white/[0.08] text-xs text-zinc-300" />}
-              {hoverNode.r && <div className="mt-1 text-xs text-zinc-500">Anoint: {hoverNode.r.map((x) => x.replace(/([a-z])([A-Z])/g, '$1 $2')).join(' + ')}</div>}
+              {hoverNode.r && <div className="mt-1 text-xs text-zinc-400">Anoint: {hoverNode.r.map((x) => x.replace(/([a-z])([A-Z])/g, '$1 $2')).join(' + ')}</div>}
               {isFinal && (
                 <div className="mt-2 text-xs text-zinc-400">
                   {allocated.has(hover)
                     ? preview.removeCount
-                      ? `Click to remove (${preview.removeCount} passive${preview.removeCount === 1 ? '' : 's'})`
+                      ? `${tapOrClick} to remove (${preview.removeCount} passive${preview.removeCount === 1 ? '' : 's'})`
                       : 'Start node'
                     : preview.path
-                      ? `Click to allocate (${pathCost} point${pathCost === 1 ? '' : 's'})`
+                      ? `${tapOrClick} to allocate (${pathCost} point${pathCost === 1 ? '' : 's'})`
                       : "Can't be reached from your start"}
-                  {tree.nodes.get(hover)?.t === 'attribute' && allocated.has(hover) && ' · right-click to pick Str / Dex / Int'}
+                  {canPick && !touch && ' · right-click to pick Str / Dex / Int'}
+                  {canPick && touch && (
+                    <button onClick={() => onNodeContext(hover)} className="pointer-events-auto mt-2 block min-h-11 px-3 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200">
+                      Change attribute
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -565,6 +682,7 @@ function Planner({ tree }) {
         {drawerOpen && (
           <aside
             id="p2t-drawer"
+            aria-label="Build and tree panel"
             className="fixed inset-x-0 bottom-0 z-30 h-[55vh] border-t border-white/[0.1] bg-zinc-950 flex flex-col text-sm lg:static lg:z-auto lg:h-auto lg:w-80 lg:shrink-0 lg:border-t-0 lg:border-l lg:border-white/[0.06] lg:bg-zinc-950/70"
           >
             <div className="flex border-b border-white/[0.06]" role="tablist" aria-label="Panel">
@@ -578,8 +696,10 @@ function Planner({ tree }) {
                   id={`p2t-tab-${id}`}
                   aria-selected={tab === id}
                   aria-controls="p2t-panel"
+                  tabIndex={tab === id ? 0 : -1}
+                  onKeyDown={onTabKey}
                   onClick={() => setTab(id)}
-                  className={`flex-1 px-3 py-2.5 lg:py-2 font-medium border-b-2 ${tab === id ? 'text-cyan-300 border-cyan-400' : 'text-zinc-400 border-transparent hover:text-zinc-200'}`}
+                  className={`flex-1 px-3 min-h-11 lg:min-h-0 lg:py-2 font-medium border-b-2 ${tab === id ? 'text-cyan-300 border-cyan-400' : 'text-zinc-400 border-transparent hover:text-zinc-200'}`}
                 >
                   {text}
                 </button>
@@ -593,6 +713,7 @@ function Planner({ tree }) {
                   namePlaceholder={`${ctx.cls.name} passive tree`}
                   onRename={(name) => setState((s) => ({ ...s, name }))}
                   stage={stages.length > 1 ? shownStage : null}
+                  passiveNotes={noteList}
                   unknown={unknown}
                   treeVersion={tree.version}
                   onLoad={() => fileInputRef.current?.click()}
@@ -600,19 +721,20 @@ function Planner({ tree }) {
               ) : (
                 <>
                   <section>
-                    <h2 className="text-xs uppercase tracking-wider text-zinc-500 mb-1.5">Search</h2>
+                    <h2 className="text-xs uppercase tracking-wider text-zinc-400 mb-1.5">Search</h2>
                     <input
                       type="search"
+                      aria-label="Search passives"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Node name or stat"
-                      className="w-full bg-zinc-900 border border-white/[0.08] rounded px-2 py-1.5 text-zinc-200 placeholder:text-zinc-600"
+                      className="w-full bg-zinc-900 border border-white/[0.08] rounded px-2 py-1.5 text-zinc-200 placeholder:text-zinc-400"
                     />
-                    {searchHits && <p className="mt-1 text-xs text-zinc-500">{searchHits.size} match{searchHits.size === 1 ? '' : 'es'} highlighted</p>}
+                    {searchHits && <p className="mt-1 text-xs text-zinc-400">{searchHits.size} match{searchHits.size === 1 ? '' : 'es'} highlighted</p>}
                   </section>
 
                   <section>
-                    <h2 className="text-xs uppercase tracking-wider text-zinc-500 mb-1.5">Paste a tree link</h2>
+                    <h2 className="text-xs uppercase tracking-wider text-zinc-400 mb-1.5">Paste a tree link</h2>
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -622,17 +744,18 @@ function Planner({ tree }) {
                     >
                       <input
                         value={linkInput}
+                        aria-label="Tree link or code"
                         onChange={(e) => setLinkInput(e.target.value)}
                         placeholder="pathofexile2.com/…/passive-skill-tree/…"
-                        className="flex-1 min-w-0 bg-zinc-900 border border-white/[0.08] rounded px-2 py-1.5 text-zinc-200 placeholder:text-zinc-600"
+                        className="flex-1 min-w-0 bg-zinc-900 border border-white/[0.08] rounded px-2 py-1.5 text-zinc-200 placeholder:text-zinc-400"
                       />
                       <button className="px-2 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">Load</button>
                     </form>
-                    <p className="mt-1 text-xs text-zinc-500">Official PoE 2 planner links and Omnilyth links both work.</p>
+                    <p className="mt-1 text-xs text-zinc-400">Official PoE 2 planner links and Omnilyth links both work.</p>
                   </section>
 
                   <section className="space-y-1.5">
-                    <h2 className="text-xs uppercase tracking-wider text-zinc-500">This tree</h2>
+                    <h2 className="text-xs uppercase tracking-wider text-zinc-400">This tree</h2>
                     <button onClick={() => copy(officialTreeUrl(shareCode), 'official')} className="w-full text-left px-2 py-1.5 rounded bg-zinc-900 border border-white/[0.06] text-zinc-300 hover:text-zinc-100">
                       {copied === 'official' ? 'Copied' : 'Copy link for the official planner'}
                     </button>
@@ -648,7 +771,7 @@ function Planner({ tree }) {
                     <button onClick={reset} className="w-full text-left px-2 py-1.5 rounded bg-zinc-900 border border-white/[0.06] text-zinc-400 hover:text-red-300">
                       Reset tree
                     </button>
-                    {state.fileName && <p className="text-xs text-zinc-500">Editing {state.fileName}. Export keeps everything else in the file as it was.</p>}
+                    {state.fileName && <p className="text-xs text-zinc-400">Editing {state.fileName}. Export keeps everything else in the file as it was.</p>}
                   </section>
 
                   {problems.length > 0 && (
@@ -660,14 +783,15 @@ function Planner({ tree }) {
                     </section>
                   )}
 
-                  <section className="text-xs text-zinc-500 space-y-1">
+                  <section className="text-xs text-zinc-400 space-y-1">
                     <h2 className="uppercase tracking-wider">How to</h2>
                     <p>Click a passive to take it and the shortest path to it. Click a taken passive to remove it and anything that hangs off it.</p>
                     <p>Pick Set 1 / Set 2 in the toolbar to put new passives on a weapon set.</p>
                     <p>Drag to move, scroll or pinch to zoom.</p>
                     <p>
-                      The game reads builds from <span className="text-zinc-400 break-words">{GAME_FOLDER}</span>.
+                      The game reads builds from <span className="text-zinc-300 break-words">{GAME_FOLDER}</span>.
                     </p>
+                    <p>This product isn&apos;t affiliated with or endorsed by Grinding Gear Games in any way.</p>
                   </section>
                 </>
               )}
@@ -683,7 +807,7 @@ function Points({ label, used, max, color }) {
   return (
     <span className="whitespace-nowrap">
       {label} <strong className={used > max ? 'text-red-400' : color}>{used}</strong>
-      <span className="text-zinc-500">/{max}</span>
+      <span className="text-zinc-400">/{max}</span>
       {used > max && <span className="sr-only"> (over the limit)</span>}
     </span>
   );
@@ -726,7 +850,7 @@ function initialState(tree) {
   }
   if (saved?.code) {
     try {
-      return { ...tryCode(saved.code), doc: saved.doc || null, fileName: saved.fileName || null, name: saved.name ?? null, notice: null };
+      return { ...tryCode(saved.code), doc: saved.doc && typeof saved.doc === 'object' ? saved.doc : null, fileName: saved.fileName || null, name: typeof saved.name === 'string' ? saved.name : null, notice: null };
     } catch {
       /* fall through */
     }

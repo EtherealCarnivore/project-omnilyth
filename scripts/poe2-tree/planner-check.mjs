@@ -19,9 +19,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildTree, classContext, findPath, removeNode, initialAllocation, pointsSpent, nodeCost } from '../../src/lib/poe2Tree/graph.js';
+import { buildTree, classContext, findPath, removeNode, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
 import { decodeTreeCode, encodeTreeCode, codeToState, stateToCode, extractCode } from '../../src/lib/poe2Tree/treeLink.js';
 import { buildStages, parseBuildFile, passivesAt, serializeBuildFile, unknownPassives } from '../../src/lib/poe2BuildFile.js';
+import { checkBuildFile } from '../../src/lib/poe2BuildCheck.js';
+import { gemName, isKnownGem, slotName } from '../../src/lib/poe2BuildNames.js';
+import { parseMarkup, plainText } from '../../src/lib/poe2Markup.js';
 import { buildGraph, makeRules, validateAllocation, pointsUsed } from './tree-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -124,7 +127,8 @@ const strip = (o) => JSON.stringify({ ...o, passives: undefined });
 ok(strip(edited) === strip(sample), 'edit changed something other than passives');
 const ids = edited.passives.map((e) => (typeof e === 'string' ? e : e.id));
 ok(ids.includes(tree.nodes.get(added).i), 'added passive missing from export');
-for (const r of removed) ok(!ids.includes(tree.nodes.get(r).i), `removed passive ${tree.nodes.get(r).i} still exported`);
+const finalTree = passivesAt(tree, edited, 100).allocated;
+for (const r of removed) ok(!finalTree.has(r), `removed passive ${tree.nodes.get(r).i} still in the final tree`);
 const keptOriginal = sample.passives.filter((e) => !removed.map((r) => tree.nodes.get(r).i).includes(typeof e === 'string' ? e : e.id));
 ok(keptOriginal.every((e) => edited.passives.some((x) => JSON.stringify(x) === JSON.stringify(e))), 'an untouched entry changed form');
 console.log(`  edit: removed ${removed.length}, added 1, other fields unchanged`);
@@ -194,6 +198,131 @@ ok(fresh.name && fresh.ascendancy === 'Sorceress1' && Array.isArray(fresh.passiv
   const fresh = { classIndex: ci, ascIndex: 1, allocated: new Set([...initialAllocation(ctx), hash(ids[0])]), weaponSets: new Map(), attributes: new Map(), order: [hash(ids[0])] };
   const back = parseBuildFile(tree, serializeBuildFile(tree, fresh, { doc: null, name: 'Fresh' }));
   ok(back.classIndex === ci && back.ascIndex === 1 && back.allocated.has(hash(ids[0])), 'fresh export reads back');
+
+  // Edits change the last stage and nothing before it.
+  const load = (doc) => parseBuildFile(tree, JSON.stringify(doc));
+  const save = (p, change) => JSON.parse(serializeBuildFile(tree, { ...p, ...change }, { doc: p.doc }));
+  const without = (p, id) => new Set([...p.allocated].filter((h) => h !== hash(id)));
+  const at = (doc, level) => passivesAt(tree, doc, level);
+  const span = load({ ...base, passives: [{ id: ids[0], additional_text: 'keep me' }, { id: ids[1], level_interval: [30, 100] }] });
+  const cut = save(span, { allocated: without(span, ids[0]) });
+  ok(at(cut, 10).allocated.has(hash(ids[0])) && !at(cut, 100).allocated.has(hash(ids[0])), 'removing a passive from the final tree keeps it in earlier stages');
+  ok(cut.passives[0].additional_text === 'keep me', 'and keeps its note there');
+  const twice = load({ ...base, passives: [{ id: ids[0], level_interval: [30, 100], weapon_set: 1 }, { id: ids[0], level_interval: [1, 100], weapon_set: 1 }] });
+  const moved = save(twice, { weaponSets: new Map([[hash(ids[0]), 2]]) });
+  ok(at(moved, 10).weaponSets.get(hash(ids[0])) === 1 && at(moved, 100).weaponSets.get(hash(ids[0])) === 2, 'a weapon-set change stays in the final stage');
+
+  // Attribute picks and the author's own words.
+  const attrId = [...tree.nodes.values()].find((n) => n.t === 'attribute' && n.i).i;
+  const note = (text) => load({ ...base, passives: [{ id: attrId, additional_text: text }] });
+  const pick = (p, attr) => save(p, { attributes: attr ? new Map([[hash(attrId), tree.attributeChoices[attr]]]) : new Map() });
+  ok(note('Take Strength +5 until level 50, then respec').attributes.size === 0, 'a sentence about Strength is not a pick');
+  ok(note('+5 Dexterity').attributes.get(hash(attrId)) === tree.attributeChoices.dex, 'a bare attribute is a pick');
+  const mine = pick(note('My note: swap at 20'), 'dex');
+  ok(/My note: swap at 20/.test(mine.passives[0].additional_text) && load(mine).attributes.get(hash(attrId)) === tree.attributeChoices.dex, 'picking an attribute keeps the note');
+  ok(pick(load(mine), null).passives[0].additional_text === 'My note: swap at 20', 'clearing the pick gives the note back');
+
+  // Multiple choice: the parent outlives its option.
+  const option = [...tree.nodes.values()].find((n) => n.f?.mco && n.i && tree.nodes.get(Number(n.f.p))?.i);
+  const oc = tree.classes.findIndex((c) => c.ascendancies.some((a) => a?.area === option.a));
+  const oa = tree.classes[oc].ascendancies.find((a) => a?.area === option.a);
+  const lone = load({ name: 'Case', ascendancy: oa.id, passives: [option.i] });
+  const kept = save(lone, { allocated: new Set([...lone.allocated].filter((h) => h !== option.hash)) });
+  ok(load(kept).allocated.has(Number(option.f.p)), 'removing only the option keeps its parent');
+
+  // Changing class: nothing of the old class is left behind.
+  const other = tree.classes.findIndex((c) => c.ascendancies.some(Boolean) && c.start !== tree.classes[ci].start);
+  const swapped = save(staged, { classIndex: other, ascIndex: 1, allocated: initialAllocation(classContext(tree, other, 1)), order: [] });
+  ok(swapped.passives.length === 0 && swapped.ascendancy === tree.classes[other].ascendancies[0].id, 'a switch to another start clears the old passives');
+
+  // Classes share starts; one this tree can't play never wins the tie.
+  for (const c of tree.classes) {
+    if (!c.ascendancies.some(Boolean)) continue;
+    const near = tree.adj.get(c.start).map((h) => tree.nodes.get(h)).find((n) => n.t !== 'start' && !n.a && n.i);
+    const p = load({ name: 'Case', passives: [near.i] });
+    ok(tree.classes[p.classIndex].ascendancies.some(Boolean) && tree.classes[p.classIndex].start === c.start, `${c.name} without an ascendancy opens as a playable class`);
+  }
+
+  // Passives that were never connected survive unrelated removals.
+  const set = new Set([...initialAllocation(ctx), hash(ids[0]), 1e9]);
+  set.delete(1e9);
+  const island = [...tree.nodes.values()].filter((n) => n.t === 'small' && !n.a && n.x !== undefined).find((n) => !findPath(tree, ctx, set, n.hash) || findPath(tree, ctx, set, n.hash).length > 8).hash;
+  set.add(island);
+  ok(removeNode(tree, ctx, set, hash(ids[0])).allocated.has(island), 'removing one passive leaves unconnected ones alone');
+  const toIsland = findPath(tree, ctx, set, tree.adj.get(island).find((h) => !set.has(h) && tree.nodes.get(h).t !== 'mastery' && !tree.nodes.get(h).a));
+  ok(!toIsland || validate(tree, ctx, new Set([...set, ...toIsland])).every((x) => x.hash === island), 'a path never starts at an unconnected passive');
+}
+
+// Pathfinder's "Path of the …" options open a second class start.
+for (const n of tree.nodes.values()) {
+  const doors = n.f?.mco ? (tree.adj.get(n.hash) || []).filter((h) => !tree.nodes.get(h).a) : [];
+  if (!doors.length) continue;
+  const c = tree.classes.findIndex((x) => x.ascendancies.some((a) => a?.area === n.a));
+  const ctx = classContext(tree, c, tree.classes[c].ascendancies.findIndex((a) => a?.area === n.a) + 1);
+  const start = initialAllocation(ctx);
+  const taken = new Set([...start, ...findPath(tree, ctx, start, n.hash)]);
+  ok(findPath(tree, ctx, start, doors[0]).length > 1 && findPath(tree, ctx, taken, doors[0]).length === 1, `${n.n} opens ${doors[0]}`);
+  const all = new Set([...taken, doors[0]]);
+  ok(validate(tree, ctx, all).length === 0 && validateAllocation(oracle, makeRules(oracle, ctx.cls.name, ctx.asc.name), new Set([...all].map(String))).length === 0, `${n.n}: planner and oracle accept it`);
+}
+
+// Weapon Master turns points into weapon-set points; it takes none away.
+{
+  const wm = [...tree.nodes.values()].find((n) => n.f?.wpts);
+  if (wm) ok(pointTotals(tree, new Set([wm.hash]), new Map()).max === 123, 'Weapon Master leaves the passive limit alone');
+}
+
+// ─── hostile files ──────────────────────────────────────────────────────────
+section('Hostile .build files');
+{
+  const names = JSON.parse(readFileSync(path.join(ROOT, 'src/data/poe2/buildFileNames.json'), 'utf8'));
+  for (const id of ['__proto__', 'constructor', 'toString', null, 7, {}, { toString: 0 }, [], undefined]) {
+    ok(typeof gemName(names, id) === 'string' && typeof gemName(names, `Metadata/Items/Gems/${typeof id === 'string' ? id : 'x'}`) === 'string', `gem name for ${typeof id}`);
+    ok(typeof slotName(id) === 'string', `slot name for ${typeof id}`);
+  }
+  ok(!isKnownGem(names, 'constructor'), '"constructor" is not a known gem');
+
+  const timed = (label, fn) => {
+    const t = Date.now();
+    let out;
+    try {
+      out = fn();
+    } catch (e) {
+      ok(false, `${label}: ${e.message}`);
+      return;
+    }
+    ok(Date.now() - t < 1000, `${label} took ${Date.now() - t} ms`);
+    return out;
+  };
+  for (const [label, text] of [
+    ['nested tags', `${'<b>{'.repeat(50000)}x${'}'.repeat(50000)}`],
+    ['nested tags within the length limit', `${'<b>{'.repeat(3900)}x${'}'.repeat(3900)}`],
+    ['unclosed tags', '<b>{'.repeat(100000)],
+    ['unclosed brackets', '<a('.repeat(100000)],
+    ['unknown tags', '<q>'.repeat(33000)],
+  ]) {
+    timed(label, () => plainText(text));
+    const res = timed(`checking ${label}`, () => checkBuildFile(JSON.stringify({ name: 'x', description: text }), { tree, names }));
+    ok(res && res.issues.length < 20, `${label}: few issues reported (${res?.issues.length})`);
+  }
+  ok(JSON.stringify(parseMarkup('a<b>{c<red>{d}}e')) === '["a",{"style":"b","children":["c",{"color":"#f87171","children":["d"]}]},"e"]', 'ordinary markup still parses');
+
+  const rejects = (label, text) => {
+    let threw = false;
+    try {
+      parseBuildFile(tree, text);
+    } catch {
+      threw = true;
+    }
+    ok(threw, `${label} is refused`);
+    ok(timed(`checking ${label}`, () => checkBuildFile(text, { tree, names }))?.counts.error > 0, `${label} is reported`);
+  };
+  rejects('deep nesting', `{"name":"x","z":${'['.repeat(5000)}${']'.repeat(5000)}}`);
+  rejects('an oversized file', JSON.stringify({ name: 'x'.repeat(2_100_000) }));
+  ok(parseBuildFile(tree, '{"name":"[[[[ \\"{{{{","passives":[]}').doc.name === '[[[[ "{{{{', 'brackets in text do not count as nesting');
+
+  const newer = checkBuildFile(JSON.stringify({ name: 'x', ascendancy: 'Duelist9', passives: ['new_passive_1', tree.nodes.get(tree.classes[0].start) ? [...tree.nodes.values()].find((n) => n.t === 'keystone' && n.i).i : ''] }), { tree, names });
+  ok(!newer.issues.some((i) => /not connected/.test(i.message)), 'a file from a newer patch is not called disconnected');
 }
 
 // ─── 3. pathing vs oracle ───────────────────────────────────────────────────

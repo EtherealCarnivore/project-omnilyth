@@ -108,7 +108,7 @@ export default function Poe2HomePage() {
           <AvailableCard
             to="/poe2/build/passive-tree"
             title="Passive Tree Planner"
-            desc="Plan a tree, or load a .build file and see its passives, skills and gear level by level."
+            desc="Plan a tree, or load a .build file and see its passives, skills and gear level by level. Uses the 0.5.5 tree for now."
           />
           <AvailableCard
             to="/poe2/build/file-lint"
@@ -166,6 +166,8 @@ export default function Poe2HomePage() {
       <p className="text-center text-xs text-zinc-500">
         Have a PoE 2 tool you want? <Link to="/privacy" className="text-cyan-400/80 hover:text-cyan-300">Send a suggestion</Link>.
       </p>
+
+      <p className="text-xs text-zinc-400">This product isn&apos;t affiliated with or endorsed by Grinding Gear Games in any way.</p>
     </div>
   );
 }

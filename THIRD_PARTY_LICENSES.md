@@ -112,6 +112,7 @@ The following files contain Path of Exile game data compiled from public sources
 | `src/data/mercenaries/mercenaryData.json` | GGG trade API `/api/trade/data/stats` + poedb.tw/us/Mercenaries (via scripts/mercenary-data/build-catalog.mjs) |
 | `src/data/passive/passiveTreeData_*.json` | grindinggear/skilltree-export |
 | `src/data/atlas/atlasTreeData.json` | grindinggear/atlastree-export |
+| `src/data/poe2/passive-tree/tree-*.json` | grindinggear/poe2-skilltree-export (no license file; GGG data, trimmed by scripts/poe2-tree/build-data.mjs; source commit recorded in the file) |
 | `src/data/timeless/alternatePassiveSkills.json` | GGG timeless-jewel data dump |
 | `src/data/timeless/alternatePassiveAdditions.json` | GGG timeless-jewel data dump |
 | `src/data/timeless/translations.json` | GGG localisation export |
@@ -125,8 +126,34 @@ If you are a Grinding Gear Games rights holder and believe any of this content i
 - **Upstream:** <https://github.com/chesler410/poe2-build-forge>
 - **License:** MIT. Compatible with GPL-3.0; the copyright and permission notice must be preserved.
 - **Used in:** `src/data/poe2/buildFileNames.json`, the gem and unique names shown for the ids in a `.build` file.
-- **What we took:** ids and names only, from its pruned data tables. No source code. They describe Grinding Gear Games game data (see the notice above).
+- **What we took:** ids and names only, from its pruned data tables. No source code.
+- **Where its tables come from:** gem names from [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) `src/Data/Gems.lua` (MIT, Copyright (c) 2016 David Gowor; same permission notice as below) and [repoe-fork/poe2](https://github.com/repoe-fork/poe2); unique names from repoe-fork/poe2, which states no license. The names themselves are Grinding Gear Games game data (see the notice above), which the MIT license does not cover.
 - **Regenerate:** `node scripts/poe2-data/build-file-names.mjs` (pinned to a commit in the script).
+- **License text:**
+
+```
+MIT License
+
+Copyright (c) 2026 chesler410
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ---
 

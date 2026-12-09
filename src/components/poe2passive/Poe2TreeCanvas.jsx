@@ -5,9 +5,11 @@
  * single <canvas>. The node under the pointer is found with a spatial grid.
  *
  * Every frame draws, back to front: background, class painting and ring,
- * mastery art, lines, nodes, rings (search / problems), names. Lines and the
- * plain node shapes are kept as Path2D objects that are rebuilt only when the
- * allocation, previews or search change; panning and zooming just redraw.
+ * mastery art, lines, nodes, rings (search / problems), names. Lines are kept
+ * as Path2D objects, rebuilt only when the allocation or previews change.
+ *
+ * Touch has no hover, so the first tap on a node shows it and the second takes
+ * or removes it.
  *
  * A node too small on screen for its icon to read, or whose art isn't
  * loaded, is drawn as a plain shape.
@@ -184,16 +186,18 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
   const downAt = useRef(null);
   const hoverRaf = useRef(null);
   const lastHover = useRef(null);
+  const touched = useRef(false);
   const cbs = useRef({ onNodeClick, onNodeContext, onHover });
   cbs.current = { onNodeClick, onNodeContext, onHover };
 
   const onPointerDown = (e) => {
     downAt.current = { x: e.clientX, y: e.clientY };
+    touched.current = e.pointerType === 'touch';
     handlers.onPointerDown(e);
   };
   const onPointerMove = (e) => {
     handlers.onPointerMove(e);
-    if (e.buttons) return; // panning
+    if (e.buttons || e.pointerType === 'touch') return; // panning
     const { clientX, clientY } = e;
     if (hoverRaf.current) return;
     hoverRaf.current = requestAnimationFrame(() => {
@@ -205,7 +209,8 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
       }
     });
   };
-  const onPointerLeave = () => {
+  const onPointerLeave = (e) => {
+    if (e.pointerType === 'touch') return; // lifting the finger; the card stays
     if (lastHover.current != null) {
       lastHover.current = null;
       cbs.current.onHover(null);
@@ -215,6 +220,11 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
     const d = downAt.current;
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;
     const h = pick(e.clientX, e.clientY);
+    if (touched.current && h !== lastHover.current) {
+      lastHover.current = h;
+      cbs.current.onHover(h);
+      return;
+    }
     if (h != null) cbs.current.onNodeClick(h, e);
   };
   const onContextMenu = (e) => {
