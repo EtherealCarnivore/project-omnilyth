@@ -23,9 +23,9 @@
  *   GET  /api/me              who is signed in and which creator they are
  *   GET  /api/stats?days=30   page-analytics rows for that creator's build pages
  *                             and featured links (same shape the local board uses)
- *   GET  /api/builds          their builds, pending changes and review status
- *   POST /api/builds          add or edit a build (opens/updates a review)
- *   POST /api/builds/remove   take a build down (through review)
+ *   GET  /api/builds          their builds as they are on the site
+ *   POST /api/builds          add or edit a build (published straight away)
+ *   POST /api/builds/remove   take a build down (straight away)
  * POSTs must come from the portal page itself: Origin is checked and the body
  * must be JSON (see creatorBuilds.js).
  */
@@ -34,7 +34,7 @@ import { listBuilds, submitBuild, removeBuild, InputError } from './creatorBuild
 const PORTAL_ORIGIN = 'https://creators.omnilyth.app';
 // Submissions per creator per hour (in memory, per isolate).
 const SUBMIT_LIMIT = 20;
-// Build-list reads per creator per hour; each one costs several GitHub calls.
+// Build-list reads per creator per hour; each one costs a GitHub call.
 const READ_LIMIT = 300;
 const submits = new Map();
 const reads = new Map();

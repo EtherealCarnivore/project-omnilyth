@@ -1,11 +1,11 @@
 /**
  * CreatorBuildsTab.jsx — "My builds" in the creator portal: a list of the
- * creator's builds with their review status, and an editor (form + live
- * preview of the real build page) for adding, editing or taking one down.
+ * creator's builds, and an editor (form + live preview of the real build
+ * page) for adding, editing or taking one down.
  *
- * Changes are sent to /api/builds (workers/creatorBuilds.js), which turns
- * them into one review for the site owner; the creator never sees the word
- * "pull request". Unsent edits are kept as drafts in this browser.
+ * Changes are sent to /api/builds (workers/creatorBuilds.js), which publishes
+ * them straight away; the site is live with them a few minutes later.
+ * Unsent edits are kept as drafts in this browser.
  * `view` is 'list', 'new' or a build slug (from the #builds/... hash).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,9 +20,6 @@ const INPUT = 'w-full rounded-md bg-zinc-950 border border-white/[0.08] px-3 py-
 const BTN = 'inline-flex items-center justify-center min-h-10 px-4 rounded-md text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 disabled:opacity-50';
 const BADGES = {
   draft: ['Draft, only on this device', 'bg-zinc-700/60 text-zinc-200'],
-  new: ['Waiting for review', 'bg-amber-500/15 text-amber-300'],
-  changed: ['Live, with changes waiting for review', 'bg-amber-500/15 text-amber-300'],
-  removal: ['Waiting to be taken down', 'bg-zinc-700/60 text-zinc-300'],
   live: ['Live', 'bg-emerald-500/15 text-emerald-300'],
 };
 
@@ -81,30 +78,16 @@ function Thumb({ videoId }) {
 // ─── List ──────────────────────────────────────────────────────────────────
 
 function BuildList({ data, drafts, go }) {
-  const rows = data.builds.map((b) => {
-    const shown = b.pending || b.live;
-    return { key: b.slug, slug: b.slug, title: shown.title, videoId: shown.videoId, status: b.status, live: !!b.live, draft: !!drafts[b.slug] };
-  });
+  const rows = data.builds.map((b) => (
+    { key: b.slug, slug: b.slug, title: b.live.title, videoId: b.live.videoId, draft: !!drafts[b.slug] }
+  ));
   const newDraft = drafts.new;
 
   return (
     <div className="space-y-4">
-      {data.review?.state === 'changesRequested' && (
-        <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-950/30 p-4 text-sm text-amber-100">
-          <p className="font-semibold">Changes requested</p>
-          {data.review.note && <p className="mt-1 whitespace-pre-line">{data.review.note}</p>}
-          <p className="mt-2 text-amber-200/80">Edit the build and send it again; it updates the same review.</p>
-        </div>
-      )}
-      {data.declined && !data.review && (
-        <div role="status" className="rounded-lg border border-white/[0.08] bg-zinc-900 p-4 text-sm text-zinc-300">
-          Your last changes weren't accepted. Your live builds are unchanged; you can edit and send again.
-        </div>
-      )}
-
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-zinc-400">
-          {data.review ? 'Your changes are waiting for review. You can keep editing; it updates the same review.' : 'Add a build or edit one. Every change is checked before it goes live.'}
+          Add a build or edit one. Changes are on the site a few minutes after you publish them.
         </p>
         <a href="#builds/new" className={`${BTN} bg-red-600 hover:bg-red-500 text-white shrink-0`}>Add a build</a>
       </div>
@@ -126,19 +109,15 @@ function BuildList({ data, drafts, go }) {
             <div className="flex-1 min-w-[10rem] space-y-1">
               <div className="font-medium text-zinc-100">{r.title}</div>
               <div className="flex flex-wrap gap-2">
-                <Badge kind={r.status} />
+                <Badge kind="live" />
                 {r.draft && <Badge kind="draft" />}
               </div>
             </div>
             <div className="flex gap-2">
-              {r.live && (
-                <a href={`https://omnilyth.app/poe2/builds/${r.slug}`} target="_blank" rel="noopener noreferrer" className={`${BTN} bg-zinc-900 border border-white/[0.08] text-zinc-300 hover:text-white`}>
-                  View page
-                </a>
-              )}
-              {r.status !== 'removal' && (
-                <button type="button" onClick={() => go(`#builds/${r.slug}`)} className={`${BTN} bg-zinc-800 hover:bg-zinc-700 text-zinc-100`}>Edit</button>
-              )}
+              <a href={`https://omnilyth.app/poe2/builds/${r.slug}`} target="_blank" rel="noopener noreferrer" className={`${BTN} bg-zinc-900 border border-white/[0.08] text-zinc-300 hover:text-white`}>
+                View page
+              </a>
+              <button type="button" onClick={() => go(`#builds/${r.slug}`)} className={`${BTN} bg-zinc-800 hover:bg-zinc-700 text-zinc-100`}>Edit</button>
             </div>
           </li>
         ))}
@@ -154,7 +133,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
   const slug = entry?.slug || null;
   const draftId = slug || 'new';
   const isLive = !!entry?.live;
-  const [form, setForm] = useState(() => loadDrafts(creator)[draftId]?.form || formFromBuild(entry?.pending || entry?.live) || { ...EMPTY_FORM });
+  const [form, setForm] = useState(() => loadDrafts(creator)[draftId]?.form || formFromBuild(entry?.live) || { ...EMPTY_FORM });
   const [touched, setTouched] = useState({});
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState(null);
@@ -207,7 +186,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Couldn't send. Nothing was lost. Try again.");
       saveDraft(creator, draftId, null);
-      onSent("Sent! We'll check it and it'll be live within a day or so. You'll see the status here.");
+      onSent(slug ? 'Saved! Your changes are on the site in a few minutes.' : 'Published! Your build page is on the site in a few minutes.');
     } catch (err) {
       setMessage({ kind: 'error', text: err.message === 'Failed to fetch' ? "Couldn't send. Nothing was lost. Try again." : err.message });
     } finally {
@@ -227,7 +206,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Couldn't send. Try again.");
       saveDraft(creator, draftId, null);
-      onSent("Sent! We'll check it before the page goes down.");
+      onSent('Done. The page goes down in a few minutes.');
     } catch (err) {
       setTakeDown((t) => ({ ...t, sending: false, error: err.message }));
     }
@@ -235,11 +214,11 @@ function Editor({ creator, profile, entry, go, onSent }) {
 
   const discardDraft = () => {
     saveDraft(creator, draftId, null);
-    setForm(formFromBuild(entry?.pending || entry?.live));
+    setForm(formFromBuild(entry?.live));
     setTouched({});
   };
 
-  const preview = previewBuild(form, { slug, creator, profile, patch: entry?.live?.patch || entry?.pending?.patch || '1.0' });
+  const preview = previewBuild(form, { slug, creator, profile, patch: entry?.live?.patch || '1.0' });
   const address = slug ? `omnilyth.app/poe2/builds/${slug}` : `omnilyth.app/poe2/builds/${creator}-${slugify(form.title) || '…'}`;
   const inputProps = (k) => ({
     id: `f-${k}`,
@@ -339,7 +318,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button type="submit" disabled={sending} className={`${BTN} bg-red-600 hover:bg-red-500 text-white`}>
-              {sending ? 'Sending…' : entry?.pending ? 'Update submission' : 'Submit for review'}
+              {sending ? 'Publishing…' : slug ? 'Save changes' : 'Publish build'}
             </button>
             {loadDrafts(creator)[draftId] && (
               <button type="button" onClick={discardDraft} className="text-sm text-zinc-400 hover:text-zinc-200 underline">Discard unsent edits</button>
@@ -355,7 +334,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
               ) : (
                 <div className="space-y-2 text-sm">
                   <p className="text-zinc-300">
-                    Visitors using your video links will land on the builds list instead. We'll review this before it goes down.
+                    Visitors using your video links will land on the builds list instead. This happens straight away and the address can't be used again.
                   </p>
                   <label htmlFor="f-takedown" className="block text-zinc-400">Type the build title to confirm: <b className="text-zinc-200">{entry.live.title}</b></label>
                   <input id="f-takedown" className={INPUT} value={takeDown.text} onChange={(e) => setTakeDown((t) => ({ ...t, text: e.target.value }))} />
@@ -363,7 +342,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
                   <div className="flex gap-3">
                     <button type="button" disabled={takeDown.sending || takeDown.text.trim().toLowerCase() !== entry.live.title.toLowerCase()}
                       onClick={sendTakeDown} className={`${BTN} bg-zinc-700 hover:bg-zinc-600 text-white`}>
-                      {takeDown.sending ? 'Sending…' : 'Take it down'}
+                      {takeDown.sending ? 'Taking it down…' : 'Take it down'}
                     </button>
                     <button type="button" onClick={() => setTakeDown({ open: false, text: '', sending: false, error: null })} className="text-zinc-400 underline">Cancel</button>
                   </div>
@@ -374,7 +353,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
         </form>
 
         <div className={`space-y-2 ${mobileView === 'edit' ? 'hidden lg:block' : ''}`}>
-          <div className="rounded-md bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 text-xs text-amber-200">Preview, not live yet</div>
+          <div className="rounded-md bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 text-xs text-amber-200">Preview, not published yet</div>
           <div inert className="rounded-lg border border-white/[0.06] bg-zinc-950 p-4 sm:p-5 select-none">
             <MemoryRouter>
               <BuildDetailView build={preview} />

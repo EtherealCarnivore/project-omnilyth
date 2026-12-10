@@ -2,7 +2,8 @@
 /*
  * builds-check.mjs — checks the creator portal's build editor endpoints
  * (workers/creatorBuilds.js through workers/creatorPortal.js) against an
- * in-memory fake of the GitHub API: branches, file contents and pull requests.
+ * in-memory fake of the GitHub API (refs and file contents). Every submit
+ * commits straight to master.
  * Run: node scripts/creator-portal/builds-check.mjs
  */
 
@@ -43,8 +44,6 @@ let shaN = 0;
 const gh = {
   refs: new Map([['master', 'c0']]),
   files: new Map([['c0', { [FILE]: JSON.stringify(seed) }]]),
-  pulls: [],
-  reviews: new Map(),
   writes: [],
 };
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
@@ -80,25 +79,23 @@ async function fakeGitHub(url, init = {}) {
       return content ? json({ content: b64(content), sha: `blob-${gh.refs.get(ref)}` }) : new Response('', { status: 404 });
     }
     if (method === 'PUT') {
-      gh.writes.push({ file, branch: body.branch, author: body.author });
       if (file !== FILE && !file.startsWith('src/data/builds/creators/')) throw new Error(`wrote outside the creator folder: ${file}`);
+      if (gh.raceNext) {
+        // Someone else commits to the file between our read and our write.
+        gh.raceNext = false;
+        const other = JSON.parse(gh.files.get(gh.refs.get(body.branch))[file]);
+        other.builds.push({ ...other.builds[0], slug: 'iva-raced-in' });
+        gh.files.set('craced', { ...gh.files.get(gh.refs.get(body.branch)), [file]: JSON.stringify(other) });
+        gh.refs.set(body.branch, 'craced');
+      }
+      if (body.sha && body.sha !== `blob-${gh.refs.get(body.branch)}`) return json({ message: 'sha mismatch' }, 409);
+      gh.writes.push({ file, branch: body.branch, author: body.author });
       const sha = `c${++shaN}`;
       gh.files.set(sha, { ...gh.files.get(gh.refs.get(body.branch)), [file]: unb64(body.content) });
       gh.refs.set(body.branch, sha);
       return json({ commit: { sha } });
     }
   }
-  if (path === '/pulls' && method === 'GET') {
-    const head = u.searchParams.get('head').split(':')[1];
-    return json(gh.pulls.filter((p) => p.head === head && p.state === u.searchParams.get('state')).map((p) => ({ ...p, head: { sha: 'h1' } })));
-  }
-  if (path === '/pulls' && method === 'POST') {
-    const pr = { number: gh.pulls.length + 1, head: body.head, headSha: 'h1', state: 'open', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), merged_at: null };
-    gh.pulls.push(pr);
-    return json(pr, 201);
-  }
-  if (path.match(/^\/commits\/[^/]+$/)) return json({ commit: { committer: { date: '2026-01-01T00:00:00Z' } } });
-  if ((m = path.match(/^\/issues\/(\d+)\/comments$/))) return json(gh.reviews.get(Number(m[1])) || []);
   throw new Error(`unhandled GitHub call ${method} ${path}`);
 }
 
@@ -124,7 +121,6 @@ function check(name, ok, detail = '') {
   if (!ok) failed++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `  ${detail}`}`);
 }
-const branchFile = () => JSON.parse(gh.files.get(gh.refs.get('creator/iva'))[FILE]);
 const masterFile = () => JSON.parse(gh.files.get(gh.refs.get('master'))[FILE]);
 
 const good = {
@@ -133,7 +129,7 @@ const good = {
 };
 
 let r = await call('GET', '/api/builds');
-check('list: one live build, no review', r.status === 200 && r.body.builds.length === 1 && r.body.builds[0].status === 'live' && r.body.review === null, JSON.stringify(r.body));
+check('list: one live build', r.status === 200 && r.body.builds.length === 1 && r.body.builds[0].live.title === 'Stormweaver Spark CoC Comet', JSON.stringify(r.body));
 
 r = await call('POST', '/api/builds', { body: good, origin: 'https://evil.example' });
 check('POST from another origin is refused', r.status === 403 && gh.writes.length === 0, JSON.stringify(r));
@@ -158,43 +154,36 @@ for (const [name, patch, want] of [
 const writesBefore = gh.writes.length;
 r = await call('POST', '/api/builds', { body: good });
 check('add a build: 200 with a derived slug', r.status === 200 && r.body.slug === 'iva-lightning-spear-amazon', JSON.stringify(r.body));
-check('one pull request opened from creator/iva', gh.pulls.length === 1 && gh.pulls[0].head === 'creator/iva');
-check('only the creator file was written, on creator/iva, as the repo identity',
-  gh.writes.slice(writesBefore).every((w) => w.file === FILE && w.branch === 'creator/iva' && w.author.name === 'EtherealCarnivore'));
-check('master is untouched', masterFile().builds.length === 1);
-const added = branchFile().builds.find((b) => b.slug === 'iva-lightning-spear-amazon');
+check('one commit: only the creator file, straight to master, as the repo identity',
+  gh.writes.length === writesBefore + 1 && gh.writes.slice(writesBefore).every((w) => w.file === FILE && w.branch === 'master' && w.author.name === 'EtherealCarnivore'));
+check('the build is on master', masterFile().builds.length === 2);
+const added = masterFile().builds.find((b) => b.slug === 'iva-lightning-spear-amazon');
 const today = new Date().toISOString().slice(0, 10);
 check('stored record: hidden fields set by the server', added && added.patch === '1.0' && added.featured === false && added.addedAt === today && added.updatedAt === today && added.buildFile === null && added.videoId === 'dQw4w9WgXcQ' && added.summary.length === 2, JSON.stringify(added));
 
 r = await call('POST', '/api/builds', { body: { ...good, title: 'Lightning Spear Amazon' } });
 check('same title again gets a new, unique slug', r.body.slug === 'iva-lightning-spear-amazon-2', JSON.stringify(r.body));
-check('still one pull request', gh.pulls.length === 1);
 
 r = await call('POST', '/api/builds', { body: { ...good, slug: 'iva-stormweaver-spark-coc-comet', title: 'Stormweaver Spark CoC Comet', description: 'One.\n\nTwo.', guides: ['https://mobalytics.gg/poe-2/profile/iva/builds/1'] } });
-const edited = branchFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
+const edited = masterFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
 check('edit keeps slug, featured, patch, the added date and the unchanged SEO title', r.status === 200 && edited.featured === true && edited.patch === '0.5' && edited.addedAt === '2026-12-09' && edited.updatedAt === today && edited.seoTitle === 'SEO title', JSON.stringify(edited));
 r = await call('POST', '/api/builds', { body: { ...good, slug: 'iva-stormweaver-spark-coc-comet', title: 'Stormweaver Comet v2' } });
-const retitled = branchFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
+const retitled = masterFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
 check('retitling drops the hand-tuned SEO title', !retitled.seoTitle && retitled.slug === 'iva-stormweaver-spark-coc-comet');
 
 r = await call('POST', '/api/builds/remove', { body: { slug: 'iva-lightning-spear-amazon-2', confirmTitle: 'wrong' } });
-check('take down needs the exact title', r.status === 400 && branchFile().builds.some((b) => b.slug === 'iva-lightning-spear-amazon-2'));
+check('take down needs the exact title', r.status === 400 && masterFile().builds.some((b) => b.slug === 'iva-lightning-spear-amazon-2'));
 r = await call('POST', '/api/builds/remove', { body: { slug: 'iva-lightning-spear-amazon-2', confirmTitle: 'lightning spear amazon' } });
-check('take down removes it and reserves the address', r.status === 200 && !branchFile().builds.some((b) => b.slug === 'iva-lightning-spear-amazon-2') && branchFile().retired.includes('iva-lightning-spear-amazon-2'));
+check('take down removes it and reserves the address', r.status === 200 && !masterFile().builds.some((b) => b.slug === 'iva-lightning-spear-amazon-2') && masterFile().retired.includes('iva-lightning-spear-amazon-2'));
 r = await call('POST', '/api/builds', { body: { ...good, title: 'Lightning Spear Amazon' } });
 check('a reserved address is never reused', r.body.slug === 'iva-lightning-spear-amazon-3', JSON.stringify(r.body));
 
 r = await call('GET', '/api/builds');
-const st = Object.fromEntries(r.body.builds.map((b) => [b.slug, b.status]));
-check('list shows live-with-changes, new builds and waiting review',
-  st['iva-stormweaver-spark-coc-comet'] === 'changed' && st['iva-lightning-spear-amazon'] === 'new' && r.body.review?.state === 'waiting', JSON.stringify(st));
+check('list shows what is on master', r.status === 200 && r.body.builds.some((b) => b.slug === 'iva-lightning-spear-amazon-3') && r.body.reserved.includes('iva-lightning-spear-amazon-2'), JSON.stringify(r.body));
 
-gh.reviews.set(1, [{ created_at: '2025-12-01T00:00:00Z', body: 'old note' }, { created_at: '2026-02-01T00:00:00Z', body: 'Please add the ascendancy.' }]);
-r = await call('GET', '/api/builds');
-check('the owner\'s latest comment after the last submit is the note', r.body.review?.state === 'changesRequested' && r.body.review.note === 'Please add the ascendancy.', JSON.stringify(r.body.review));
-gh.reviews.set(1, [{ created_at: '2025-12-01T00:00:00Z', body: 'old note' }]);
-r = await call('GET', '/api/builds');
-check('a comment from before the last submit is not shown', r.body.review?.state === 'waiting' && r.body.review.note === null);
+gh.raceNext = true;
+r = await call('POST', '/api/builds', { body: { ...good, title: 'Race Build' } });
+check('a submit that races another commit re-reads and keeps both', r.status === 200 && masterFile().builds.some((b) => b.slug === 'iva-raced-in') && masterFile().builds.some((b) => b.slug === r.body.slug), JSON.stringify(r.body));
 
 const nWrites = gh.writes.length;
 r = await call('POST', '/api/builds', { body: { ...good, description: 'x'.repeat(17_000) } });
@@ -204,20 +193,13 @@ check('a javascript: guide link is refused', r.status === 400 && /Mobalytics/.te
 r = await call('POST', '/api/builds', { body: { ...good, guides: ['data:text/html,x'] } });
 check('a data: guide link is refused', r.status === 400);
 r = await call('POST', '/api/builds', { body: { ...good, title: 'Bidi‮test​ Build' } });
-const bidi = branchFile().builds.find((b) => b.slug === r.body.slug);
+const bidi = masterFile().builds.find((b) => b.slug === r.body.slug);
 check('bidi and zero-width characters are stripped from the title', r.status === 200 && bidi?.title === 'Biditest Build', JSON.stringify(bidi?.title));
 gh.failNext = true;
 r = await call('GET', '/api/builds');
 check('a GitHub error gives a generic message with no detail', r.status === 502 && !JSON.stringify(r.body).includes('internal detail'), JSON.stringify(r.body));
 r = await call('GET', '/api/video?id=../../evil');
 check('/api/video refuses a bad id', r.status === 400);
-
-// After a review is merged, the next submit restarts the branch from master.
-gh.files.set('cm', { [FILE]: gh.files.get(gh.refs.get('creator/iva'))[FILE] });
-gh.refs.set('master', 'cm');
-gh.pulls.forEach((p) => { p.state = 'closed'; p.merged_at = new Date().toISOString(); });
-r = await call('POST', '/api/builds', { body: { ...good, title: 'After Merge Build' } });
-check('after a merge a new review opens from master', r.status === 200 && gh.pulls.filter((p) => p.state === 'open').length === 1 && branchFile().builds.length === masterFile().builds.length + 1, JSON.stringify(r.body));
 
 r = await call('GET', '/api/builds', { email: 'bob@example.com' });
 check('another creator sees only their own (empty) file', r.status === 200 && r.body.builds.length === 0, JSON.stringify(r.body));
