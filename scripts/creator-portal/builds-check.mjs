@@ -55,6 +55,7 @@ async function fakeGitHub(url, init = {}) {
   const method = init.method || 'GET';
   const body = init.body ? JSON.parse(init.body) : null;
   if (init.headers.Authorization !== 'Bearer gh') return new Response('', { status: 401 });
+  if (gh.failNext) { gh.failNext = false; return new Response('{"message":"internal detail"}', { status: 500 }); }
   const path = u.pathname.replace(`/repos/${REPO}`, '');
   const json = (o, status = 200) => Response.json(o, { status });
 
@@ -96,7 +97,8 @@ async function fakeGitHub(url, init = {}) {
     gh.pulls.push(pr);
     return json(pr, 201);
   }
-  if ((m = path.match(/^\/pulls\/(\d+)\/reviews$/))) return json(gh.reviews.get(Number(m[1])) || []);
+  if (path.match(/^\/commits\/[^/]+$/)) return json({ commit: { committer: { date: '2026-01-01T00:00:00Z' } } });
+  if ((m = path.match(/^\/issues\/(\d+)\/comments$/))) return json(gh.reviews.get(Number(m[1])) || []);
   throw new Error(`unhandled GitHub call ${method} ${path}`);
 }
 
@@ -107,8 +109,10 @@ globalThis.fetch = async (url, init) => {
 };
 
 const { default: worker } = await import('../../workers/poe-ninja-proxy.js');
+let callN = 0;
 async function call(method, path, { email = 'iva@example.com', body, origin = 'https://creators.omnilyth.app', type = 'application/json', e = env } = {}) {
-  const headers = { 'Cf-Access-Jwt-Assertion': await token(email) };
+  // A fresh client address per call, so the per-IP limit (30/min) doesn't mask the per-creator one.
+  const headers = { 'Cf-Access-Jwt-Assertion': await token(email), 'cf-connecting-ip': `10.0.0.${++callN}` };
   if (origin) headers.Origin = origin;
   if (body !== undefined) headers['Content-Type'] = type;
   const res = await worker.fetch(new Request(`https://creators.omnilyth.app${path}`, { method, headers, body: body === undefined ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) }), e, {});
@@ -186,7 +190,33 @@ check('list shows live-with-changes, new builds and waiting review',
 
 gh.reviews.set(1, [{ created_at: '2025-12-01T00:00:00Z', body: 'old note' }, { created_at: '2026-02-01T00:00:00Z', body: 'Please add the ascendancy.' }]);
 r = await call('GET', '/api/builds');
-check('a change request shows the owner\'s note', r.body.review?.state === 'changesRequested' && r.body.review.note === 'Please add the ascendancy.');
+check('the owner\'s latest comment after the last submit is the note', r.body.review?.state === 'changesRequested' && r.body.review.note === 'Please add the ascendancy.', JSON.stringify(r.body.review));
+gh.reviews.set(1, [{ created_at: '2025-12-01T00:00:00Z', body: 'old note' }]);
+r = await call('GET', '/api/builds');
+check('a comment from before the last submit is not shown', r.body.review?.state === 'waiting' && r.body.review.note === null);
+
+const nWrites = gh.writes.length;
+r = await call('POST', '/api/builds', { body: { ...good, description: 'x'.repeat(17_000) } });
+check('a body over 16 KB is refused', r.status === 400 && gh.writes.length === nWrites);
+r = await call('POST', '/api/builds', { body: { ...good, guides: ['javascript:alert(1)'] } });
+check('a javascript: guide link is refused', r.status === 400 && /Mobalytics/.test(r.body.error));
+r = await call('POST', '/api/builds', { body: { ...good, guides: ['data:text/html,x'] } });
+check('a data: guide link is refused', r.status === 400);
+r = await call('POST', '/api/builds', { body: { ...good, title: 'Bidi‮test​ Build' } });
+const bidi = branchFile().builds.find((b) => b.slug === r.body.slug);
+check('bidi and zero-width characters are stripped from the title', r.status === 200 && bidi?.title === 'Biditest Build', JSON.stringify(bidi?.title));
+gh.failNext = true;
+r = await call('GET', '/api/builds');
+check('a GitHub error gives a generic message with no detail', r.status === 502 && !JSON.stringify(r.body).includes('internal detail'), JSON.stringify(r.body));
+r = await call('GET', '/api/video?id=../../evil');
+check('/api/video refuses a bad id', r.status === 400);
+
+// After a review is merged, the next submit restarts the branch from master.
+gh.files.set('cm', { [FILE]: gh.files.get(gh.refs.get('creator/iva'))[FILE] });
+gh.refs.set('master', 'cm');
+gh.pulls.forEach((p) => { p.state = 'closed'; p.merged_at = new Date().toISOString(); });
+r = await call('POST', '/api/builds', { body: { ...good, title: 'After Merge Build' } });
+check('after a merge a new review opens from master', r.status === 200 && gh.pulls.filter((p) => p.state === 'open').length === 1 && branchFile().builds.length === masterFile().builds.length + 1, JSON.stringify(r.body));
 
 r = await call('GET', '/api/builds', { email: 'bob@example.com' });
 check('another creator sees only their own (empty) file', r.status === 200 && r.body.builds.length === 0, JSON.stringify(r.body));
@@ -195,7 +225,15 @@ r = await call('GET', '/api/builds', { e: { ...env, GITHUB_PR_TOKEN: '' } });
 check('no GitHub token: 503, nothing attempted', r.status === 503);
 
 r = await call('PUT', '/api/builds', { body: good });
-check('PUT is refused', r.status === 405);
+check('PUT is refused', r.status === 405, JSON.stringify(r));
+
+// Last: the per-creator submit limit (20 an hour) answers 429.
+let limited = null;
+for (let i = 0; i < 25 && !limited; i++) {
+  const res = await call('POST', '/api/builds', { body: { ...good, title: `Limit ${i}` } });
+  if (res.status === 429) limited = i;
+}
+check('submits are rate-limited per creator', limited !== null, `no 429 after 25`);
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exitCode = failed ? 1 : 0;
