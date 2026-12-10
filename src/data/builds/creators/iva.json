@@ -7,7 +7,7 @@
       "subtitle": "Iva's Stormweaver Sorceress",
       "featured": false,
       "addedAt": "2026-12-09",
-      "updatedAt": "2026-12-09",
+      "updatedAt": "2026-12-10",
       "videoId": "KDogQoTI3yY",
       "guides": [
         {
@@ -23,19 +23,17 @@
       "lastVerifiedPatch": "0.5",
       "summary": [
         "A Stormweaver Sorceress that uses Spark to land critical strikes and Cast on Critical to trigger Comet.",
-        "The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup."
+        "The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup!"
       ],
       "buildFile": null,
       "tags": [
-        "sorceress",
         "stormweaver",
         "spark",
+        "coc",
         "comet",
-        "cast-on-crit",
+        "sorceress",
         "iva"
-      ],
-      "seoTitle": "Stormweaver Spark CoC Comet — Iva's PoE 2 Sorceress Build",
-      "seoDescription": "Iva's Stormweaver Sorceress for Path of Exile 2 0.5: Spark with Cast on Critical triggering Comet. Video walkthrough on YouTube and the full guide on Mobalytics."
+      ]
     },
     {
       "slug": "iva-poe2-0-5-gemling-spark-coc-comet-aldur-s-saga-15",
