@@ -5,7 +5,9 @@
       "slug": "iva-stormweaver-spark-coc-comet",
       "title": "Stormweaver Spark CoC Comet",
       "subtitle": "Iva's Stormweaver Sorceress",
-      "featured": true,
+      "featured": false,
+      "addedAt": "2026-12-09",
+      "updatedAt": "2026-12-09",
       "videoId": "KDogQoTI3yY",
       "guides": [
         {

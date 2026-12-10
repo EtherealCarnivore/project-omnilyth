@@ -15,12 +15,15 @@ export const LINKS = {
   'mob-guide': { label: '"Read the guide on Mobalytics" button', dest: 'mobalytics' },
   'mob-profile': { label: 'Your Mobalytics profile', dest: 'mobalytics' },
   'featured-build': { label: 'Card that opens your build page', dest: 'omnilyth' },
+  'build-card': { label: 'Your build card on the Builds page', dest: 'omnilyth' },
+  'builds-index': { label: '"All builds" link to the Builds page', dest: 'omnilyth' },
 };
 
 export const PLACES = {
   'build-page': 'on your build page',
   sidebar: 'in the side menu, shown on every page',
   dashboard: 'on the home page',
+  'builds-index': 'on the Builds page',
 };
 
 const sumW = (rows) => rows.reduce((s, r) => s + (r.w || 0), 0);

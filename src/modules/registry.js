@@ -244,15 +244,15 @@ const modules = [
     // Top-level "Builds"
     // category per ui-architect call — curated content ≠ interactive
     // tooling, so it doesn't nest under Build Planning. The index lists
-    // featured builds (card grid); dynamicChildren wires the per-slug
+    // the creator's builds (card grid); dynamicChildren wires the per-slug
     // detail route under the same registry entry so the contract stays
     // single-source.
     id: 'builds-poe2',
     games: ['poe2'],
     title: 'Builds',
-    description: 'Curated PoE 2 builds with downloadable .build files',
+    description: 'PoE 2 builds with video walkthroughs and full guides',
     category: 'Builds',
-    subcategory: 'Featured',
+    subcategory: 'Creator builds',
     route: '/poe2/builds',
     icon: 'build',
     component: lazy(() => import('../pages/Poe2BuildsIndexPage')),

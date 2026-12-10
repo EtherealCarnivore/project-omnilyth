@@ -1,18 +1,23 @@
 /**
- * YouTubeCard.jsx — the featured creator + featured build slot, two variants.
+ * YouTubeCard.jsx — the creator + creator build slot, two variants.
  *
- * variant="sidebar": pinned at the top of the sidebar on every page. A
- * "Featured build" row (to /poe2/builds/<slug>, shown in both games and
- * labelled PoE 2) above a compact creator row (to YouTube).
+ * variant="sidebar": pinned at the top of the sidebar on every page, under
+ * "Creator builds". A build row (to /poe2/builds/<slug>, shown in both games
+ * and labelled PoE 2), a compact creator row (to YouTube) and an
+ * "All builds" link to /poe2/builds.
  *
  * variant="dashboard" (default): big creator card with banner, avatar,
  * handle and Subscribe pill, wrapped in the signature runic framing
- * (`ᛃ IV ᛃ` / `❤️`), plus a featured-build tile under it. Mounted on both
+ * (`ᛃ IV ᛃ` / `❤️`), plus a build tile under it. Mounted on both
  * home pages.
  *
- * One slot for one creator: the featured build and the creator card never
- * render as two separate promos. Every link reports a click to the
- * cookieless page statistics (trackClick).
+ * The build shown is spotlightBuild(): the owner's pin, otherwise the newest
+ * build made for the current patch; never one made for an earlier patch, so
+ * the build row is left out until a current one exists.
+ *
+ * One slot for one creator: the build and the creator card never render as
+ * two separate promos. Every link reports a click to the cookieless page
+ * statistics (trackClick).
  *
  * Game-aware via useGame() + src/config/featuredCreators.js. When the
  * active game's creator is null, the creator part renders nothing.
@@ -20,7 +25,7 @@
 import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { FEATURED_CREATORS } from '../config/featuredCreators';
-import { featuredBuild } from '../data/builds';
+import { buildSections, spotlightBuild } from '../data/builds';
 import { trackClick } from '../hooks/usePageAnalytics';
 
 function avatarFallback(creator) {
@@ -37,7 +42,7 @@ function avatarFallback(creator) {
 export default function YouTubeCard({ variant = 'dashboard' }) {
   const { game } = useGame();
   const creator = FEATURED_CREATORS[game];
-  const build = featuredBuild();
+  const build = spotlightBuild();
   if (!creator && !build) return null;
 
   if (variant === 'sidebar') return <SidebarSlot creator={creator} build={build} />;
@@ -45,10 +50,12 @@ export default function YouTubeCard({ variant = 'dashboard' }) {
 }
 
 function SidebarSlot({ creator, build }) {
+  const { current, earlier } = buildSections();
+  const total = current.length + earlier.length;
   return (
     <div className="border-b border-white/5 px-3 py-2 space-y-0.5">
       <div className="px-2 text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
-        Featured
+        Creator builds
       </div>
       {build && (
         <Link
@@ -100,6 +107,13 @@ function SidebarSlot({ creator, build }) {
           </svg>
         </a>
       )}
+      <Link
+        to="/poe2/builds"
+        onClick={() => trackClick('builds-index', 'sidebar')}
+        className="flex items-center min-h-8 px-2 rounded-lg text-xs text-zinc-400 hover:text-cyan-300 hover:bg-white/[0.04] motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+      >
+        {total > 1 ? `All builds (${total}) →` : 'All builds →'}
+      </Link>
     </div>
   );
 }
@@ -172,7 +186,7 @@ function DashboardTile({ creator, build }) {
             )}
             <span className="flex-1 min-w-0">
               <span className="block text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
-                Featured build · PoE 2 {build.patch}
+                {creator?.name ? `${creator.name}'s build` : 'Creator build'} · PoE 2 {build.patch}
               </span>
               <span className="block text-zinc-100 font-semibold text-sm truncate group-hover:text-cyan-300">
                 {build.title}

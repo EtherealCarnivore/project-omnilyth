@@ -34,7 +34,7 @@ const seed = {
   creator: 'iva',
   builds: [{
     slug: 'iva-stormweaver-spark-coc-comet', title: 'Stormweaver Spark CoC Comet', subtitle: "Iva's Stormweaver Sorceress",
-    featured: true, videoId: 'KDogQoTI3yY', guides: [{ kind: 'mobalytics', label: 'Full guide on Mobalytics', url: 'https://mobalytics.gg/poe-2/profile/iva/builds/1' }],
+    featured: true, addedAt: '2026-12-09', updatedAt: '2026-12-09', videoId: 'KDogQoTI3yY', guides: [{ kind: 'mobalytics', label: 'Full guide on Mobalytics', url: 'https://mobalytics.gg/poe-2/profile/iva/builds/1' }],
     ascendancy: 'Stormweaver (Sorceress)', primarySkill: 'Spark', patch: '0.5', staleAfter: '2026-12-11', lastVerifiedPatch: '0.5',
     summary: ['One.', 'Two.'], buildFile: null, tags: ['iva'], seoTitle: 'SEO title', seoDescription: 'SEO description',
   }],
@@ -163,7 +163,8 @@ check('only the creator file was written, on creator/iva, as the repo identity',
   gh.writes.slice(writesBefore).every((w) => w.file === FILE && w.branch === 'creator/iva' && w.author.name === 'EtherealCarnivore'));
 check('master is untouched', masterFile().builds.length === 1);
 const added = branchFile().builds.find((b) => b.slug === 'iva-lightning-spear-amazon');
-check('stored record: hidden fields set by the server', added && added.patch === '1.0' && added.featured === false && added.buildFile === null && added.videoId === 'dQw4w9WgXcQ' && added.summary.length === 2, JSON.stringify(added));
+const today = new Date().toISOString().slice(0, 10);
+check('stored record: hidden fields set by the server', added && added.patch === '1.0' && added.featured === false && added.addedAt === today && added.updatedAt === today && added.buildFile === null && added.videoId === 'dQw4w9WgXcQ' && added.summary.length === 2, JSON.stringify(added));
 
 r = await call('POST', '/api/builds', { body: { ...good, title: 'Lightning Spear Amazon' } });
 check('same title again gets a new, unique slug', r.body.slug === 'iva-lightning-spear-amazon-2', JSON.stringify(r.body));
@@ -171,7 +172,7 @@ check('still one pull request', gh.pulls.length === 1);
 
 r = await call('POST', '/api/builds', { body: { ...good, slug: 'iva-stormweaver-spark-coc-comet', title: 'Stormweaver Spark CoC Comet', description: 'One.\n\nTwo.', guides: ['https://mobalytics.gg/poe-2/profile/iva/builds/1'] } });
 const edited = branchFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
-check('edit keeps slug, featured, patch and the unchanged SEO title', r.status === 200 && edited.featured === true && edited.patch === '0.5' && edited.seoTitle === 'SEO title', JSON.stringify(edited));
+check('edit keeps slug, featured, patch, the added date and the unchanged SEO title', r.status === 200 && edited.featured === true && edited.patch === '0.5' && edited.addedAt === '2026-12-09' && edited.updatedAt === today && edited.seoTitle === 'SEO title', JSON.stringify(edited));
 r = await call('POST', '/api/builds', { body: { ...good, slug: 'iva-stormweaver-spark-coc-comet', title: 'Stormweaver Comet v2' } });
 const retitled = branchFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
 check('retitling drops the hand-tuned SEO title', !retitled.seoTitle && retitled.slug === 'iva-stormweaver-spark-coc-comet');

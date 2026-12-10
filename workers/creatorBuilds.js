@@ -9,7 +9,7 @@
  * conflict with each other. The site owner merges it; the site deploys.
  *
  * Only the creator's own file is ever written. Every field is validated and
- * normalised here; the fields a creator doesn't see (patch, tags, featured,
+ * normalised here; the fields a creator doesn't see (patch, tags, featured, dates,
  * buildFile, slug prefix) are set or kept here too.
  *
  * Env: GITHUB_PR_TOKEN (secret; fine-grained, this repo only, Contents +
@@ -163,7 +163,7 @@ export function slugify(title) {
 }
 
 /** Validate a submitted build and return the record to store. */
-export function normaliseBuild(input, { creator, existing, patch }) {
+export function normaliseBuild(input, { creator, existing, patch, today = new Date().toISOString().slice(0, 10) }) {
   if (!input || typeof input !== 'object') throw new InputError('Nothing was sent.');
   const videoId = youtubeId(input.videoUrl);
   if (!videoId) throw new InputError("That doesn't look like a YouTube video link. Copy it from the Share button under the video.");
@@ -196,6 +196,9 @@ export function normaliseBuild(input, { creator, existing, patch }) {
     title,
     subtitle: subtitle || null,
     featured: existing?.featured || false,
+    // The day it was submitted (not merged); the Builds page sorts newest first.
+    addedAt: existing?.addedAt || today,
+    updatedAt: today,
     videoId,
     guides,
     ascendancy: ascendancy || null,

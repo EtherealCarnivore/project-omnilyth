@@ -13,12 +13,12 @@
  * and on the card so visitors can spot stale content at a glance. The
  * league-refresh skill flow re-checks all builds at every patch bump.
  *
- * Creator builds also carry: `featured` (at most one true; the sidebar and
- * home tiles link to it), `videoId` (YouTube id; the page shows a thumbnail
+ * Creator builds also carry: `featured` (an owner-only pin for the sidebar
+ * and home slot; see spotlightBuild), `addedAt` / `updatedAt` (ISO dates,
+ * stamped by the Worker), `videoId` (YouTube id; the page shows a thumbnail
  * that opens YouTube), `guides` (external guide links), `patch` (badge),
- * `staleAfter` (ISO date; after it the page says the build predates the
- * current patch) and a nullable `buildFile` (download shown greyed out
- * while null).
+ * `staleAfter` (ISO date; after it the build counts as made for an earlier
+ * patch) and a nullable `buildFile` (download shown greyed out while null).
  */
 import { FEATURED_CREATORS } from '../../config/featuredCreators';
 import { creatorBuildRecords } from './creators/index.js';
@@ -75,8 +75,41 @@ export function getBuildBySlug(slug) {
   return builds.find((b) => b.slug === slug) || null;
 }
 
-export function featuredBuild() {
-  return builds.find((b) => b.featured) || null;
+/** True once a build's `staleAfter` date has passed: it was made for an earlier patch. */
+export function isStale(build, now = Date.now()) {
+  return !!build.staleAfter && now >= Date.parse(build.staleAfter);
+}
+
+/** Newest first by `addedAt`; on the same day, the one added later to the file first. */
+function newestFirst(list) {
+  return list
+    .map((b, i) => ({ b, i }))
+    .sort((x, y) => (y.b.addedAt || '').localeCompare(x.b.addedAt || '') || y.i - x.i)
+    .map(({ b }) => b);
+}
+
+/**
+ * The creator's builds split for the /poe2/builds page: `current` (made for
+ * the current patch), `earlier` (stale, made for an earlier patch), both
+ * newest first, and `reference` (the official example builds).
+ */
+export function buildSections(now = Date.now()) {
+  const own = creatorBuilds;
+  return {
+    current: newestFirst(own.filter((b) => !isStale(b, now))),
+    earlier: newestFirst(own.filter((b) => isStale(b, now))),
+    reference: builds.filter((b) => b.creator?.kind === 'official'),
+  };
+}
+
+/**
+ * The one build the sidebar and home slot show: the owner's pin
+ * (`featured: true`) while it's current, otherwise the newest current build.
+ * A build made for an earlier patch is never shown here; null when none.
+ */
+export function spotlightBuild(now = Date.now()) {
+  const { current } = buildSections(now);
+  return current.find((b) => b.featured) || current[0] || null;
 }
 
 export function buildsForGame(game = 'poe1') {

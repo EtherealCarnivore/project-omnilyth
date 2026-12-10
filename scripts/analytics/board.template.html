@@ -175,8 +175,10 @@ const LINKS = {
   'mob-guide': { label: '"Read the guide on Mobalytics" button', dest: 'mobalytics' },
   'mob-profile': { label: 'Her Mobalytics profile', dest: 'mobalytics' },
   'featured-build': { label: 'Card that opens her build page', dest: 'omnilyth' },
+  'build-card': { label: 'Her build card on the Builds page', dest: 'omnilyth' },
+  'builds-index': { label: '"All builds" link to the Builds page', dest: 'omnilyth' },
 };
-const PLACES = { 'build-page': 'on her build page', sidebar: 'in the side menu, shown on every page', dashboard: 'on the home page' };
+const PLACES = { 'build-page': 'on her build page', sidebar: 'in the side menu, shown on every page', dashboard: 'on the home page', 'builds-index': 'on the Builds page' };
 const linkInfo = (t) => LINKS[t] || { label: t, dest: 'omnilyth' };
 
 const events = DATA.events.map((r) => ({ ...r, t: new Date(r.t) }));
