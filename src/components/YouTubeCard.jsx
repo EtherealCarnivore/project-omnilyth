@@ -52,6 +52,9 @@ export default function YouTubeCard({ variant = 'dashboard' }) {
 function SidebarSlot({ creator, build }) {
   const { current, earlier } = buildSections();
   const total = current.length + earlier.length;
+  // "New" while the newest current build is under a week old.
+  const newest = current.reduce((d, b) => (b.addedAt && b.addedAt > d ? b.addedAt : d), '');
+  const fresh = !!newest && Date.now() - Date.parse(newest) < 7 * 24 * 60 * 60 * 1000;
   return (
     <div className="border-b border-white/5 px-3 py-2 space-y-0.5">
       <div className="px-2 text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
@@ -110,9 +113,34 @@ function SidebarSlot({ creator, build }) {
       <Link
         to="/poe2/builds"
         onClick={() => trackClick('builds-index', 'sidebar')}
-        className="flex items-center min-h-8 px-2 rounded-lg text-xs text-zinc-400 hover:text-cyan-300 hover:bg-white/[0.04] motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+        aria-label={`All builds${total > 1 ? ` (${total})` : ''}${fresh ? ', new build added' : ''}`}
+        className="group relative mt-1.5 flex items-center gap-2.5 min-h-11 px-3 rounded-lg overflow-hidden border border-cyan-400/30 bg-gradient-to-r from-cyan-500/15 via-cyan-500/[0.06] to-red-500/15 hover:border-cyan-300/60 hover:from-cyan-500/25 hover:to-red-500/25 hover:shadow-[0_0_18px_-4px_rgba(34,211,238,0.55)] motion-safe:transition-all motion-safe:duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
       >
-        {total > 1 ? `All builds (${total}) →` : 'All builds →'}
+        {/* Light sweep across the button on hover */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 motion-safe:group-hover:translate-x-[300%] motion-safe:transition-transform motion-safe:duration-700"
+        />
+        <span aria-hidden="true" className="grid grid-cols-2 gap-0.5 w-3.5 h-3.5 shrink-0">
+          <span className="rounded-[2px] bg-cyan-300/90" />
+          <span className="rounded-[2px] bg-cyan-300/50" />
+          <span className="rounded-[2px] bg-red-400/60" />
+          <span className="rounded-[2px] bg-cyan-300/90" />
+        </span>
+        <span className="flex-1 min-w-0 text-sm font-semibold text-cyan-50 group-hover:text-white truncate">All builds</span>
+        {fresh && (
+          <span className="shrink-0 px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-bold uppercase tracking-wider">
+            New
+          </span>
+        )}
+        {total > 1 && (
+          <span className="shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-cyan-400/20 text-cyan-100 text-[10px] font-bold text-center tabular-nums">
+            {total}
+          </span>
+        )}
+        <span aria-hidden="true" className="shrink-0 text-cyan-300 group-hover:text-white motion-safe:transition-transform group-hover:translate-x-0.5">
+          →
+        </span>
       </Link>
     </div>
   );
