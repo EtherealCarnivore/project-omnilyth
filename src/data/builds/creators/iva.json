@@ -26,9 +26,57 @@
         "The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup."
       ],
       "buildFile": null,
-      "tags": ["sorceress", "stormweaver", "spark", "comet", "cast-on-crit", "iva"],
+      "tags": [
+        "sorceress",
+        "stormweaver",
+        "spark",
+        "comet",
+        "cast-on-crit",
+        "iva"
+      ],
       "seoTitle": "Stormweaver Spark CoC Comet — Iva's PoE 2 Sorceress Build",
       "seoDescription": "Iva's Stormweaver Sorceress for Path of Exile 2 0.5: Spark with Cast on Critical triggering Comet. Video walkthrough on YouTube and the full guide on Mobalytics."
+    },
+    {
+      "slug": "iva-poe2-0-5-gemling-spark-coc-comet-aldur-s-saga-15",
+      "title": "PoE2 0.5 Gemling Spark COC COMET - Aldur's Saga 15x MOD GRAND Expedit",
+      "subtitle": null,
+      "featured": false,
+      "addedAt": "2026-12-10",
+      "updatedAt": "2026-12-10",
+      "videoId": "UgQrlwV9rUo",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/ab1d5e36-ef6e-46fc-84a0-283dfcb7f7a0"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Blink setup is pretty good and also very fast for expeditions Got it pretty much unkillable ofc you can sometimes die to Headhunter teleporting you in degen or bombs",
+        "Current setup blink has 1.03 second CD which is enough and you don't need more Enfeeble + Temporal chains is VERY VERY solid for expeditions it will prevent a lot of 1shots Make sure you have CHILL immune source since it's very important for this build Also you can get the 40% LESS MS penalty i am just too lazy and dont really care about it",
+        "Compared to the non blink versions IT'S VERY fast to get rumors and run maps you also can just run the NON aldur expeditions with T16 and look for amor/weapon nodes for 2-3 socketed bases some of them sell for 200+ divines"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe2",
+        "gemling",
+        "spark",
+        "coc",
+        "comet",
+        "aldur",
+        "saga",
+        "15x",
+        "mod",
+        "grand",
+        "expedit",
+        "iva"
+      ]
     }
   ]
 }
