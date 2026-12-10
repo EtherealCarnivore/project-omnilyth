@@ -2,19 +2,18 @@
  * creatorBuilds.js — the creator portal's build editor, server side.
  *
  * A creator's builds live in src/data/builds/creators/<id>.json on master.
- * Changes never go to master directly: each creator has one branch,
- * creator/<id>, and one open pull request from it. Every submit (add, edit,
- * take down) rewrites <id>.json on that branch and opens the pull request if
- * none is open, so several pending changes collect in one review and can't
- * conflict with each other. The site owner merges it; the site deploys.
+ * Every submit (add, edit, take down) commits the rewritten file straight to
+ * master, with no review step; pushing master deploys the site, so the change
+ * is live a few minutes later. A submit that races another one re-reads the
+ * file and tries again.
  *
  * Only the creator's own file is ever written. Every field is validated and
  * normalised here; the fields a creator doesn't see (patch, tags, featured, dates,
  * buildFile, slug prefix) are set or kept here too.
  *
- * Env: GITHUB_PR_TOKEN (secret; fine-grained, this repo only, Contents +
- * Pull requests read/write), CURRENT_POE2_PATCH (var), GITHUB_REPO (var,
- * "owner/name"). Called from creatorPortal.js after the Access token check.
+ * Env: GITHUB_PR_TOKEN (secret; fine-grained, this repo only, Contents
+ * read/write), CURRENT_POE2_PATCH (var), GITHUB_REPO (var, "owner/name").
+ * Called from creatorPortal.js after the Access token check.
  */
 
 const API = 'https://api.github.com';
@@ -66,7 +65,6 @@ function encodeBase64Utf8(text) {
 }
 
 const filePath = (creator) => `src/data/builds/creators/${creator}.json`;
-const branchName = (creator) => `creator/${creator}`;
 
 async function readFile(env, creator, ref) {
   const res = await gh(env, `/contents/${filePath(creator)}?ref=${encodeURIComponent(ref)}`);
@@ -74,35 +72,6 @@ async function readFile(env, creator, ref) {
   const file = JSON.parse(decodeBase64Utf8(res.content));
   if (file.creator !== creator || !Array.isArray(file.builds)) throw new GitHubError(500, 'creator file has an unexpected shape');
   return { file, sha: res.sha };
-}
-
-async function openPull(env, creator) {
-  const owner = env.GITHUB_REPO.split('/')[0];
-  const pulls = await gh(env, `/pulls?state=open&head=${encodeURIComponent(`${owner}:${branchName(creator)}`)}&base=${BASE}`);
-  return pulls && pulls[0] ? pulls[0] : null;
-}
-
-/**
- * A note for the creator: the newest comment on the pull request made after
- * the creator's latest submission. (The pull request is opened with the
- * owner's token, so GitHub won't let the owner "request changes" on it; a
- * plain comment does the job, and the creator's next submit clears it.)
- */
-async function changesRequested(env, pr) {
-  const commit = await gh(env, `/commits/${pr.head.sha}`);
-  const since = Date.parse(commit?.commit?.committer?.date || pr.updated_at);
-  const comments = (await gh(env, `/issues/${pr.number}/comments?per_page=100`)) || [];
-  const latest = comments.filter((c) => Date.parse(c.created_at) > since).pop();
-  return latest ? String(latest.body || '').slice(0, 2000) : null;
-}
-
-/** The last closed-without-merging pull request in the past two weeks, if any. */
-async function recentlyDeclined(env, creator) {
-  const owner = env.GITHUB_REPO.split('/')[0];
-  const pulls = (await gh(env, `/pulls?state=closed&head=${encodeURIComponent(`${owner}:${branchName(creator)}`)}&base=${BASE}&sort=updated&direction=desc&per_page=5`)) || [];
-  const cutoff = Date.now() - 14 * 86400_000;
-  const pr = pulls.find((p) => !p.merged_at && Date.parse(p.closed_at) > cutoff);
-  return pr ? { closedAt: pr.closed_at, number: pr.number } : null;
 }
 
 // ─── Validation ────────────────────────────────────────────────────────────
@@ -196,7 +165,7 @@ export function normaliseBuild(input, { creator, existing, patch, today = new Da
     title,
     subtitle: subtitle || null,
     featured: existing?.featured || false,
-    // The day it was submitted (not merged); the Builds page sorts newest first.
+    // The Builds page sorts newest first.
     addedAt: existing?.addedAt || today,
     updatedAt: today,
     videoId,
@@ -226,33 +195,12 @@ const strip = (b) => ({
   description: (b.summary || []).join('\n\n'), patch: b.patch || null,
 });
 
-/** GET /api/builds — live builds, the pending version, and review status. */
+/** GET /api/builds — the creator's builds as they are on master. */
 export async function listBuilds(env, creator) {
-  const live = await readFile(env, creator, BASE);
-  const pr = await openPull(env, creator);
-  const pending = pr ? await readFile(env, creator, branchName(creator)) : null;
-  const note = pr ? await changesRequested(env, pr) : null;
-  const declined = pr ? null : await recentlyDeclined(env, creator);
-
-  const liveBySlug = new Map(live.file.builds.map((b) => [b.slug, b]));
-  const pendingBySlug = pending ? new Map(pending.file.builds.map((b) => [b.slug, b])) : null;
-  const slugs = [...new Set([...liveBySlug.keys(), ...(pendingBySlug ? pendingBySlug.keys() : [])])];
-
-  const builds = slugs.map((slug) => {
-    const l = liveBySlug.get(slug) || null;
-    const p = pendingBySlug ? pendingBySlug.get(slug) || null : l;
-    let status = 'live';
-    if (!l && p) status = 'new';
-    else if (l && !p) status = 'removal';
-    else if (l && p && JSON.stringify(l) !== JSON.stringify(p)) status = 'changed';
-    return { slug, status, live: l ? strip(l) : null, pending: p && status !== 'live' ? strip(p) : null };
-  });
-
+  const { file } = await readFile(env, creator, BASE);
   return {
-    builds,
-    review: pr ? { state: note ? 'changesRequested' : 'waiting', note, since: pr.created_at, updated: pr.updated_at } : null,
-    declined: declined ? { closedAt: declined.closedAt } : null,
-    reserved: [...new Set([...(live.file.retired || []), ...(pending?.file.retired || [])])],
+    builds: file.builds.map((b) => ({ slug: b.slug, live: strip(b) })),
+    reserved: [...new Set(file.retired || [])],
   };
 }
 
@@ -270,46 +218,32 @@ async function readJsonBody(request) {
   }
 }
 
-/** Write the new file to creator/<id> and make sure a pull request is open. */
+/**
+ * Commit the rewritten file straight to master (this publishes it). GitHub
+ * refuses the write with 409 when the file changed since it was read, e.g. two
+ * submits at once; then read it again and re-apply the change.
+ */
 async function commitChange(env, creator, mutate, summary) {
-  let pr = await openPull(env, creator);
-  const branch = branchName(creator);
-
-  if (!pr) {
-    // Start the branch from master (also resets a leftover branch from an old review).
-    const head = await gh(env, `/git/ref/heads/${BASE}`);
-    if (!head) throw new GitHubError(500, 'master not found');
-    const existing = await gh(env, `/git/ref/heads/${branch}`);
-    if (existing) await gh(env, `/git/refs/heads/${branch}`, { method: 'PATCH', body: { sha: head.object.sha, force: true } });
-    else await gh(env, '/git/refs', { method: 'POST', body: { ref: `refs/heads/${branch}`, sha: head.object.sha } });
+  for (let attempt = 1; ; attempt++) {
+    const { file, sha } = await readFile(env, creator, BASE);
+    const next = mutate(structuredClone(file));
+    try {
+      await gh(env, `/contents/${filePath(creator)}`, {
+        method: 'PUT',
+        body: {
+          message: `Creator portal (${creator}): ${summary}`,
+          content: encodeBase64Utf8(`${JSON.stringify(next, null, 2)}\n`),
+          branch: BASE,
+          ...(sha ? { sha } : {}),
+          author: COMMIT_IDENTITY,
+          committer: COMMIT_IDENTITY,
+        },
+      });
+      return;
+    } catch (err) {
+      if (!(err instanceof GitHubError) || err.status !== 409 || attempt >= 3) throw err;
+    }
   }
-
-  const { file, sha } = await readFile(env, creator, branch);
-  const next = mutate(structuredClone(file));
-  await gh(env, `/contents/${filePath(creator)}`, {
-    method: 'PUT',
-    body: {
-      message: `Creator portal (${creator}): ${summary}`,
-      content: encodeBase64Utf8(`${JSON.stringify(next, null, 2)}\n`),
-      branch,
-      ...(sha ? { sha } : {}),
-      author: COMMIT_IDENTITY,
-      committer: COMMIT_IDENTITY,
-    },
-  });
-
-  if (!pr) {
-    pr = await gh(env, '/pulls', {
-      method: 'POST',
-      body: {
-        title: `Creator portal: ${creator} build changes`,
-        head: branch,
-        base: BASE,
-        body: `Submitted by the creator through creators.omnilyth.app. Only \`${filePath(creator)}\` changes.\n\nCheck the text and links, then merge to publish (pushing master deploys). To send a note back to the creator's portal, comment on this pull request; it clears when they submit again.`,
-      },
-    });
-  }
-  return pr;
 }
 
 /** POST /api/builds — add a build or edit one; body { slug?, videoUrl, title, description, guides[], subtitle?, ascendancy?, primarySkill? }. */
