@@ -54,10 +54,10 @@ export default function Poe2DiscoveryRibbon() {
         >
           New
         </span>
-        {/* Was `truncate`: at 375px that clipped the "see what's planned" CTA
+        {/* Was `truncate`: at 375px that clipped the "open the PoE 2 tools" CTA
             clean off the row. Wrap instead — two lines beats a dead link. */}
         <span className="min-w-0">
-          <span className="font-semibold text-cyan-100">Path of Exile 2 tools are coming.</span>
+          <span className="font-semibold text-cyan-100">Path of Exile 2 tools are live.</span>
           <span className="text-cyan-300/80 ml-1.5 hidden sm:inline">
             Switch from the top bar any time, or
           </span>
@@ -65,7 +65,7 @@ export default function Poe2DiscoveryRibbon() {
             onClick={jumpToPoe2}
             className="ml-1.5 text-cyan-200 underline underline-offset-2 hover:text-cyan-100"
           >
-            see what's planned
+            open the PoE 2 tools
           </button>
           <span className="text-cyan-300/80">.</span>
         </span>
