@@ -75,6 +75,40 @@
         "expedit",
         "iva"
       ]
+    },
+    {
+      "slug": "iva-iva-s-pyromantic-pact-mana-stack-infernalist-1-0",
+      "title": "Iva's Pyromantic Pact Mana Stack Infernalist 1.0",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-11",
+      "updatedAt": "2026-12-11",
+      "videoId": null,
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Don't play traps or spin 2 win, play infernalist!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "iva",
+        "pyromantic",
+        "pact",
+        "mana",
+        "stack",
+        "infernalist"
+      ]
     }
   ]
 }
