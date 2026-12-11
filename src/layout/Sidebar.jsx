@@ -9,6 +9,7 @@ import { usePinned } from '../contexts/PinnedContext';
 import { useLevelingMode } from '../contexts/LevelingModeContext';
 import { useGame } from '../contexts/GameContext';
 import { useAuth, canSeeModule } from '../contexts/AuthContext';
+import YouTubeCard from '../components/YouTubeCard';
 
 const CATEGORY_ROUTES = {
   'Crafting': '/crafting',
@@ -230,6 +231,9 @@ export default function Sidebar({ open, onClose }) {
             />
           </div>
         </div>
+
+        {/* Featured build + creator — pinned above the nav on every page */}
+        <YouTubeCard variant="sidebar" />
 
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">

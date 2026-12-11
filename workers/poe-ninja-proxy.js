@@ -25,6 +25,10 @@
  */
 
 import { handleAuth } from './auth.js';
+import { handleCreatorApi } from './creatorPortal.js';
+
+// Creator portal API (creators.omnilyth.app/api/*, behind Cloudflare Access).
+const CREATOR_HOST = 'creators.omnilyth.app';
 
 const ALLOWED_ORIGINS = [
   'https://omnilyth.app',
@@ -43,6 +47,7 @@ const RATE_CONFIG = {
   feedback: { limit: 5,  window: 60_000, map: new Map() },
   auth:     { limit: 10, window: 60_000, map: new Map() },
   beacon:   { limit: 120, window: 60_000, map: new Map() },
+  creator:  { limit: 30, window: 60_000, map: new Map() },
 };
 
 function checkRateLimit(route, ip) {
@@ -588,17 +593,53 @@ async function handleFeedback(request, env, origin) {
 //
 // POST /beacon, body (text/plain JSON, sent by navigator.sendBeacon from
 // src/hooks/usePageAnalytics.js): { p: route path, ms: visible dwell time,
-// g: 'poe1'|'poe2', v: 'mobile'|'tablet'|'desktop', e: 'view'|'leave' }.
+// g: 'poe1'|'poe2', v: 'mobile'|'tablet'|'desktop', e: 'view'|'leave'|'click' }.
+// A 'click' record (a promo or outbound link was followed) also carries
+// t: link target id (e.g. 'yt-channel') and s: where on the page it sat
+// (e.g. 'sidebar'); both are short slugs, never URLs. b: the featured
+// build's slug when the link belongs to one.
+// The first 'view' of a page load carries r: the referring site's domain
+// (e.g. 'reddit.com'), or 'direct' when no other site sent the visitor, so
+// a non-empty r also marks the landing page. Only a bare hostname is kept: anything that still
+// parses as a URL is cut to its hostname here as well, 'www.' is dropped,
+// and IP addresses, localhost and our own domains are discarded. It may
+// also carry c: the campaign tag from the link's ?ref= (e.g. a YouTube
+// video id), letters, digits, '-' and '_' only.
 // Writes one data point to the Analytics Engine dataset bound as ANALYTICS.
 // Stores no IP, no cookie, no user id: route, game, viewport class, country
-// (from Cloudflare's edge, two letters) and the dwell time. Silently 204s
-// when the binding is absent so a Worker deployed without it keeps working.
+// (from Cloudflare's edge, two letters), referring domain, campaign tag,
+// build slug and the dwell time.
+// Blobs: 1 path, 2 event, 3 game, 4 viewport, 5 country, 6 click target,
+// 7 click placement, 8 referrer, 9 campaign tag, 10 build slug.
+// Silently 204s when the binding is absent so a Worker deployed without it
+// keeps working.
 
 const BEACON_PATH_RE = /^\/[a-z0-9/_-]{0,120}$/;
 const BEACON_MAX_MS = 30 * 60_000;
 const BEACON_GAMES = ['poe1', 'poe2'];
 const BEACON_VIEWPORTS = ['mobile', 'tablet', 'desktop'];
-const BEACON_EVENTS = ['view', 'leave'];
+const BEACON_EVENTS = ['view', 'leave', 'click'];
+const BEACON_SLUG_RE = /^[a-z0-9-]{1,32}$/;
+const beaconSlug = (v) => (typeof v === 'string' && BEACON_SLUG_RE.test(v) ? v : '');
+const BEACON_BUILD_RE = /^[a-z0-9-]{1,64}$/;
+const BEACON_CAMPAIGN_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const beaconMatch = (re, v) => (typeof v === 'string' && re.test(v) ? v : '');
+const BEACON_HOST_RE = /^(?=.{1,64}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const BEACON_OWN_HOSTS = ['omnilyth.app', 'project-omnilyth.pages.dev'];
+
+function beaconReferrer(v) {
+  if (typeof v !== 'string' || !v || v.length > 512) return '';
+  if (v === 'direct') return 'direct';
+  let host = v.trim().toLowerCase();
+  if (host.includes('/') || host.includes(':')) {
+    try { host = new URL(host).hostname; } catch { return ''; }
+  }
+  host = host.replace(/^www\./, '');
+  if (!BEACON_HOST_RE.test(host)) return '';
+  if (/^[0-9.]+$/.test(host)) return '';
+  if (BEACON_OWN_HOSTS.some((h) => host === h || host.endsWith('.' + h))) return '';
+  return host;
+}
 
 async function handleBeacon(request, env, origin) {
   const ok = new Response(null, { status: 204, headers: corsHeaders(origin, 'POST') });
@@ -613,17 +654,27 @@ async function handleBeacon(request, env, origin) {
     return ok;
   }
 
-  const path = typeof body.p === 'string' ? body.p.toLowerCase() : '';
+  // '/x/' and '/x' are the same page; store one spelling.
+  const rawPath = typeof body.p === 'string' ? body.p.toLowerCase() : '';
+  const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
   if (!BEACON_PATH_RE.test(path)) return ok;
   const event = BEACON_EVENTS.includes(body.e) ? body.e : 'leave';
   const game = BEACON_GAMES.includes(body.g) ? body.g : 'poe1';
   const viewport = BEACON_VIEWPORTS.includes(body.v) ? body.v : 'desktop';
   const ms = Number.isFinite(body.ms) ? Math.min(Math.max(Math.round(body.ms), 0), BEACON_MAX_MS) : 0;
-  const country = (request.cf && typeof request.cf.country === 'string') ? request.cf.country : 'XX';
+  // Two-letter ISO codes plus Cloudflare's own (T1 = Tor); anything else is 'XX'.
+  const cfCountry = request.cf && request.cf.country;
+  const country = typeof cfCountry === 'string' && /^[A-Z][A-Z0-9]$/.test(cfCountry) ? cfCountry : 'XX';
+  const target = event === 'click' ? beaconSlug(body.t) : '';
+  const source = event === 'click' ? beaconSlug(body.s) : '';
+  if (event === 'click' && !target) return ok;
+  const referrer = event === 'view' ? beaconReferrer(body.r) : '';
+  const campaign = event === 'view' && referrer ? beaconMatch(BEACON_CAMPAIGN_RE, body.c) : '';
+  const build = event === 'click' ? beaconMatch(BEACON_BUILD_RE, body.b) : '';
 
   env.ANALYTICS.writeDataPoint({
     indexes: [path],
-    blobs: [path, event, game, viewport, country],
+    blobs: [path, event, game, viewport, country, target, source, referrer, campaign, build],
     doubles: [ms, event === 'view' ? 1 : 0],
   });
   return ok;
@@ -633,6 +684,18 @@ async function handleBeacon(request, env, origin) {
 
 export default {
   async fetch(request, env) {
+    // The creator portal is same-origin with its own login (Cloudflare Access),
+    // so it skips the public CORS/origin rules and checks the Access token instead.
+    const reqUrl = new URL(request.url);
+    if (reqUrl.hostname === CREATOR_HOST) {
+      const noStore = { 'Cache-Control': 'private, no-store' };
+      if (!reqUrl.pathname.startsWith('/api/')) return new Response('Not found', { status: 404, headers: noStore });
+      if (!checkRateLimit('creator', getClientIP(request))) {
+        return new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Content-Type': 'application/json', ...noStore } });
+      }
+      return handleCreatorApi(request, env);
+    }
+
     const origin = getOrigin(request);
     if (!isOriginAllowed(origin)) return jsonError(403, 'Origin not allowed', origin, 'GET, POST');
 

@@ -1,155 +1,59 @@
 {
   "_meta": {
-    "version": "v2-handcurated",
-    "lastUpdated": "2026-05-08",
-    "patch": "0.4",
-    "sourceNote": "Hand-curated from in-game observation + GGG patch notes. Game data is GGG IP under the fan-content policy. Each entry models ONE waystone affix slot — PoE 2 waystone affixes can roll multiple mod lines simultaneously, so `lines` is an array.",
-    "dataShape": {
-      "lines": "string[] — one or more mod text lines that roll together as a single affix slot. # is a number placeholder. Use the exact in-game text minus rolled values.",
-      "regex": "string | null — optional hand-curated unique-substring fragment (preferred for known combos). null = let the algorithmic fragment finder pick automatically.",
-      "affix": "'PREFIX' | 'SUFFIX'"
-    },
-    "knownGaps": [
-      "v2 starter set is conservative — single-line entries dominate. Many real PoE 2 waystone affixes are 2-4 line combos that need verification before encoding.",
-      "Tier values + numeric ranges per affix not yet captured — required for tier-filtering UI and minimum-value regex.",
-      "0.5 changed this pool (11 mods removed, 18 prefix/suffix flips per the 0.5 notes); not yet refreshed. 0.5.5 made no further waystone changes.",
-      "Corrupted-only mods not yet split out as a separate band."
-    ]
+    "source": "Game mod table via repoe-fork/poe2. Mod text (c) Grinding Gear Games.",
+    "patch": "0.5.5",
+    "generatedBy": "scripts/poe2-data/build-waystone-regex.mjs — do not edit by hand",
+    "generatedAt": "2026-12-09"
   },
   "affixes": [
-    {
-      "lines": ["increased Quantity of Items found in this Area"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["increased Rarity of Items found in this Area"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["increased Pack Size"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["increased Magic Monsters"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["increased Rare Monsters"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["increased number of Magic Monster Packs"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["Area contains additional Magic Monsters"],
-      "regex": null,
-      "affix": "PREFIX"
-    },
-    {
-      "lines": ["Players have #% reduced maximum Cold Resistance"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players have #% reduced maximum Fire Resistance"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players have #% reduced maximum Lightning Resistance"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players have #% reduced maximum Chaos Resistance"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters deal extra Damage as Cold"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters deal extra Damage as Fire"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters deal extra Damage as Lightning"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters have increased Critical Hit Chance"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters have increased Critical Damage Bonus"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": [
-        "Monsters have increased Attack Speed",
-        "Monsters have increased Cast Speed",
-        "Monsters have increased Movement Speed"
-      ],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters have increased Stun Threshold"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players cannot Regenerate Mana, Life or Energy Shield"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players have less Recovery Rate of Life and Energy Shield"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players have less Cooldown Recovery Rate"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Players have less Action Speed"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters Penetrate Elemental Resistances"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters fire additional Projectiles"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters reflect Physical Damage"],
-      "regex": null,
-      "affix": "SUFFIX"
-    },
-    {
-      "lines": ["Monsters reflect Elemental Damage"],
-      "regex": null,
-      "affix": "SUFFIX"
-    }
+    {"lines":["Monsters deal #% of Damage as Extra Fire"],"affix":"PREFIX","regex":"tra f","min":["^mon\\D*",".*tra f"]},
+    {"lines":["Monsters deal #% of Damage as Extra Cold"],"affix":"PREFIX","regex":"ra co","min":["^mon\\D*",".*ra co"]},
+    {"lines":["Monsters deal #% of Damage as Extra Lightning"],"affix":"PREFIX","regex":"tra l","min":["^mon\\D*",".*tra l"]},
+    {"lines":["#% increased Monster Damage"],"affix":"PREFIX","regex":"amage$","min":["^",".*% inc"]},
+    {"lines":["Monsters have #% increased Attack, Cast and Movement Speed"],"affix":"PREFIX","regex":"ed at","min":["^mon\\D*",".*ed at"]},
+    {"lines":["Monsters have #% increased Critical Hit Chance","Monsters have +#% Critical Damage Bonus"],"affix":"PREFIX","regex":"sed c","min":["^mon\\D*",".*sed c"]},
+    {"lines":["#% more Monster Life"],"affix":"PREFIX","regex":"ter l","min":["^",".*ter l"]},
+    {"lines":["+#% Monster Elemental Resistances"],"affix":"SUFFIX","regex":"% mon","min":["^\\+",""]},
+    {"lines":["Monsters are Armoured"],"affix":"SUFFIX","regex":"are a"},
+    {"lines":["Monsters are Evasive"],"affix":"SUFFIX","regex":"are e"},
+    {"lines":["Monsters gain #% of maximum Life as Extra maximum Energy Shield"],"affix":"SUFFIX","regex":"f max","min":["^mon\\D*",".*of ma"]},
+    {"lines":["Monsters have #% chance to Poison on Hit"],"affix":"PREFIX","regex":"to po","min":["^mon\\D*",".*to po"]},
+    {"lines":["Monsters have #% chance to inflict Bleeding on Hit"],"affix":"PREFIX","regex":"to in","min":["^mon\\D*",".*to in"]},
+    {"lines":["Monsters have #% increased Stun Threshold","Monsters have #% increased Ailment Threshold"],"affix":"SUFFIX","regex":"tun t","min":["^mon\\D*",".*tun t"]},
+    {"lines":["Monsters Break Armour equal to #% of Physical Damage dealt"],"affix":"PREFIX","regex":"ers b","min":["^mon\\D*",".*of ph"]},
+    {"lines":["Monsters have #% increased Accuracy Rating"],"affix":"PREFIX","regex":"ed ac","min":["^mon\\D*",".*ed ac"]},
+    {"lines":["Monsters deal #% of Damage as Extra Chaos"],"affix":"PREFIX","regex":"ra ch","min":["^mon\\D*",".*ra ch"]},
+    {"lines":["Monsters have #% increased Stun Buildup"],"affix":"PREFIX","regex":"tun b","min":["^mon\\D*",".*tun b"]},
+    {"lines":["Monster have #% increased Elemental Ailment Application"],"affix":"SUFFIX","regex":"ter h","min":["^mon\\D*",".*sed e"]},
+    {"lines":["Players are periodically Cursed with Enfeeble"],"affix":"SUFFIX","regex":"th en"},
+    {"lines":["Players are periodically Cursed with Temporal Chains"],"affix":"SUFFIX","regex":"ith t"},
+    {"lines":["Players are periodically Cursed with Elemental Weakness"],"affix":"SUFFIX","regex":"th el"},
+    {"lines":["Area has patches of Ignited Ground"],"affix":"SUFFIX","regex":"of ig"},
+    {"lines":["Area has patches of Chilled Ground"],"affix":"SUFFIX","regex":"of ch"},
+    {"lines":["Area has patches of Shocked Ground"],"affix":"SUFFIX","regex":"hocke"},
+    {"lines":["Monster Damage Penetrates #% Elemental Resistances"],"affix":"PREFIX","regex":"age p","min":["^mon\\D*",".*% ele"]},
+    {"lines":["-#% maximum Player Resistances"],"affix":"SUFFIX","regex":"% max","min":["^-",""]},
+    {"lines":["Players gain #% reduced Flask Charges"],"affix":"SUFFIX","regex":"ced f","min":["^pla\\D*",".*% red"]},
+    {"lines":["Players have #% less Recovery Rate of Life and Energy Shield"],"affix":"SUFFIX","regex":"ess r","min":["^pla\\D*",".*ess r"]},
+    {"lines":["Players have #% less Cooldown Recovery Rate"],"affix":"SUFFIX","regex":"ess c","min":["^pla\\D*",".*ess c"]},
+    {"lines":["Monsters take #% reduced Extra Damage from Critical Hits"],"affix":"SUFFIX","regex":"ers t","min":["^mon\\D*",".*% red"]},
+    {"lines":["#% less effect of Curses on Monsters"],"affix":"SUFFIX","regex":"ess e","min":["^",".*% les"]},
+    {"lines":["Area contains # additional Abysses","Area is overrun by the Abyssal","# additional Rare Monsters are spawned from Abysses"],"affix":"PREFIX","desecrated":true,"regex":"rea i","min":["^",".*addit"]},
+    {"lines":["Area contains # additional Abysses"],"affix":"PREFIX","desecrated":true,"regex":"nal a","min":["^are\\D*",""]},
+    {"lines":["Abysses spawn #% increased Monsters"],"affix":"PREFIX","desecrated":true,"regex":"ses s","min":["^aby\\D*",".*sed m"]},
+    {"lines":["Abyssal Monsters grant #% increased Experience"],"affix":"PREFIX","desecrated":true,"regex":"rs gr","min":["^aby\\D*",".*sed e"]},
+    {"lines":["Abysses lead to an Abyssal Depths"],"affix":"PREFIX","desecrated":true,"regex":"sal d"},
+    {"lines":["Abysses lead to an Abyssal Boss"],"affix":"PREFIX","desecrated":true,"regex":"sal b"},
+    {"lines":["Abyss Cracks have #% chance to spawn all Monsters as at least Magic","Abyss Pits have #% chance to spawn all Monsters as at least Magic"],"affix":"PREFIX","desecrated":true,"regex":"yss c","min":["^aby\\D*",".*% cha"]},
+    {"lines":["Abyssal Monsters have increased Difficulty and Reward for each closed Pit"],"affix":"PREFIX","desecrated":true,"regex":"ave i"},
+    {"lines":["Area contains an additional Incubator Queen"],"affix":"PREFIX","desecrated":true,"regex":"ins a"},
+    {"lines":["Area has patches of Mana Siphoning Ground"],"affix":"SUFFIX","desecrated":true,"regex":"f man"},
+    {"lines":["Natural Rare Monsters in Area have # extra Abyssal Modifier"],"affix":"PREFIX","desecrated":true,"regex":"a hav","min":["^nat\\D*",""]},
+    {"lines":["Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence","Players steal the Eaten Souls of Slain Rare Monsters in Area"],"affix":"SUFFIX","desecrated":true,"regex":"rea e"},
+    {"lines":["Abyss Pits in Area always have Rewards"],"affix":"PREFIX","desecrated":true,"regex":"its i"},
+    {"lines":["Monsters inflict # Grasping Vine on Hit"],"affix":"SUFFIX","desecrated":true,"regex":"s inf","min":["^mon\\D*",".*grasp"]},
+    {"lines":["Players have #% less Movement and Skill Speed for each time they've used a Skill Recently"],"affix":"SUFFIX","desecrated":true,"regex":"ess m","min":["^pla\\D*",".*ess m"]},
+    {"lines":["Players and their Minions deal no damage for # out of every # seconds"],"affix":"SUFFIX","desecrated":true,"regex":"rs an","min":["^pla\\D*",".*out o"]},
+    {"lines":["Players are Marked for Death for # seconds","after killing a Rare or Unique monster"],"affix":"SUFFIX","desecrated":true,"regex":"e mar"}
   ]
 }

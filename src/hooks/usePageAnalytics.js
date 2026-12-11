@@ -4,8 +4,13 @@
  * Sends one 'view' beacon when a route is entered and one 'leave' beacon with
  * the time the page was actually visible (tab hidden time is excluded) when
  * the route changes or the tab is hidden. Payload: route path, dwell ms,
- * game, viewport class. No cookies, no storage, no user or session id; the
- * Worker (workers/poe-ninja-proxy.js handleBeacon) adds only the country.
+ * game, viewport class. The first view of a visit also carries the referring
+ * site's domain when the visitor came from another site (hostname only, never
+ * the URL, path or query), and the link's campaign tag when the address had
+ * one (`?ref=<tag>`, e.g. the YouTube video id in a video description; the
+ * tag is then removed from the address bar). No cookies, no storage, no user
+ * or session id; the Worker (workers/poe-ninja-proxy.js handleBeacon) adds
+ * only the country.
  *
  * Off in dev unless VITE_ANALYTICS_DEV=1. Off when the browser sends Global
  * Privacy Control or Do Not Track, or when the visitor opted out on the
@@ -64,11 +69,62 @@ function send(payload) {
   }
 }
 
+// The active game, kept for trackClick (which runs outside the hook).
+let currentGame = 'poe1';
+
+// document.referrer stays the same across in-app navigation, so it is sent
+// with the first view of the page load only.
+let referrerSent = false;
+
+function referrerDomain() {
+  try {
+    if (!document.referrer) return '';
+    const host = new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, '');
+    return host === window.location.hostname.replace(/^www\./, '') ? '' : host;
+  } catch {
+    return '';
+  }
+}
+
+// Campaign tag from a shared link: omnilyth.app/...?ref=<tag>. Letters,
+// digits, '-' and '_' only (YouTube video ids fit), 40 characters max.
+const REF_RE = /^[A-Za-z0-9_-]{1,40}$/;
+
+/** Read ?ref= from the address, then drop it so a copied link doesn't carry it on. */
+function takeRefTag() {
+  try {
+    const url = new URL(window.location.href);
+    const ref = url.searchParams.get('ref');
+    if (ref === null) return '';
+    url.searchParams.delete('ref');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    return REF_RE.test(ref) ? ref : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Record that a promo or outbound link was followed. `target` names the link
+ * ('yt-channel', 'yt-subscribe', 'yt-video', 'mob-guide', 'mob-profile',
+ * 'featured-build'); `source` names where it sat ('sidebar', 'dashboard',
+ * 'build-page'); `build` is the featured build's slug when the link belongs
+ * to one. Lowercase slugs, 32 characters max (build slugs 64). Same rules as
+ * page views: nothing is sent when opted out, under GPC/DNT, or in dev.
+ */
+export function trackClick(target, source, build) {
+  if (!ENABLED) return;
+  const click = { p: window.location.pathname, ms: 0, g: currentGame, v: viewportClass(), e: 'click', t: target, s: source };
+  if (build) click.b = build;
+  send(click);
+}
+
 export default function usePageAnalytics(game) {
   const { pathname } = useLocation();
   const state = useRef({ path: null, visibleSince: null, accumulated: 0 });
   const gameRef = useRef(game);
   gameRef.current = game;
+  currentGame = game;
 
   const flush = () => {
     const s = state.current;
@@ -87,7 +143,15 @@ export default function usePageAnalytics(game) {
     s.path = pathname;
     s.accumulated = 0;
     s.visibleSince = document.visibilityState === 'visible' ? Date.now() : null;
-    send({ p: pathname, ms: 0, g: gameRef.current, v: viewportClass(), e: 'view' });
+    const view = { p: pathname, ms: 0, g: gameRef.current, v: viewportClass(), e: 'view' };
+    if (!referrerSent) {
+      referrerSent = true;
+      // Marks this as the landing view: 'direct' when no other site sent them.
+      view.r = referrerDomain() || 'direct';
+      const ref = takeRefTag();
+      if (ref) view.c = ref;
+    }
+    send(view);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 

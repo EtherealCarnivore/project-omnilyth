@@ -1,11 +1,13 @@
 /**
  * Poe2BuildCard.jsx — list-item card for the /poe2/builds index grid.
  *
- * Shows: title, creator chip, ascendancy + primary-skill badges,
- * last-verified-patch (staleness signal), and (when available) the
- * video thumbnail from YouTube's i.ytimg.com CDN.
+ * Shows: title, creator chip, ascendancy + primary-skill badges, a patch
+ * badge (cyan when current, amber "Made for <patch>" when `stale`), and
+ * (when available) the video thumbnail from YouTube's i.ytimg.com CDN.
+ * A click reports 'build-card' from 'builds-index' to the page statistics.
  */
 import { Link } from 'react-router-dom';
+import { trackClick } from '../hooks/usePageAnalytics';
 
 function thumbnailFor(videoUrl) {
   if (!videoUrl) return null;
@@ -18,13 +20,14 @@ function thumbnailFor(videoUrl) {
   return null;
 }
 
-export default function Poe2BuildCard({ build }) {
+export default function Poe2BuildCard({ build, stale = false }) {
   const thumb = thumbnailFor(build.video);
   const isOfficial = build.creator?.kind === 'official';
 
   return (
     <Link
       to={`/poe2/builds/${build.slug}`}
+      onClick={() => trackClick('build-card', 'builds-index', build.slug)}
       className="group block bg-zinc-900/60 backdrop-blur-sm border border-white/[0.06] hover:border-cyan-500/40 rounded-lg overflow-hidden transition-colors"
     >
       {/* Thumbnail or fallback gradient block */}
@@ -42,6 +45,15 @@ export default function Poe2BuildCard({ build }) {
               {isOfficial ? 'Reference' : 'No video'}
             </span>
           </div>
+        )}
+        {build.patch && (
+          <span
+            className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+              stale ? 'bg-amber-950/90 text-amber-200 border border-amber-500/40' : 'bg-cyan-950/90 text-cyan-200 border border-cyan-500/40'
+            }`}
+          >
+            {stale ? `Made for ${build.patch}` : `PoE 2 · ${build.patch}`}
+          </span>
         )}
       </div>
 
@@ -72,9 +84,11 @@ export default function Poe2BuildCard({ build }) {
           <span className="min-w-0 text-[11px] text-zinc-500 truncate">
             {build.creator?.name || 'Unknown creator'}
           </span>
-          <span className="shrink-0 text-[10px] text-zinc-600">
-            v: {build.lastVerifiedPatch}
-          </span>
+          {!build.patch && (
+            <span className="shrink-0 text-[10px] text-zinc-500">
+              v: {build.lastVerifiedPatch}
+            </span>
+          )}
         </div>
       </div>
     </Link>

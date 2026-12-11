@@ -127,7 +127,20 @@ export default function PrivacyPage() {
             <li>Which game mode was active (PoE 1 or PoE 2)</li>
             <li>Screen size class (mobile, tablet or desktop)</li>
             <li>Your country, as two letters, added by Cloudflare's network</li>
+            <li>
+              On the first page of a visit only: the name of the site that linked you here
+              (for example <code>reddit.com</code>), or "direct". Only the site name is kept,
+              never the address of the page you came from. If the link you followed carried a
+              tag (an address ending in <code>?ref=</code>, for example the id of the YouTube
+              video whose description linked here), that tag is kept too, and then removed
+              from the address bar.
+            </li>
           </ul>
+          <p className="mt-2">
+            When you follow a featured-creator or featured-build link (for example to
+            YouTube or Mobalytics), one more record of the same kind is sent, naming which
+            link it was, where on the page it sat and which featured build it belongs to.
+          </p>
           <p className="mt-2">
             No IP address, cookie, user ID, session ID or browser fingerprint is stored,
             and records can't be joined into a history of one person. Statistics are kept
@@ -175,7 +188,7 @@ export default function PrivacyPage() {
           <p>Some tools fetch publicly available data from external services:</p>
           <ul className="list-disc list-inside space-y-1 ml-4">
             <li><strong>poe.ninja</strong> — Public item price data (no user info sent)</li>
-            <li><strong>web.poecdn.com</strong> — Official GGG CDN for gem/item icons</li>
+            <li><strong>web.poecdn.com</strong> — Official GGG CDN for gem/item icons and PoE 2 passive tree art (loaded directly by your browser)</li>
             <li><strong>poewiki.net</strong> — Patch notes via MediaWiki API</li>
             <li><strong>pathofexile.com</strong> — Trade search links (opened in your browser)</li>
           </ul>
@@ -264,6 +277,12 @@ export default function PrivacyPage() {
             name="Pako"
             description="zlib compression for atlas tree URL sharing."
             href="https://github.com/nodeca/pako"
+          />
+          <CreditRow
+            name="poe2-build-forge"
+            author="chesler410"
+            description="Gem and unique names for PoE 2 .build files."
+            href="https://github.com/chesler410/poe2-build-forge"
           />
         </LicenseSection>
 

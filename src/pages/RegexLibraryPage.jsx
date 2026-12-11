@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRegexLibrary } from '../hooks/useRegexLibrary';
+import { useGame } from '../contexts/GameContext';
+import SuggestedRegexes from '../components/SuggestedRegexes';
 
 export default function RegexLibraryPage() {
-  const { patterns, remove, clear, storageInfo } = useRegexLibrary();
+  const { game } = useGame();
+  const { patterns, remove, clearAll, storageInfo } = useRegexLibrary();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTool, setFilterTool] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
@@ -37,7 +40,7 @@ export default function RegexLibraryPage() {
 
   // Clear all patterns
   const handleClearAll = () => {
-    clear();
+    clearAll();
     setShowClearConfirm(false);
   };
 
@@ -67,6 +70,8 @@ export default function RegexLibraryPage() {
           Patterns are stored locally in your browser.
         </p>
       </div>
+
+      {game === 'poe2' && <SuggestedRegexes />}
 
       {/* Storage Info */}
       <div className="glass-card rounded-xl p-4 sm:p-5 space-y-3">
@@ -216,7 +221,7 @@ export default function RegexLibraryPage() {
                       {pattern.toolLabel}
                     </span>
                     <span className="text-xs text-zinc-500">
-                      {formatDate(pattern.created)}
+                      {formatDate(pattern.createdAt)}
                     </span>
                   </div>
                 </div>

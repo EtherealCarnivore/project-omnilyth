@@ -12,14 +12,15 @@
  * If no short substring disambiguates (mods are near-duplicates like
  * "increased Rare Monsters" vs "increased number of Rare Monsters"), we
  * fall back to anchor variants (^prefix, suffix$) and finally the full
- * text. The result is packed into chunks ≤ MAX_LEN chars (50 by default,
+ * text. The result is packed into chunks ≤ MAX_LEN chars (250 by default,
  * configurable for the rare longer-stash-search use case).
  *
  * Pure function. Generic over mod source — same helper drives Item Mod
  * Regex + Waystone Mod Regex + future PoE 2 stash-search-shaped tools.
  */
 
-export const DEFAULT_MAX_LEN = 50;
+// Verified in-game 2026-12-10: the stash and vendor search boxes both accept 250.
+export const DEFAULT_MAX_LEN = 250;
 
 /**
  * Convert a minimum integer threshold into a regex matching any integer ≥ n.
@@ -31,12 +32,12 @@ export const DEFAULT_MAX_LEN = 50;
  * exact threshold) at no length cost.
  *
  * Examples:
- *   regexForMin(30)             → "[4-9]\\d|3[0-9]|\\d{3}"
+ *   regexForMin(30)             → "[4-9]\\d|3\\d|\\d{3}"
  *   regexForMin(33)             → "[4-9]\\d|3[3-9]|\\d{3}"
- *   regexForMin(33, true)       → "[4-9]\\d|3[0-9]|\\d{3}"  (rounded → 30)
+ *   regexForMin(33, true)       → "[4-9]\\d|3\\d|\\d{3}"  (rounded → 30)
  */
 export function regexForMin(n, round10 = false) {
-  let v = n;
+  let v = Math.ceil(n);
   if (round10) v = Math.floor(v / 10) * 10;
   if (v <= 0) return '\\d+';
   if (v > 999) return String(v);
@@ -49,15 +50,39 @@ export function regexForMin(n, round10 = false) {
   for (let i = 0; i < k; i++) {
     const d = Number(s[i]);
     if (i === k - 1) {
-      parts.push(`${prefix}[${d}-9]`);
+      parts.push(`${prefix}${digitFrom(d)}`);
     } else if (d < 9) {
-      parts.push(`${prefix}[${d + 1}-9]${'\\d'.repeat(k - i - 1)}`);
+      parts.push(`${prefix}${digitFrom(d + 1)}${'\\d'.repeat(k - i - 1)}`);
     }
     prefix += s[i];
   }
-  if (k < 3) parts.push(`\\d{${k + 1},3}`);
+  // Any longer number is larger. Matching its first k + 1 digits is enough.
+  parts.push(`\\d{${k + 1}}`);
 
   return parts.length === 1 ? parts[0] : parts.join('|');
+}
+
+/** One digit, d or higher. */
+function digitFrom(d) {
+  if (d === 0) return '\\d';
+  return d === 9 ? '9' : `[${d}-9]`;
+}
+
+/**
+ * Pattern for "this line, with its first value at least `min`".
+ *
+ * The in-game search also reads the hidden roll range, so the line is
+ * "+45(40-49) to maximum Life" (checked in-game 2026-12-10). A bare
+ * "number.*text" would match on the range's 49 instead of the rolled 45, so
+ * the number is always tied to the first one on the line.
+ *
+ * `bounds` is the generated [before, after] pair from the mod data; without
+ * one, the number is the first on the line and `frag` follows it.
+ */
+function withMin(frag, bounds, min, round10) {
+  const num = `(${regexForMin(min, round10)})`;
+  if (bounds) return bounds[0] + num + bounds[1];
+  return `^\\D*${num}.*${frag}`;
 }
 
 /** Strip `#` placeholders + collapse whitespace. */
@@ -121,8 +146,9 @@ export function shortestUniqueFragment(target, others) {
  * including the surrounding double-quotes — so the budget is maxLen − 2 of
  * payload per chunk.
  */
-function packChunks(fragments, maxLen) {
-  const budget = maxLen - 2; // surrounding quotes
+function packChunks(fragments, maxLen, exclude, groups = []) {
+  const open = `${groups.map((g) => `${g} `).join('')}${exclude ? '"!' : '"'}`;
+  const budget = maxLen - open.length - 1;
   const chunks = [];
   let current = [];
   let currentLen = 0;
@@ -133,14 +159,14 @@ function packChunks(fragments, maxLen) {
       current.push(frag);
       currentLen += sep + frag.length;
     } else {
-      if (current.length) chunks.push(`"${current.join('|')}"`);
+      if (current.length) chunks.push(`${open}${current.join('|')}"`);
       // Single fragment longer than the budget: ship it alone (will exceed
       // limit but is the user's signal that the mod text is too generic).
       current = [frag];
       currentLen = frag.length;
     }
   }
-  if (current.length) chunks.push(`"${current.join('|')}"`);
+  if (current.length) chunks.push(`${open}${current.join('|')}"`);
   return chunks;
 }
 
@@ -161,12 +187,16 @@ function packChunks(fragments, maxLen) {
  * @param {Array} pool     - The full pool (selected + the rest). Used to
  *                           compute disambiguating fragments for entries
  *                           without a precomputed `regex`.
- * @param {{maxLen?:number}} options
+ * @param {{maxLen?:number, round10?:boolean, exclude?:boolean, all?:boolean, groups?:string[]}} options
+ *        exclude: highlight items with none of the selected mods (`"!a|b"`).
+ *        all: highlight items with every selected mod (`"a" "b"`).
+ *        groups: extra quoted groups every pattern must also satisfy (AND).
  * @returns {string[]} One or more quoted patterns, each ≤ maxLen chars.
  */
 export function generateRegex(selected, pool, options = {}) {
   const { maxLen = DEFAULT_MAX_LEN } = options;
-  if (!selected || !selected.length) return [];
+  const groups = options.groups ?? [];
+  if (!selected || !selected.length) return groups.length ? [groups.join(' ')] : [];
 
   // Normalize input: flat mods become single-line affixes for uniform
   // handling downstream.
@@ -193,22 +223,21 @@ export function generateRegex(selected, pool, options = {}) {
       }
       frag = best || affix.lines[0];
     }
-    // If the user set a minValue threshold for this affix, prepend the
-    // numeric-range regex + `.*` so the pattern matches "value ≥ min" then
-    // anything then the disambiguating fragment.
     if (typeof affix.minValue === 'number' && affix.minValue > 0) {
-      frag = `${regexForMin(affix.minValue, options.round10)}.*${frag}`;
+      frag = withMin(frag, affix.min, affix.minValue, options.round10);
     }
     return frag;
   });
 
-  return packChunks(fragments, maxLen);
+  // AND can't be split over several searches, so it may run past maxLen.
+  if (options.all) return [[...groups, ...fragments.map((f) => `"${f}"`)].join(' ')];
+  return packChunks(fragments, maxLen, options.exclude, groups);
 }
 
 /** Coerce a flat mod or a waystone-style affix into a uniform shape. */
 function toAffix(item) {
   if (Array.isArray(item.lines)) return item; // already an affix
-  return { lines: [item.text], regex: null, affix: item.affix, minValue: item.minValue };
+  return { ...item, lines: [item.text] };
 }
 
 /** Stable identity for affix dedup. */

@@ -44,6 +44,27 @@ function loadState() {
   }
 }
 
+// Named searches the user saved. localStorage, no expiry — they stay until the
+// user deletes them or clears site data.
+const SAVED_KEY = 'omnilyth_merc_saved_v1';
+
+function loadSaved() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((e) => e && e.name && e.state) : [];
+  } catch {
+    return [];
+  }
+}
+
+const searchState = (s) => ({
+  archetype: s.archetype,
+  status: s.status,
+  wanted: s.wanted,
+  excludedSkills: s.excludedSkills,
+  excludedFamilies: s.excludedFamilies,
+});
+
 const matches = (text, q) => text.toLowerCase().includes(q.trim().toLowerCase());
 
 function Card({ title, hint, children, right }) {
@@ -181,6 +202,124 @@ function WantedSkill({ entry, excludedFamilies, onChange, onRemove, onExclude })
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Save the current search under a name, load or delete saved ones, and wipe
+ * them all behind an inline confirmation.
+ */
+function SavedSearches({ current, defaultName, canSave, onLoad }) {
+  const [saved, setSaved] = useState(loadSaved);
+  const [name, setName] = useState('');
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [note, setNote] = useState('');
+
+  const persist = (list) => {
+    setSaved(list);
+    try {
+      if (list.length) localStorage.setItem(SAVED_KEY, JSON.stringify(list));
+      else localStorage.removeItem(SAVED_KEY);
+      return true;
+    } catch {
+      setNote('Browser storage is unavailable — searches can’t be saved here.');
+      return false;
+    }
+  };
+
+  const save = () => {
+    const finalName = name.trim() || defaultName;
+    const entry = { name: finalName, savedAt: new Date().toISOString(), state: searchState(current) };
+    const replaced = saved.some((e) => e.name === finalName);
+    if (persist([entry, ...saved.filter((e) => e.name !== finalName)])) {
+      setNote(replaced ? `Updated “${finalName}”.` : `Saved “${finalName}”.`);
+    }
+    setName('');
+  };
+
+  return (
+    <Card
+      title="Saved searches"
+      hint="Stored in this browser only, no expiry."
+      right={saved.length > 0 && !confirmAll && (
+        <button type="button" onClick={() => setConfirmAll(true)} className="text-xs text-zinc-500 hover:text-red-300 min-h-8 px-2">
+          Delete all
+        </button>
+      )}
+    >
+      {confirmAll && (
+        <div role="alertdialog" aria-labelledby="merc-del-all" className="mb-3 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs">
+          <p id="merc-del-all" className="text-red-200">
+            This permanently deletes all {saved.length} saved search{saved.length === 1 ? '' : 'es'} from this browser.
+            They can’t be recovered — you’ll have to build them again.
+          </p>
+          <div className="flex gap-2 mt-2">
+            <button
+              type="button"
+              onClick={() => { persist([]); setConfirmAll(false); setNote('All saved searches deleted.'); }}
+              className="flex-1 min-h-8 rounded-md border border-red-500/50 bg-red-500/20 text-red-200 font-semibold hover:bg-red-500/30"
+            >
+              Delete permanently
+            </button>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setConfirmAll(false)}
+              className="flex-1 min-h-8 rounded-md border border-white/[0.08] text-zinc-300 hover:text-white"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={(e) => { e.preventDefault(); if (canSave) save(); }} className="flex gap-1.5">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={defaultName}
+          aria-label="Name for this search"
+          maxLength={80}
+          className="flex-1 min-w-0 min-h-9 px-3 rounded-md bg-zinc-950/60 border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-teal-500/50"
+        />
+        <button
+          type="submit"
+          disabled={!canSave}
+          className="min-h-9 px-3 rounded-md text-xs border border-teal-500/40 text-teal-300 hover:bg-teal-500/10 disabled:opacity-40"
+        >
+          Save
+        </button>
+      </form>
+      {note && <p className="text-[11px] text-zinc-400 mt-1.5" role="status">{note}</p>}
+
+      {saved.length > 0 ? (
+        <ul className="mt-3 space-y-1.5 max-h-72 overflow-y-auto">
+          {saved.map((e) => (
+            <li key={e.name} className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => { onLoad(e.state); setNote(`Loaded “${e.name}”.`); }}
+                className="flex-1 min-w-0 min-h-8 px-2.5 rounded-md text-left text-xs bg-zinc-800/40 border border-white/[0.04] text-zinc-300 hover:text-amber-300 hover:border-amber-500/40"
+                title={`Saved ${new Date(e.savedAt).toLocaleString()} — click to load`}
+              >
+                <span className="block truncate">{e.name}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => persist(saved.filter((x) => x.name !== e.name))}
+                className="min-h-8 px-2 text-xs text-zinc-500 hover:text-red-300"
+                aria-label={`Delete saved search ${e.name}`}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-zinc-500 mt-3">No saved searches yet.</p>
+      )}
+    </Card>
   );
 }
 
@@ -506,7 +645,7 @@ export default function MercenaryTradeSearch() {
           </Card>
         </div>
 
-        <aside className="lg:sticky lg:top-4 self-start">
+        <aside className="lg:sticky lg:top-4 self-start space-y-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
           <Card title="Search">
             <label className="block text-xs text-zinc-400 mb-1" htmlFor="merc-status">Listing</label>
             <select
@@ -581,6 +720,14 @@ export default function MercenaryTradeSearch() {
               </div>
             )}
           </Card>
+
+          <SavedSearches
+            current={state}
+            canSave={!empty}
+            defaultName={state.wanted.map((w) => skillById.get(w.skillId)?.name ?? w.skillId).join(' + ')
+              || (state.archetype ? `${state.archetype} search` : 'Exclusions only')}
+            onLoad={(s) => patch({ ...EMPTY, ...s, wanted: (s.wanted ?? []).map(migrateWanted) })}
+          />
         </aside>
       </div>
 

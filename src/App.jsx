@@ -6,7 +6,7 @@
  * A Java HFT dev wrote this and yes, I miss public static void main(String[] args).
  * My order router has fewer nested layers than this component tree.
  */
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { GameProvider } from './contexts/GameContext';
 import { LeagueProvider } from './contexts/LeagueContext';
 import { PricesProvider } from './contexts/PricesContext';
@@ -69,6 +69,8 @@ export default function App() {
               <Route path="/poe2" element={<Poe2HomePage />} />
               <Route path="/poe2/runes-of-aldur" element={<RunesOfAldurPage />} />
               {/* Category overview pages */}
+              {/* Merged into Item Regex 2026-12-10; keeps old links and bookmarks working. */}
+              <Route path="/poe2/leveling/vendor-regex" element={<Navigate to="/poe2/crafting/item-regex" replace />} />
               <Route path="/crafting" element={<CraftingOverviewPage />} />
               <Route path="/atlas" element={<AtlasOverviewPage />} />
               <Route path="/build" element={<BuildPlanningOverviewPage />} />

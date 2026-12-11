@@ -21,7 +21,9 @@ export default function CrossGameBanner() {
   // Find the registry entry that matches the current path. If none, the
   // route isn't a registered tool (it's an overview page, the home, etc.)
   // — no banner needed.
-  const currentMod = modules.find(m => m.route === location.pathname);
+  const currentMod = modules.find(m =>
+    m.route === location.pathname ||
+    (m.dynamicChildren && location.pathname.startsWith(`${m.route}/`)));
   if (!currentMod) return null;
 
   const toolGames = currentMod.games || ['poe1'];

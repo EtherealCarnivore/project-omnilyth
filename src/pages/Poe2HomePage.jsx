@@ -1,16 +1,22 @@
 /*
  * Poe2HomePage.jsx — Path of Exile 2 landing page.
  *
- * Refreshed 2026-10-23 for patch 0.5.5: Forbidden Rites is the current
- * league (launched 2026-09-04), Runes of Aldur still runs and its content is
- * core, and both end at 1.0 on 2026-12-11. Sources: forum threads 4000864
- * (0.5.5 notes) and 3999366 (1.0 date).
+ * Refreshed 2026-12-09 for 1.0: Forbidden Rites and Runes of Aldur ended on
+ * 2026-12-07 (thread 4023015) and 1.0 launches on 2026-12-11 (PST) with the
+ * Conquerors of Wraeclast league, the Duelist and the Shadow, six acts and no
+ * Interludes (1.0 notes, thread 4023062 → maxroll mirror). GGG has not given a
+ * launch hour, so LAUNCH_AT is the latest plausible slot (1 PM PST) — the copy
+ * switches to "live" no earlier than the real launch.
  */
 import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
+import YouTubeCard from '../components/YouTubeCard';
+
+const LAUNCH_AT = Date.parse('2026-12-11T21:00:00Z');
 
 export default function Poe2HomePage() {
   const { setGame } = useGame();
+  const live = Date.now() >= LAUNCH_AT;
 
   return (
     <div className="space-y-8">
@@ -19,52 +25,53 @@ export default function Poe2HomePage() {
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
-            Path of Exile 2 · 0.5.5
+            Path of Exile 2 · 1.0
           </span>
           <h1 className="text-3xl sm:text-4xl font-bold text-zinc-100 mt-4 leading-tight">
-            Forbidden Rites is live.
+            {live ? 'Path of Exile 2 1.0 is live.' : 'Path of Exile 2 1.0 launches December 11.'}
           </h1>
           <p className="text-zinc-400 mt-3 text-base leading-relaxed">
-            Patch 0.5.5 launched the Forbidden Rites league on 2026-09-04. Runes of
-            Aldur still runs alongside it, and its content is now part of the base
-            game. Both leagues end when{' '}
-            <span className="text-zinc-200 font-medium">1.0 arrives on 2026-12-11</span>{' '}
-            with the Duelist.
+            The full release brings the{' '}
+            <span className="text-zinc-200 font-medium">Conquerors of Wraeclast</span>{' '}
+            league, the Duelist and the Shadow, and a six-act campaign with the
+            Interludes removed. Forbidden Rites and Runes of Aldur ended on 2026-12-07.
           </p>
         </div>
       </div>
 
+      <YouTubeCard variant="dashboard" />
+
       {/* Current patch */}
       <section>
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-3">
-          <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">In the current patch</h2>
+          <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">In 1.0</h2>
           <Link
             to="/poe2/runes-of-aldur"
             className="text-xs text-cyan-400/80 hover:text-cyan-300 motion-safe:transition-colors"
           >
-            Patch 0.5 breakdown &rarr;
+            Previous patch (0.5) &rarr;
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <HighlightCard
             label="League"
-            value="Forbidden Rites"
-            note="A Ritual in every campaign area plus boss Ritual clusters. Sacred Blooms open the Viridian Wildwood on the Atlas."
+            value="Conquerors of Wraeclast"
+            note={live ? 'The 1.0 challenge league, in softcore, hardcore and SSF.' : 'Starts December 11 (PST) in softcore, hardcore and SSF.'}
           />
           <HighlightCard
-            label="Endgame"
-            value="Trial of Chaos"
-            note="Trial of Chaos is overhauled and 17 new Soul Cores join the pool."
+            label="New classes"
+            value="Duelist · Shadow"
+            note="Two new classes, each with their own ascendancies."
           />
           <HighlightCard
-            label="Now core"
-            value="Runes of Aldur"
-            note="Expedition, runes and Runic Ward stay in the game. Outside the Runes of Aldur league, campaign Expeditions start at Act 4."
+            label="Campaign"
+            value="Six acts"
+            note="Acts 5 and 6 are new and the Interludes are gone."
           />
           <HighlightCard
-            label="Next"
-            value="1.0 · Dec 11"
-            note="Full release with the Duelist. Both current leagues end that day."
+            label="Atlas"
+            value="New Atlas tree"
+            note="The Atlas passive tree is rebuilt for 1.0."
           />
         </div>
       </section>
@@ -75,13 +82,13 @@ export default function Poe2HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <AvailableCard
             to="/poe2/crafting/item-regex"
-            title="Item Mod Regex"
-            desc="Generate stash-search regex over the PoE 2 item mod pool. v1 covers ~10–18 common affixes per item type; refresh against full pool post-launch."
+            title="Item Regex"
+            desc="Find gear by its mods, at vendors or in your stash. Ready-made leveling searches included."
           />
           <AvailableCard
             to="/poe2/atlas/waystone-regex"
             title="Waystone Mod Regex"
-            desc="Pick the waystone mods to filter for and get a stash-search pattern. Covers a starter set of the waystone mod pool."
+            desc="Find or avoid any waystone mod, and filter by tier, drop chance, rarity and pack size."
           />
           <AvailableCard
             to="/poe2/build/anointing"
@@ -89,14 +96,19 @@ export default function Poe2HomePage() {
             desc="Find the three Liquid Emotions for any passive tree notable, or work backwards from the emotions you have."
           />
           <AvailableCard
-            to="/poe2/leveling/vendor-regex"
-            title="Vendor Leveling Regex"
-            desc="Vendor-window search patterns for leveling gear such as movement speed and resistances."
-          />
-          <AvailableCard
             to="/poe2/leveling/mode"
             title="Leveling Mode"
-            desc="Act-by-act campaign guide across the four acts and three interludes."
+            desc="Act-by-act campaign tracker for Acts 1–4. Acts 5 and 6 follow once 1.0 is out."
+          />
+          <AvailableCard
+            to="/poe2/build/passive-tree"
+            title="Passive Tree Planner"
+            desc="Plan a tree, or load a .build file and see its passives, skills and gear level by level. Uses the 0.5.5 tree for now."
+          />
+          <AvailableCard
+            to="/poe2/build/file-lint"
+            title="Build File Checker"
+            desc="Check a .build file for mistakes and see how its notes look in game."
           />
           <AvailableCard
             to="/poe2/builds"
@@ -112,7 +124,7 @@ export default function Poe2HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
           <ComingSoonCard
             title="Atlas Tree Planner"
-            desc="Plan and share allocations across 300+ nodes plus the three Atlas Master sub-trees."
+            desc="Plan and share allocations on the 1.0 Atlas passive tree."
             tag="Flagship"
             tagAccent="amber"
           />
@@ -125,11 +137,6 @@ export default function Poe2HomePage() {
             title="Rune Combination Browser"
             desc="Search the rune list by reward type, including the cross-build reference the in-client Runebook can't show."
             tag="Planned"
-          />
-          <ComingSoonCard
-            title="Build File Linter"
-            desc="Validate .build files and preview their markup before you share them. Live as a preview today."
-            tag="Preview"
           />
         </div>
       </section>
@@ -154,6 +161,8 @@ export default function Poe2HomePage() {
       <p className="text-center text-xs text-zinc-500">
         Have a PoE 2 tool you want? <Link to="/privacy" className="text-cyan-400/80 hover:text-cyan-300">Send a suggestion</Link>.
       </p>
+
+      <p className="text-xs text-zinc-400">This product isn&apos;t affiliated with or endorsed by Grinding Gear Games in any way.</p>
     </div>
   );
 }

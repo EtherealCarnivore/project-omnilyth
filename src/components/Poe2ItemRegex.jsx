@@ -1,107 +1,113 @@
 /**
- * Poe2ItemRegex.jsx — Item Mod Regex generator for PoE 2.
+ * Poe2ItemRegex.jsx — Item Regex for PoE 2 (stash and vendor search).
  *
- * Pick an item type → check the mods you want → get stash-search regex.
- * Output is split into multiple chunks if it would exceed PoE's 250-char
- * search limit (each chunk pasted into a separate stash search).
+ * Three ways in, quickest first: copy a ready-made search, tick common mods,
+ * or open the full mod list. Item type, rarity, quality and sockets always
+ * narrow the result (AND); the picked mods combine as any / all.
  *
- * Lives in src/components/, NOT src/calculators/ — this is a pattern
- * generator, not a calculator. No probability math.
+ * Lives in src/components/, NOT src/calculators/ — pattern generator, no math.
  */
 import { useEffect, useMemo, useState } from 'react';
 import itemModsData from '../data/poe2/itemMods.json';
-import { generateRegex } from '../lib/poe2Regex';
+import { CLASS_REGEX, COMMON, PROPERTIES, RARITIES } from '../data/poe2/itemSearch';
+import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
+import QuickSearches from './QuickSearches';
+import SaveRegexButton from './SaveRegexButton';
 
+const STORAGE_KEY = 'omnilyth_poe2_item_regex_v2';
+const ANY = 'any';
+const MODES = [['any', 'Any of them'], ['all', 'All of them']];
 const ITEM_TYPES = Object.keys(itemModsData).filter((k) => !k.startsWith('_'));
-const STORAGE_KEY = 'omnilyth_poe2_item_regex_v1';
+
+// Every distinct mod once. The same line has the same pattern on every item type.
+const MOD_BY_TEXT = new Map(ITEM_TYPES.flatMap((t) => itemModsData[t]).map((m) => [m.text, m]));
+const ALL_MODS = [...MOD_BY_TEXT.values()];
+const COMMON_GROUPS = COMMON.map((g) => ({
+  label: g.label,
+  mods: g.mods.map((m) => (typeof m === 'string' ? MOD_BY_TEXT.get(m) : m)).filter(Boolean),
+}));
+// Everything pickable, in output order: common mods first, then the rest.
+const PICKABLE = new Map([...COMMON_GROUPS.flatMap((g) => g.mods), ...ALL_MODS].map((m) => [m.text, m]));
+
+const DEFAULTS = { itemType: ANY, picks: [], mins: {}, mode: 'any', rarities: [], props: [], round10: false, showAll: false };
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
+    const known = (list, ok) => (Array.isArray(list) ? list.filter(ok) : []);
     return {
-      itemType: parsed.itemType || ITEM_TYPES[0],
-      selected: new Set(parsed.selected || []),
-      minValues: new Map(parsed.minValues || []),
-      round10: Boolean(parsed.round10),
+      itemType: ITEM_TYPES.includes(saved.itemType) ? saved.itemType : ANY,
+      // Saved picks can outlive the mod list they were made from.
+      picks: known(saved.picks, (t) => PICKABLE.has(t)),
+      mins: saved.mins && typeof saved.mins === 'object' ? saved.mins : {},
+      mode: saved.mode === 'all' ? 'all' : 'any',
+      rarities: known(saved.rarities, (id) => RARITIES.some((r) => r.id === id)),
+      props: known(saved.props, (id) => PROPERTIES.some((p) => p.id === id)),
+      round10: Boolean(saved.round10),
+      showAll: Boolean(saved.showAll),
     };
   } catch {
-    return null;
+    return DEFAULTS;
   }
 }
 
-function saveState(itemType, selected, minValues, round10) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ itemType, selected: [...selected], minValues: [...minValues], round10 })
-    );
-  } catch {
-    /* storage disabled / quota — ignore */
-  }
-}
+const toggled = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 export default function Poe2ItemRegex() {
-  const [itemType, setItemType] = useState(() => loadState()?.itemType ?? ITEM_TYPES[0]);
-  const [selected, setSelected] = useState(() => loadState()?.selected ?? new Set());
-  const [minValues, setMinValues] = useState(() => loadState()?.minValues ?? new Map());
-  const [round10, setRound10] = useState(() => loadState()?.round10 ?? false);
+  const [state, setState] = useState(loadState);
+  const [query, setQuery] = useState('');
   const [copiedIdx, setCopiedIdx] = useState(null);
+  const { itemType, picks, mins, mode, rarities, props, round10, showAll } = state;
+  const patch = (changes) => setState((prev) => ({ ...prev, ...changes }));
 
-  // Persist tool state across page reloads.
   useEffect(() => {
-    saveState(itemType, selected, minValues, round10);
-  }, [itemType, selected, minValues, round10]);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* storage disabled / quota — ignore */
+    }
+  }, [state]);
 
-  const mods = itemModsData[itemType] || [];
-  const prefixes = useMemo(() => mods.filter((m) => m.affix === 'PREFIX'), [mods]);
-  const suffixes = useMemo(() => mods.filter((m) => m.affix === 'SUFFIX'), [mods]);
+  // What the chosen item type can roll.
+  const { typeMods, commonGroups, available } = useMemo(() => {
+    const list = itemType === ANY ? ALL_MODS : itemModsData[itemType];
+    const rolls = new Set(list.map((m) => m.text));
+    const groups = COMMON_GROUPS.map((g) => ({
+      ...g,
+      mods: g.mods.filter((m) => (m.covers ? m.covers.some((t) => rolls.has(t)) : rolls.has(m.text))),
+    })).filter((g) => g.mods.length > 0);
+    return {
+      typeMods: list,
+      commonGroups: groups,
+      available: new Set([...rolls, ...groups.flatMap((g) => g.mods.map((m) => m.text))]),
+    };
+  }, [itemType]);
+
+  // Picks the current item type can't roll are kept but left out of the search.
+  const ignored = picks.filter((t) => !available.has(t)).length;
 
   const chunks = useMemo(() => {
-    const picked = mods
-      .filter((m) => selected.has(`${itemType}|${m.text}`))
-      .map((m) => ({ ...m, minValue: minValues.get(`${itemType}|${m.text}`) }));
-    // Pool = all mods for this item type, so unique-fragment computation
-    // disambiguates across just the candidates this item could roll.
-    return generateRegex(picked, mods, { round10 });
-  }, [mods, selected, itemType, minValues, round10]);
+    const picked = [...PICKABLE.values()]
+      .filter((m) => picks.includes(m.text) && available.has(m.text))
+      .map((m) => ({ ...m, minValue: m.min ? mins[m.text] : undefined }));
+    const groups = [];
+    if (itemType !== ANY) groups.push(`"${CLASS_REGEX[itemType]}"`);
+    if (rarities.length > 0) {
+      const letters = RARITIES.filter((r) => rarities.includes(r.id)).map((r) => r.letter);
+      groups.push(letters.length === 1 ? `"y: ${letters[0]}"` : `"y: (${letters.join('|')})"`);
+    }
+    for (const p of PROPERTIES) if (props.includes(p.id)) groups.push(`"${p.regex}"`);
+    return generateRegex(picked, ALL_MODS, { round10, groups, all: mode === 'all' });
+  }, [picks, mins, available, itemType, rarities, props, round10, mode]);
+  const tooLong = chunks.some((c) => c.length > DEFAULT_MAX_LEN);
 
-  function toggleMod(mod) {
-    const key = `${itemType}|${mod.text}`;
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-
-  function setMinValue(mod, raw) {
-    const key = `${itemType}|${mod.text}`;
-    const parsed = raw === '' ? null : Number(raw);
-    setMinValues((prev) => {
-      const next = new Map(prev);
-      if (parsed === null || isNaN(parsed) || parsed <= 0) next.delete(key);
-      else next.set(key, parsed);
-      return next;
-    });
-  }
-
-  function clearItemTypeSelection() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const key of Array.from(next)) {
-        if (key.startsWith(`${itemType}|`)) next.delete(key);
-      }
-      return next;
-    });
-    setMinValues((prev) => {
-      const next = new Map(prev);
-      for (const key of Array.from(next.keys())) {
-        if (key.startsWith(`${itemType}|`)) next.delete(key);
-      }
-      return next;
+  function setMin(text, raw) {
+    const value = Number(raw);
+    setState((prev) => {
+      const next = { ...prev.mins };
+      if (raw === '' || !(value > 0)) delete next[text];
+      else next[text] = value;
+      return { ...prev, mins: next };
     });
   }
 
@@ -112,180 +118,228 @@ export default function Poe2ItemRegex() {
     });
   }
 
-  const totalSelectedHere = mods.filter((m) => selected.has(`${itemType}|${m.text}`)).length;
+  const rowProps = {
+    picks,
+    mins,
+    onToggle: (text) => setState((prev) => ({ ...prev, picks: toggled(prev.picks, text) })),
+    onSetMin: setMin,
+  };
+  const needle = query.trim().toLowerCase();
+  const listed = needle ? typeMods.filter((m) => m.text.toLowerCase().includes(needle)) : typeMods;
+  const hasAnything = picks.length + rarities.length + props.length > 0 || itemType !== ANY;
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
-            Path of Exile 2
-          </span>
-        </div>
-        <h1 className="text-2xl font-bold text-zinc-100">Item Mod Regex</h1>
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
+          Path of Exile 2
+        </span>
+        <h1 className="text-2xl font-bold text-zinc-100">Item Regex</h1>
         <p className="text-sm text-zinc-400 leading-relaxed">
-          Pick an item type and the mods you want to find. Output is a compact
-          stash-search pattern — each selected mod becomes the shortest
-          unique-substring fragment relative to the rest of that item type's
-          pool. Patterns split across multiple chunks if any single one would
-          exceed PoE's 50-character search limit.
+          Find gear by its mods at a vendor or in your stash. Copy a ready-made search, or tick what
+          you want and paste the result into the search box in game.
         </p>
       </div>
 
-      {/* Type selector + selection state + global toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs uppercase tracking-wider text-zinc-500 font-semibold">
-            Item type
-          </label>
+      <QuickSearches group="leveling" />
+
+      {/* Item filters */}
+      <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <label className="inline-flex items-center gap-2 text-sm text-zinc-400">
+          Item type
           <select
             value={itemType}
-            onChange={(e) => setItemType(e.target.value)}
-            className="bg-zinc-900/80 border border-white/[0.12] rounded-lg px-3 py-1.5 text-sm text-zinc-100 outline-none focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/15"
+            onChange={(e) => patch({ itemType: e.target.value })}
+            className="min-h-9 bg-zinc-900/80 border border-white/[0.12] rounded-lg px-3 py-1.5 text-sm text-zinc-100 outline-none focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/15"
           >
-            {ITEM_TYPES.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
+            <option value={ANY}>Any item</option>
+            {ITEM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
-          {totalSelectedHere > 0 && (
+        </label>
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <legend className="sr-only">Rarity and properties</legend>
+          {RARITIES.map((r) => (
+            <Check key={r.id} label={r.label} checked={rarities.includes(r.id)} onChange={() => patch({ rarities: toggled(rarities, r.id) })} />
+          ))}
+          {PROPERTIES.map((p) => (
+            <Check key={p.id} label={p.label} checked={props.includes(p.id)} onChange={() => patch({ props: toggled(props, p.id) })} />
+          ))}
+        </fieldset>
+      </div>
+
+      {/* Output: stays in view while picking mods from the long lists below */}
+      <div className="sticky top-0 z-10 max-h-[40vh] overflow-y-auto rounded-xl border border-white/[0.08] bg-zinc-950/95 p-4 space-y-3 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-sm font-semibold text-zinc-200">Your search</h2>
+            <div role="radiogroup" aria-label="Items must have" className="inline-flex rounded-lg border border-white/[0.06] bg-zinc-900/60 p-0.5">
+              {MODES.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === id}
+                  onClick={() => patch({ mode: id })}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                    mode === id ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-500 hover:text-zinc-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {hasAnything && (
             <button
               type="button"
-              onClick={clearItemTypeSelection}
-              className="text-xs text-zinc-500 hover:text-zinc-300 underline-offset-2 hover:underline"
+              onClick={() => patch({ ...DEFAULTS, mode, round10, showAll })}
+              className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline"
             >
-              Clear ({totalSelectedHere})
+              Clear everything
             </button>
           )}
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-zinc-400 hover:text-zinc-300 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={round10}
-            onChange={(e) => setRound10(e.target.checked)}
-            className="accent-cyan-500"
-          />
-          <span>Round min values down to nearest 10</span>
-        </label>
-      </div>
-
-      {/* Mod selection */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ModColumn
-          label="Prefixes"
-          mods={prefixes}
-          itemType={itemType}
-          selected={selected}
-          minValues={minValues}
-          onToggle={toggleMod}
-          onSetMin={setMinValue}
-        />
-        <ModColumn
-          label="Suffixes"
-          mods={suffixes}
-          itemType={itemType}
-          selected={selected}
-          minValues={minValues}
-          onToggle={toggleMod}
-          onSetMin={setMinValue}
-        />
-      </div>
-
-      {/* Output */}
-      <div className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Regex output</h2>
-        {chunks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/[0.08] bg-zinc-900/40 p-4 text-sm text-zinc-500">
-            Select one or more mods above to generate a stash-search pattern.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {chunks.map((chunk, idx) => (
-              <div key={idx} className="rounded-xl border border-white/[0.06] bg-zinc-900/60 p-4 space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-                    {chunks.length === 1 ? 'Pattern' : `Pattern ${idx + 1} of ${chunks.length}`}
-                  </span>
-                  <span className={`text-[10px] font-mono tabular-nums ${chunk.length > 50 ? 'text-red-400 font-semibold' : 'text-zinc-600'}`} title={chunk.length > 50 ? 'Pattern exceeds PoE 2 50-character search limit — consider dropping a min-value or trimming selection.' : undefined}>
-                    {chunk.length}/50
-                  </span>
-                </div>
-                <code className="block text-xs text-cyan-200 font-mono break-all leading-relaxed">
-                  {chunk}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => copyChunk(chunk, idx)}
-                  aria-label={`Copy pattern ${idx + 1}`}
-                  className="min-h-9 text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                >
-                  <span aria-live="polite">{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
-                </button>
+        {chunks.length === 0 && <p className="text-sm text-zinc-500">Tick a mod below to build a search.</p>}
+        {chunks.map((chunk, idx) => (
+          <div key={idx} className="space-y-2">
+            <div className="flex items-start justify-between gap-3">
+              <code className="block text-sm text-cyan-200 font-mono break-all leading-relaxed">{chunk}</code>
+              <span className={`shrink-0 text-xs font-mono tabular-nums ${chunk.length > DEFAULT_MAX_LEN ? 'text-red-400 font-semibold' : 'text-zinc-500'}`}>
+                {chunk.length}/{DEFAULT_MAX_LEN}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => copyChunk(chunk, idx)}
+                aria-label={`Copy search ${idx + 1}`}
+                className="min-h-9 text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                <span aria-live="polite">{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
+              </button>
+              <div className="flex">
+                <SaveRegexButton pattern={chunk} toolId="poe2-item-regex" toolLabel="PoE 2 Item Regex" variant="compact" />
               </div>
-            ))}
+            </div>
           </div>
+        ))}
+        {chunks.length > 1 && (
+          <p className="text-xs text-zinc-400">Too long for one search, so it is split. Use them one after the other.</p>
+        )}
+        {tooLong && (
+          <p role="alert" className="text-xs text-red-400">
+            Over the game's {DEFAULT_MAX_LEN}-character limit. Untick a mod or switch to “Any of them”.
+          </p>
+        )}
+        {ignored > 0 && (
+          <p className="text-xs text-amber-400">
+            {ignored} ticked {ignored === 1 ? 'mod is' : 'mods are'} left out because {itemType} can't roll {ignored === 1 ? 'it' : 'them'}.
+          </p>
         )}
       </div>
 
+      {/* Common mods */}
+      <section aria-labelledby="common-mods" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="common-mods" className="text-sm font-semibold text-zinc-200">Common mods</h2>
+          <Check label="Round minimums down to the nearest 10" checked={round10} onChange={() => patch({ round10: !round10 })} />
+        </div>
+        <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4 columns-1 sm:columns-2 lg:columns-3 gap-6">
+          {commonGroups.map((g) => (
+            <div key={g.label} className="break-inside-avoid mb-5">
+              <h3 className="text-xs font-semibold text-zinc-400 mb-2">{g.label}</h3>
+              <ModList mods={g.mods} {...rowProps} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Full list */}
+      <section aria-label="All mods" className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => patch({ showAll: !showAll })}
+          className="min-h-9 rounded-lg border border-white/[0.08] bg-zinc-900/60 px-3 py-1.5 text-sm text-zinc-300 hover:text-zinc-100 hover:border-cyan-400/30 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        >
+          {showAll ? 'Hide the full list' : `Show all ${typeMods.length} mods${itemType === ANY ? '' : ` for ${itemType}`}`}
+        </button>
+        {showAll && (
+          <>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Filter mods"
+              placeholder="Filter mods, e.g. minion"
+              className="block w-full max-w-sm min-h-9 bg-zinc-900/80 border border-white/[0.12] rounded-lg px-3 py-1.5 text-sm text-zinc-100 outline-none focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/15"
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {[['Prefixes', 'PREFIX'], ['Suffixes', 'SUFFIX']].map(([label, affix]) => {
+                const mods = listed.filter((m) => m.affix === affix);
+                return (
+                  <div key={affix} className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
+                    <h3 className="text-xs font-semibold text-zinc-400 mb-3">{label} ({mods.length})</h3>
+                    {mods.length > 0
+                      ? <ModList mods={mods} {...rowProps} />
+                      : <p className="text-xs text-zinc-500">{needle ? 'Nothing matches that filter.' : 'None for this item type.'}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
       {/* Coverage note */}
-      <p className="text-xs text-zinc-600 leading-relaxed">
-        v1 dataset is hand-curated and covers common affixes per item type
-        (~10–18 each). Specialty mods, tier ranges, and full coverage will land
-        in a future data refresh against poe2db.tw.
+      <p className="text-xs text-zinc-500 leading-relaxed">
+        Covers every regular prefix and suffix as of patch {itemModsData._meta.patch}. Mod data from{' '}
+        <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-zinc-300">Path of Building</a>.
+        Mods added in 1.0 are not included yet.
       </p>
     </div>
   );
 }
 
-function ModColumn({ label, mods, itemType, selected, minValues, onToggle, onSetMin }) {
-  if (mods.length === 0) {
-    return (
-      <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-500 mb-2">{label}</h3>
-        <p className="text-xs text-zinc-600">No {label.toLowerCase()} in v1 dataset.</p>
-      </div>
-    );
-  }
+function Check({ label, checked, onChange }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
-      <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-500 mb-3">
-        {label} <span className="text-zinc-600">·</span> <span className="text-zinc-600">{mods.length}</span>
-      </h3>
-      <ul className="space-y-1.5">
-        {mods.map((mod) => {
-          const key = `${itemType}|${mod.text}`;
-          const isSelected = selected.has(key);
-          const minValue = minValues.get(key) ?? '';
-          return (
-            <li key={mod.text} className="space-y-1">
-              <label className="flex items-start gap-2 cursor-pointer text-sm text-zinc-300 hover:text-zinc-100 transition-colors">
+    <label className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={onChange} className="accent-cyan-500" />
+      <span className={checked ? 'text-cyan-200' : ''}>{label}</span>
+    </label>
+  );
+}
+
+function ModList({ mods, picks, mins, onToggle, onSetMin }) {
+  return (
+    <ul className="space-y-1.5">
+      {mods.map((mod) => {
+        const isPicked = picks.includes(mod.text);
+        return (
+          <li key={mod.text} className="space-y-1">
+            <label className="flex items-start gap-2 cursor-pointer text-sm text-zinc-300 hover:text-zinc-100">
+              <input type="checkbox" checked={isPicked} onChange={() => onToggle(mod.text)} className="mt-0.5 accent-cyan-500" />
+              <span className={isPicked ? 'text-cyan-200' : ''}>{mod.text}</span>
+            </label>
+            {isPicked && mod.min && (
+              <label className="ml-6 flex items-center gap-2 text-xs text-zinc-500">
+                At least
                 <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => onToggle(mod)}
-                  className="mt-0.5 accent-cyan-500"
+                  type="number"
+                  min="0"
+                  max="999"
+                  value={mins[mod.text] ?? ''}
+                  placeholder="any"
+                  onChange={(e) => onSetMin(mod.text, e.target.value)}
+                  className="w-16 bg-zinc-950/50 border border-white/[0.08] rounded px-2 py-0.5 text-xs text-zinc-100 outline-none focus:border-cyan-400/40"
                 />
-                <span className={isSelected ? 'text-cyan-200' : ''}>{mod.text}</span>
               </label>
-              {isSelected && (
-                <div className="flex items-center gap-2 ml-6">
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">Min value</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="999"
-                    value={minValue}
-                    placeholder="any"
-                    onChange={(e) => onSetMin(mod, e.target.value)}
-                    className="w-16 bg-zinc-950/50 border border-white/[0.08] rounded px-2 py-0.5 text-xs text-zinc-100 outline-none focus:border-cyan-400/40"
-                  />
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

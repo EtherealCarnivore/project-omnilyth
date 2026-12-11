@@ -15,6 +15,8 @@
  * Title formula: `<Tool/Page> — <Value Prop> | Omnilyth`, ≤60 chars.
  * Description: 140–160 chars, include most-likely search query verbatim.
  */
+import { FEATURED_CREATORS } from '../config/featuredCreators.js';
+import { creatorBuildRecords, creatorBuildSeo } from '../data/builds/creators/index.js';
 
 export const SITE = {
   name: 'Omnilyth',
@@ -230,31 +232,35 @@ export const ROUTE_META = {
     kind: 'tool',
   },
   '/library': {
-    title: 'Regex Library — Saved Patterns Across Omnilyth',
-    description: "View, edit, copy, and delete every regex pattern you've saved from any Omnilyth tool, in one place.",
+    title: 'Regex Library — Suggested and Saved Patterns',
+    description: "Ready-made Path of Exile 2 searches for leveling and waystones, plus every regex pattern you've saved from any Omnilyth tool.",
     kind: 'tool',
   },
 
   // ─── PoE 2 surfaces ────────────────────────────────────────────────────
   '/poe2': {
-    title: 'Path of Exile 2 Tools — Forbidden Rites (0.5.5)',
-    description: 'Omnilyth tools for Path of Exile 2 patch 0.5.5 and the Forbidden Rites league: item and waystone regex, Liquid Emotion anointing, vendor leveling regex and an act-by-act leveling guide.',
+    title: 'Path of Exile 2 Tools — 1.0 Conquerors of Wraeclast',
+    description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, Liquid Emotion anointing, vendor leveling regex and an act-by-act leveling tracker.',
     kind: 'doc',
-    noindex: true,
   },
   '/poe2/runes-of-aldur': {
-    title: 'Runes of Aldur — PoE 2 Patch 0.5 Summary',
-    description: 'Path of Exile 2 patch 0.5 "Return of the Ancients" explained: Runes of Aldur league mechanic (now core), 300+ atlas nodes, two new ascendancies, Runic Ward, Kalguuran skill gems.',
+    title: 'Runes of Aldur — PoE 2 Patch 0.5 Summary (Archived)',
+    description: 'Archived summary of Path of Exile 2 patch 0.5 "Return of the Ancients": the Runes of Aldur league mechanic, two new ascendancies, Runic Ward and Kalguuran skill gems. Superseded by 1.0.',
     kind: 'doc',
   },
   '/poe2/crafting/item-regex': {
-    title: 'PoE 2 Item Mod Regex — Stash Search Patterns',
-    description: 'Generate stash-search regex over the Path of Exile 2 item mod pool. Pick mods, get patterns under PoE’s 250-character limit, with auto-split into multiple chunks.',
+    title: 'PoE 2 Item Regex — Vendor and Stash Search',
+    description: 'Find Path of Exile 2 gear at vendors or in your stash: ready-made leveling searches, or build your own from every mod with minimum values, item type and rarity.',
     kind: 'tool',
   },
   '/poe2/atlas/waystone-regex': {
     title: 'PoE 2 Waystone Mod Regex — Filter Waystone Mods',
     description: "PoE 2's equivalent of Map Mod Regex. Pick the waystone mods you want, get a stash-search pattern under PoE's 250-character limit.",
+    kind: 'tool',
+  },
+  '/poe2/build/passive-tree': {
+    title: 'PoE 2 Passive Tree Planner — Free .build Import & Export | Omnilyth',
+    description: 'Plan your Path of Exile 2 passive tree, load and export .build files for free, and open or share official passive tree links.',
     kind: 'tool',
   },
   '/poe2/build/anointing': {
@@ -263,39 +269,22 @@ export const ROUTE_META = {
     description: 'Look up which 3 Liquid Emotions anoint any passive-tree notable onto your Path of Exile 2 amulet. Forward and reverse search across all 875 ordered anoint recipes for patch 0.5.5.',
     kind: 'tool',
   },
-  '/poe2/leveling/vendor-regex': {
-    title: 'PoE 2 Vendor Leveling Regex — Find Gear Fast',
-    description: 'Generate a vendor-window search pattern to highlight Path of Exile 2 leveling gear by slot and stat — movement speed, life, resists, spirit, and more, under the 50-char cap.',
-    kind: 'tool',
-  },
   '/poe2/leveling/mode': {
-    title: 'PoE 2 Leveling Mode — Interactive Campaign Tracker',
-    description: 'Track your Path of Exile 2 campaign act-by-act: check off zones and objectives, and never miss a permanent reward — including one-time irreversible choices and uncut-gem unlocks.',
+    title: 'PoE 2 Leveling Mode — Speedrun Campaign Route',
+    description: 'Speedrun campaign route — steps, town visits, permanent bonuses',
     kind: 'howto',
   },
   '/poe2/build/file-lint': {
-    // Phase 0 preview (2026-05-18). Markup renderer is live working content;
-    // validator + diagnostics + download wire up at the 0.5 launch (2026-05-29).
-    // kind: 'doc' suppresses the SoftwareApplication JSON-LD — flip to 'tool'
-    // when Phase 1 lands. Indexable from day one (NOT noindex): the markup
-    // demo is a legitimate "what is a PoE 2 .build file" answer, not a
-    // scaffold, so Google caching it is fine. Diverges from the anointing
-    // precedent for that reason. Spec source:
-    // https://www.pathofexile.com/developer/docs/game
-    title: 'PoE 2 .build File Linter — Validate Build Planner JSON',
-    description: 'Validate Path of Exile 2 .build files for the new build planner. Live markup-tag preview; full validator + download lights up at the 0.5 launch on May 29.',
-    kind: 'doc',
+    title: 'PoE 2 .build File Checker — Validate Build Planner Files',
+    description: 'Check a Path of Exile 2 .build file in your browser: format errors, passives that do not connect, unknown gems, and how the notes look in game.',
+    kind: 'tool',
   },
   '/poe2/builds': {
-    // Phase 0 curated-content index (2026-05-18). Top-level Builds category
-    // per ui-architect call. Sparse today (only the GGG Shield Wall
-    // reference); fills with featured creator content from 0.5 launch
-    // (2026-05-29). Indexable from day one — even the reference build is
-    // legitimate landing-page content.
-    title: 'PoE 2 Builds — Curated Guides With .build Downloads',
-    description: 'Curated Path of Exile 2 builds with downloadable .build files for the in-game build planner. Validated against the official spec; updated for the current patch.',
+    title: 'PoE 2 Creator Builds — Video Walkthroughs and Guides',
+    description: 'Path of Exile 2 builds by YouTube creator Iva: a video walkthrough for each one, plus the full gear, passive tree and gem guide on Mobalytics.',
     kind: 'overview',
   },
+  // Creator builds (src/data/builds/creators/*.json) are added below ROUTE_META.
   '/poe2/builds/shield-wall-mercenary-reference': {
     // Per-build detail page (Phase 0). Manual seoMeta entry per build
     // until the dynamic resolver lands in Phase 2 (target: ~10 builds).
@@ -306,6 +295,14 @@ export const ROUTE_META = {
     kind: 'doc',
   },
 };
+
+// Creator builds: one entry per build in src/data/builds/creators/*.json, so a
+// build submitted through the creator portal gets its page metadata (and a
+// prerendered page + sitemap entry) with no hand-written entry here.
+for (const build of creatorBuildRecords()) {
+  const creator = Object.values(FEATURED_CREATORS).find((c) => c?.id === build.creatorId);
+  ROUTE_META[`/poe2/builds/${build.slug}`] = { ...creatorBuildSeo(build, creator?.name || 'Creator'), kind: 'doc' };
+}
 
 /** Compute breadcrumb labels for a pathname. */
 function breadcrumbsFor(pathname) {

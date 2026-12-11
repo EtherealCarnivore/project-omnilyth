@@ -5,7 +5,23 @@ account_id = "de762c1447c2671cda02a6d5412acf1c"
 
 routes = [
   { pattern = "api.omnilyth.app", custom_domain = true },
+  # Creator portal API. The site itself (Pages) serves the rest of
+  # creators.omnilyth.app; a Cloudflare Access application covers the whole host.
+  { pattern = "creators.omnilyth.app/api/*", zone_name = "omnilyth.app" },
 ]
+
+# Creator portal (workers/creatorPortal.js). Not secret. With ACCESS_AUD empty
+# every portal request is refused. Secrets, set with `wrangler secret put`:
+# CREATORS (JSON: login email -> creator id) and ANALYTICS_TOKEN (Account
+# Analytics: Read); GITHUB_PR_TOKEN for the build editor (fine-grained, this
+# repo only, Contents + Pull requests read/write).
+[vars]
+ACCESS_TEAM_DOMAIN = "omnilyth.cloudflareaccess.com"
+ACCESS_AUD = "48417e91ec79157cb479f228789c3159fecb267a0b7cd2c2c26de6c6a0183d88"
+CF_ACCOUNT_ID = "de762c1447c2671cda02a6d5412acf1c"
+FEATURED_CREATOR = "iva"
+CURRENT_POE2_PATCH = "1.0"
+GITHUB_REPO = "EtherealCarnivore/project-omnilyth"
 
 # Free plan: 100K requests/day, 10ms CPU per request
 # More than enough for a personal PoE toolkit

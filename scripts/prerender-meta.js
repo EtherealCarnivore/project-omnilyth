@@ -35,8 +35,8 @@ function htmlAttr(str) {
 
 /** Escape a string for safe inclusion in <script>JSON</script> body. */
 function jsonForScript(obj) {
-  // </script> is the only sequence that can break out of a script body.
-  return JSON.stringify(obj).replace(/<\/script/gi, '<\\/script');
+  // Escape every < so neither a closing script tag nor an HTML comment opener can change how the body parses.
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
 
 /** Build the <head> additions for a route's meta. */
@@ -74,18 +74,20 @@ function buildHeadAdditions(meta) {
 function patchTemplate(meta) {
   let html = TEMPLATE;
 
-  // Replace existing <title>
-  html = html.replace(/<title>[^<]*<\/title>/, `<title>${htmlAttr(meta.title)}</title>`);
+  // Function replacers throughout: titles and descriptions can come from
+  // creator-submitted builds, and a replacement *string* would read $& $` $'
+  // in them as patterns.
+  html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${htmlAttr(meta.title)}</title>`);
 
   // Replace existing <meta name="description" ...>
   html = html.replace(
     /<meta name="description" content="[^"]*" \/>/,
-    `<meta name="description" content="${htmlAttr(meta.description)}" />`
+    () => `<meta name="description" content="${htmlAttr(meta.description)}" />`
   );
 
   // Insert head additions just before </head>
   const additions = buildHeadAdditions(meta);
-  html = html.replace('</head>', `    ${additions}\n  </head>`);
+  html = html.replace('</head>', () => `    ${additions}\n  </head>`);
 
   return html;
 }
@@ -113,13 +115,6 @@ function buildRobots() {
   return [
     'User-agent: *',
     'Allow: /',
-    '',
-    '# /poe2/runes-of-aldur is announcement-derived content; index it.',
-    'Allow: /poe2/runes-of-aldur',
-    '',
-    '# /poe2 itself is a scaffold landing — flip to indexable as PoE 2 tools',
-    '# ship from 2026-05-29 onward.',
-    'Disallow: /poe2$',
     '',
     `Sitemap: ${SITE.url}/sitemap.xml`,
     '',
