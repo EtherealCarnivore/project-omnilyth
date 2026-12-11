@@ -188,7 +188,7 @@ export default function Poe2BuildFileLint() {
             {tablesState === 'ready' && ` and the ${tables.tree.version} passive tree`}
             {tablesState === 'loading' && '; loading the passive tree and gem list…'}
             {tablesState === 'failed' && ". The passive tree and gem list couldn't be loaded, so ids aren't checked. Reload to try again"}.
-            {ready && ' Anything new in 1.0 shows as unknown until GGG publishes the 1.0 tree.'}
+            {ready && ' Passives that 1.0 removed show as unknown.'}
           </p>
         </section>
 
