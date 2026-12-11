@@ -16,7 +16,7 @@ export const SUGGESTED_REGEXES = [
       { id: 'minion', name: 'Minion leveling', description: 'Movement speed, or + levels to minion skills', pattern: '"^\\d.*d mov|^\\+.*nion.*ills$"' },
       { id: 'attack', name: 'Attack leveling', description: 'Movement speed, or flat damage added to attacks', pattern: '"^\\d.*d mov|^ad.*to att"' },
       { id: 'crossbow', name: 'Crossbow leveling', description: 'Any crossbow, movement speed, or flat damage added to attacks', pattern: '"sbo|^\\d.*d mov|^ad.*to att"' },
-      { id: 'ele-res', name: 'Elemental resistances', description: 'Fire, cold, lightning or all elemental resistances', pattern: '"^\\+.*(fire|cold|ning|tal) r"' },
+      { id: 'ele-res', name: 'Elemental resistances', description: 'Fire, cold, lightning or all elemental resistances', pattern: '"^\\+.*% to (fi|co|li|all e).* r"' },
       { id: 'life-60', name: '+60 life or more', description: 'One flat life modifier of at least 60', pattern: '"^\\+([6-9]\\d|\\d{3}).*m lif"' },
       { id: 'magic-rare', name: 'Magic and rare items', description: 'Hides normal and unique items', pattern: '"y: (r|m)"', tested: true },
     ],
