@@ -300,7 +300,7 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
 
   const desired = new Set([...allocated].filter((h) => {
     const n = tree.nodes.get(h);
-    return n && n.t !== 'start' && n.t !== 'ascStart';
+    return n && n.i && n.t !== 'start' && n.t !== 'ascStart';
   }));
   const setOf = (hash) => (tree.nodes.get(hash).a ? 0 : weaponSets.get(hash) || 0);
   const setChanged = (hash) => setOf(hash) !== (before.weaponSets.get(hash) || 0);

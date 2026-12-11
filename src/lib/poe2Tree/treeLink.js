@@ -144,7 +144,8 @@ export function codeToState(tree, decoded) {
   let unknown = 0;
   for (const { hash, type, override } of decoded.nodes) {
     const n = tree.nodes.get(hash);
-    if (!n) {
+    // No id: a placeholder in this tree's export, which a .build can't name.
+    if (!n || !n.i) {
       unknown++;
       continue;
     }

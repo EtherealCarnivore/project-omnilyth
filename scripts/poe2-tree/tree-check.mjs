@@ -152,7 +152,7 @@ export function makeRules(g, className, ascName) {
 /** May this node ever be allocated by this class/ascendancy (ignoring connectivity)? */
 function allocatable(g, r, n, allocated) {
   // 'root' is a virtual hub joining the six starts; it has no position.
-  if (n.isMastery || n.id == null || !Number.isFinite(n.x)) return false;
+  if (n.isMastery || !n.id || !Number.isFinite(n.x)) return false;
   if (isStart(n)) return n.key === r.startKey;
   const area = areaOf(n);
   if (area !== 'main' && (!r.asc || area !== r.ascAreaId)) return false;

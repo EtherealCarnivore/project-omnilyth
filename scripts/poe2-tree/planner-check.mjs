@@ -414,6 +414,12 @@ for (const [ci, ai] of specs) {
   }
 }
 console.log(`  ${placeholders.length} placeholder nodes unreachable for every combination`);
+{
+  // A link from before that rule still names them; the export must not write `{}`.
+  const st = codeToState(tree, decodeTreeCode(encodeTreeCode({ classIndex: 8, ascIndex: 3, nodes: [22661, 30233, 30100, 38813].map((hash) => ({ hash })) })));
+  const passives = JSON.parse(serializeBuildFile(tree, { ...st, allocated: new Set([...initialAllocation(classContext(tree, 8, 3)), ...st.allocated]) })).passives;
+  ok(passives.length === 2 && passives.every((e) => typeof e === 'string' && tree.byStringId.has(e)), `old Ritualist link exports passives ${JSON.stringify(passives)}`);
+}
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'}: ${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
