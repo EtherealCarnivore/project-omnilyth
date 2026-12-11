@@ -21,7 +21,8 @@ export const CLASS_REGEX = {
   Amulets: 's: amu',
   Quivers: 's: qui',
   Foci: 's: foc',
-  Shields: 's: shi',
+  // 1.0 splits Shields into Tower Shields, Crest Shields and Targes; this finds old and new names.
+  Shields: 's: .*(shie|targ)',
   Bucklers: 's: buc',
   Bows: 's: bow',
   Crossbows: 's: cro',
