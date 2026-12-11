@@ -25,7 +25,7 @@ import { buildStages, parseBuildFile, passivesAt, serializeBuildFile, unknownPas
 import { checkBuildFile } from '../../src/lib/poe2BuildCheck.js';
 import { gemName, isKnownGem, slotName } from '../../src/lib/poe2BuildNames.js';
 import { parseMarkup, plainText } from '../../src/lib/poe2Markup.js';
-import { buildGraph, makeRules, validateAllocation, pointsUsed } from './tree-check.mjs';
+import { buildGraph, makeRules, validateAllocation, pointsUsed, shortestPath } from './tree-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
@@ -400,6 +400,20 @@ for (const [ci, ai] of specs) {
   if (good !== runs) console.log(`  ${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: ${good}/${runs}`);
 }
 console.log(`  ${specs.length} class/ascendancy combinations × ${runs} runs × ${clicks} clicks`);
+
+// Placeholder nodes (no GGG id) can't be exported to a .build, so no path may
+// take one. Ritualist's 30100 → 38813 tail off "As the Whispers Demand" was one.
+const placeholders = [...tree.nodes.values()].filter((n) => !n.i && n.x !== undefined).map((n) => n.hash);
+for (const [ci, ai] of specs) {
+  const c = classContext(tree, ci, ai);
+  const r = makeRules(oracle, c.cls.name, c.asc?.name);
+  const base = initialAllocation(c);
+  for (const h of placeholders) {
+    ok(findPath(tree, c, base, h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: planner paths to placeholder ${h}`);
+    ok(shortestPath(oracle, r, new Set([...base].map(String)), h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: oracle paths to placeholder ${h}`);
+  }
+}
+console.log(`  ${placeholders.length} placeholder nodes unreachable for every combination`);
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'}: ${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

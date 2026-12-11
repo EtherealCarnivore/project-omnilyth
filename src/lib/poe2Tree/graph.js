@@ -14,8 +14,10 @@
  *   - Links are two-way. Main tree and each ascendancy are separate areas;
  *     a path never crosses between them.
  *   - Only your class's start node can be passed through; other starts can't.
- *   - Mastery nodes are art. unlockConstraint nodes need their ascendancy and
- *     listed nodes. A multiple-choice parent takes at most one option.
+ *   - Mastery nodes are art. Nodes without a GGG id are placeholders for
+ *     unreleased passives (no name, icon or stats in the export) and can't
+ *     be taken. unlockConstraint nodes need their ascendancy and listed
+ *     nodes. A multiple-choice parent takes at most one option.
  *   - Start nodes, ascendancy starts and isFree nodes cost no points, nor do
  *     multiple-choice options (the parent holds the point).
  */
@@ -86,7 +88,7 @@ export function nodeCost(n) {
 
 /** Could this node ever be allocated by this class (ignoring connectivity)? */
 export function isAllocatable(tree, ctx, n, allocated) {
-  if (!n || n.t === 'mastery' || n.x === undefined) return false;
+  if (!n || !n.i || n.t === 'mastery' || n.x === undefined) return false;
   if (n.t === 'start') return n.hash === ctx.startHash;
   const area = areaOf(n);
   if (area !== 'main' && area !== ctx.ascArea) return false;
