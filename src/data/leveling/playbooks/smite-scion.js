@@ -288,7 +288,7 @@ export const smiteScionPlaybook = {
       gems: [
         { level: 12, action: 'switch', gems: ['Blade Trap', 'Added Cold Damage Support', 'Multiple Traps Support'], links: ['Optional: Blade Trap + Added Cold + Multiple Traps (swap from ST for indoor zones)'] },
         { level: 12, action: 'add', gems: ['Clarity'], links: ['Clarity aura — solves mana issues'] },
-        { level: 18, action: 'add', gems: ['Precise Technique'], links: ['KEYSTONE — 40% more attack damage. Socket it.'] }
+        { level: 18, action: 'keystone', gems: ['Precise Technique'], links: ['KEYSTONE — 40% more attack damage. Allocate it.'] }
       ],
 
       gear: [
