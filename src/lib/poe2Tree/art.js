@@ -64,6 +64,8 @@ async function fetchSheet(name) {
   for (const [key, v] of Object.entries(JSON.parse(text).frames)) frames.set(key, v.frame);
   const url = `${BASE}${name}.webp?v=${hashOf(text)}`;
   const img = await loadImage(url);
+  // Right after a patch the CDN can pair new coordinates with the old image.
+  for (const f of frames.values()) if (f.x + f.w > img.naturalWidth || f.y + f.h > img.naturalHeight) throw new Error(`${name}: the image doesn't match its frames`);
   const round = name.startsWith('skills');
   return { name, frames, url, width: img.naturalWidth, height: img.naturalHeight, image: round ? roundIcons(img, frames) : img };
 }
@@ -108,10 +110,20 @@ export function usePoe2TreeArt(className) {
 
 const ICON_KIND = { keystone: 'keystone', notable: 'notable' };
 
-/** { sheet, frame } for a node's icon, or null. `iconPath` is GGG's art path. */
+/**
+ * { sheet, frame, dim } for a node's icon, or null. `iconPath` is GGG's art
+ * path. `dim`: the greyed-out sheet doesn't have it (yet), so this is the lit
+ * version, to be drawn faded.
+ */
 export function iconFrame(art, iconPath, type, active) {
   if (!iconPath) return null;
-  const sheet = art[active ? 'skills' : 'skills-disabled'];
+  const hit = iconIn(art[active ? 'skills' : 'skills-disabled'], iconPath, type, active);
+  if (hit || active) return hit;
+  const lit = iconIn(art.skills, iconPath, type, true);
+  return lit && { ...lit, dim: true };
+}
+
+function iconIn(sheet, iconPath, type, active) {
   if (!sheet) return null;
   const suffix = active ? 'Active' : 'Inactive';
   const first = ICON_KIND[type] || 'normal';
@@ -128,6 +140,8 @@ function frameSet(n) {
   if (n.t === 'jewel') return { idle: 'JewelSocketAltNormal', path: 'JewelSocketAltCanAllocate', on: 'JewelSocketAltActive' };
   const set = (p) => ({ idle: `${p}Unallocated`, path: `${p}CanAllocate`, on: `${p}Allocated` });
   if (n.t === 'keystone') return set('KeystoneFrame');
+  if (n.a && n.f?.mc) return set('AscendancyFrameMultichoice');
+  if (n.f?.uc?.ascendancy === 'Druid1') return set(n.t === 'notable' ? 'OracleFrameNotable' : 'OracleFrame');
   if (n.a) return n.t === 'notable' ? { ...set('AscendancyFrameNotable'), back: 'AscendancyFrameNotableBacking' } : { ...set('AscendancyFrameNormal'), back: 'AscendancyFrameNormalBacking' };
   if (n.t === 'notable') return set(n.f?.sinister ? 'BlightedNotableFrame' : 'NotableFrame');
   return { idle: 'PSSkillFrame', path: 'PSSkillFrameHighlighted', on: 'PSSkillFrameActive' };

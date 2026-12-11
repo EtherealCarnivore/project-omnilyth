@@ -26,27 +26,29 @@ import Poe2StageStrip from '../components/poe2passive/Poe2StageStrip';
 import RenderGuard from '../components/RenderGuard';
 import Poe2MarkupRenderer from '../components/Poe2MarkupRenderer';
 import { getBuildBySlug } from '../data/builds';
-import { connectedSet, classContext, findPath, removeNode, initialAllocation, pointTotals, validate, displayNode, nodeCost } from '../lib/poe2Tree/graph';
+import { connectedSet, classContext, findPath, hasThirdSet, isRevealed, removeNode, removeWithSets, initialAllocation, pointTotals, validate, displayNode, nodeCost } from '../lib/poe2Tree/graph';
 import { iconStyle, usePoe2TreeArt } from '../lib/poe2Tree/art';
 import { loadPoe2Tree } from '../lib/poe2Tree/load';
 import { decodeTreeCode, codeToState, stateToCode, extractCode, officialTreeUrl } from '../lib/poe2Tree/treeLink';
-import { buildStages, parseBuildFile, passiveNotes, passivesAt, serializeBuildFile, unknownPassives, unwritableChoices } from '../lib/poe2BuildFile';
+import { buildStages, parseBuildFile, passiveNotes, passivesAt, serializeBuildFile, unknownPassives, unwritableChoices, unwritableSet3 } from '../lib/poe2BuildFile';
 
 const STORAGE_KEY = 'omnilyth_poe2_tree_v1';
 const GAME_FOLDER = 'Documents/My Games/Path of Exile 2/BuildPlanner';
 const isWide = () => window.matchMedia('(min-width: 1024px)').matches;
 const isTouch = () => window.matchMedia('(hover: none)').matches;
 
-/** "[Keyword|Shown text]" → "Shown text", "[Word]" → "Word". */
+/** "[Keyword|Shown text]" → "Shown text", "[Word]" → "Word", "<underline>{Text}" → "Text". */
 function statText(s) {
-  return String(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1');
+  return String(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1').replace(/<\w+>\{([^}]*)\}/g, '$1');
 }
 
 const TYPE_LABEL = { keystone: 'Keystone', notable: 'Notable', jewel: 'Jewel socket', attribute: 'Attribute', small: 'Passive', start: 'Class start', ascStart: 'Ascendancy start' };
+const BUCKET_ON = ['bg-amber-500/20 text-amber-200', 'bg-violet-500/20 text-violet-200', 'bg-rose-500/20 text-rose-200', 'bg-lime-500/20 text-lime-200'];
 const BUCKETS = [
   { id: 0, label: 'Tree', hint: 'Shared passives' },
   { id: 1, label: 'Set 1', hint: 'Weapon set 1 passives' },
   { id: 2, label: 'Set 2', hint: 'Weapon set 2 passives' },
+  { id: 3, label: 'Set 3', hint: 'Weapon set 3 passives (Manifold Master)' },
 ];
 
 function readSaved() {
@@ -104,7 +106,7 @@ function Planner({ tree }) {
   // `doc` is the loaded .build document; `name` an edited build name (null = the file's own).
   const [state, setState] = useState(() => initialState(tree));
   const [stageIndex, setStageIndex] = useState(null); // null = final stage
-  const [bucket, setBucket] = useState(0);
+  const [chosenBucket, setBucket] = useState(0);
   const [hover, setHover] = useState(null);
   const [notice, setNotice] = useState(state.notice || null);
   const [search, setSearch] = useState('');
@@ -137,6 +139,9 @@ function Planner({ tree }) {
   const notes = useMemo(() => passiveNotes(tree, currentDoc, shownStage.to), [tree, currentDoc, shownStage]);
   const noteList = useMemo(() => [...notes].map(([hash, text]) => ({ hash, text, name: displayNode(tree, ctx, tree.nodes.get(hash), attributes.get(hash))?.n || 'Passive' })), [notes, tree, ctx, attributes]);
   const unknown = useMemo(() => unknownPassives(tree, state.doc), [tree, state.doc]);
+
+  const thirdSet = useMemo(() => hasThirdSet(tree, state.allocated), [tree, state.allocated]);
+  const bucket = chosenBucket === 3 && !thirdSet ? 0 : chosenBucket;
 
   const shareCode = useMemo(() => stateToCode(tree, state), [tree, state]);
 
@@ -229,12 +234,12 @@ function Planner({ tree }) {
   const preview = useMemo(() => {
     if (hover == null || !isFinal) return { add: null, remove: null };
     if (allocated.has(hover)) {
-      const { removed } = removeNode(tree, ctx, allocated, hover);
+      const { removed } = removeWithSets(tree, ctx, allocated, weaponSets, hover);
       return { add: null, remove: removed.length ? new Set(removed) : null, removeCount: removed.length };
     }
     const p = findPath(tree, ctx, allocated, hover);
     return { add: p && p.length ? new Set(p) : null, path: p };
-  }, [hover, isFinal, tree, ctx, allocated]);
+  }, [hover, isFinal, tree, ctx, allocated, weaponSets]);
 
   const searchHits = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -243,11 +248,12 @@ function Planner({ tree }) {
     for (const n of tree.nodes.values()) {
       if (n.x === undefined || n.t === 'mastery' || !tree.adj.get(n.hash)?.length) continue;
       if (n.a && n.a !== ctx.ascArea) continue;
+      if (!isRevealed(tree, n, allocated)) continue;
       const shown = displayNode(tree, ctx, n);
       if ((shown.n || '').toLowerCase().includes(q) || shown.s.some((s) => statText(s).toLowerCase().includes(q))) hits.add(n.hash);
     }
     return hits;
-  }, [search, tree, ctx]);
+  }, [search, tree, ctx, allocated]);
 
   // ─── actions ─────────────────────────────────────────────────────────────
   function showStage(i) {
@@ -274,7 +280,7 @@ function Planner({ tree }) {
       setState((s) => {
         const c = classContext(tree, s.classIndex, s.ascIndex);
         if (s.allocated.has(hash)) {
-          const { allocated: kept, removed } = removeNode(tree, c, s.allocated, hash);
+          const { allocated: kept, removed } = removeWithSets(tree, c, s.allocated, s.weaponSets, hash);
           if (!removed.length) return s;
           const ws = new Map(s.weaponSets);
           const at = new Map(s.attributes);
@@ -353,6 +359,7 @@ function Planner({ tree }) {
     const held = connectedSet(tree, ctx, allocated);
     const holds = connectedSet(tree, c, keep);
     for (const h of [...keep]) if (held.has(h) && !holds.has(h)) keep.delete(h);
+    if (!hasThirdSet(tree, keep)) for (const [h, set] of state.weaponSets) if (set === 3) keep.delete(h);
     const next = removeNode(tree, c, keep, -1).allocated;
     const changed = {
       ...state,
@@ -461,6 +468,8 @@ function Planner({ tree }) {
     const text = [`Saved ${a.download}. To use it in game, move it to ${GAME_FOLDER}.`];
     const lost = unwritableChoices(tree, state);
     if (lost) text.push(`${lost} attribute choice${lost === 1 ? '' : 's'} (Damage, Defences or Cost Efficiency) can't be written to a .build file; the share link keeps ${lost === 1 ? 'it' : 'them'}.`);
+    const third = unwritableSet3(state);
+    if (third) text.push(`${third} weapon set 3 passive${third === 1 ? '' : 's'} can't be written to a .build file, which only has two sets; the share link keeps ${third === 1 ? 'it' : 'them'}.`);
     if (!ctx.asc) text.push(`The format has no field for the class, so without an ascendancy it may open as another class with the same start.`);
     setNotice({ kind: text.length > 1 ? 'warn' : 'ok', text: text.join(' ') });
   }
@@ -510,6 +519,7 @@ function Planner({ tree }) {
   const touch = isTouch();
   const tapOrClick = touch ? 'Tap again' : 'Click';
   const canPick = hover != null && tree.nodes.get(hover)?.t === 'attribute' && allocated.has(hover);
+  const otherOption = hoverNode?.f?.mco && !allocated.has(hover) ? (tree.adj.get(hoverNode.f.p) || []).map((h) => tree.nodes.get(h)).find((n) => n.f?.mco && allocated.has(n.hash)) : null;
   const pathCost = preview.path?.reduce((sum, h) => sum + nodeCost(tree.nodes.get(h)), 0);
 
   const ascOptions = ctx.cls.ascendancies.map((a, i) => (a ? { index: i + 1, name: a.name } : null)).filter(Boolean);
@@ -573,23 +583,24 @@ function Planner({ tree }) {
         <div className="flex flex-wrap items-center gap-x-3 px-2 text-xs text-zinc-400 tabular-nums" aria-live="polite">
           <Points label="Passives" used={points.used} max={points.max} color="text-amber-300" />
           <Points label="Ascendancy" used={points.asc} max={points.ascMax} color="text-cyan-300" />
-          {(points.set1 > 0 || points.set2 > 0) && (
+          {(points.set1 > 0 || points.set2 > 0 || points.set3 > 0) && (
             <>
               <Points label="Set 1" used={points.set1} max={points.setMax} color="text-violet-300" />
               <Points label="Set 2" used={points.set2} max={points.setMax} color="text-rose-300" />
+              {(thirdSet || points.set3 > 0) && <Points label="Set 3" used={points.set3} max={points.set3Max} color="text-lime-300" />}
             </>
           )}
         </div>
 
         <div className="flex rounded border border-white/[0.08] overflow-hidden" role="radiogroup" aria-label="Allocate new passives to">
-          {BUCKETS.map((b) => (
+          {BUCKETS.filter((b) => b.id !== 3 || thirdSet).map((b) => (
             <button
               key={b.id}
               role="radio"
               aria-checked={bucket === b.id}
               title={b.hint}
               onClick={() => setBucket(b.id)}
-              className={`px-2 py-1 text-xs ${bucket === b.id ? (b.id === 1 ? 'bg-violet-500/20 text-violet-200' : b.id === 2 ? 'bg-rose-500/20 text-rose-200' : 'bg-amber-500/20 text-amber-200') : 'text-zinc-400 hover:text-zinc-200'}`}
+              className={`px-2 py-1 text-xs ${bucket === b.id ? BUCKET_ON[b.id] : 'text-zinc-400 hover:text-zinc-200'}`}
             >
               {b.label}
             </button>
@@ -614,7 +625,7 @@ function Planner({ tree }) {
       </div>
 
       <p className="px-3 py-1 text-xs text-zinc-400 border-b border-white/[0.06]">
-        Uses the {tree.version} tree. Passives and ascendancies new in 1.0 show as missing until GGG publishes the 1.0 tree.
+        Uses GGG&apos;s {tree.version} preview tree, with the Duelist and Shadow. Builds made for 0.5 may have passives that moved or are gone.
       </p>
 
       {/* Always there, so screen readers announce what appears in it. */}
@@ -695,6 +706,8 @@ function Planner({ tree }) {
                   ))}
                 </ul>
               )}
+              {hoverNode.f?.mc && <p className="mt-1 text-xs text-zinc-300">Take this, then choose one of the options around it.</p>}
+              {hoverNode.f?.ph && <p className="mt-1 text-xs text-zinc-300">Choose an option of Lessons in War to see the passives here.</p>}
               {notes.has(hover) && <Poe2MarkupRenderer text={notes.get(hover)} className="block mt-2 pt-2 border-t border-white/[0.08] text-xs text-zinc-300" />}
               {hoverNode.r && <div className="mt-1 text-xs text-zinc-400">Anoint: {hoverNode.r.map((x) => x.replace(/([a-z])([A-Z])/g, '$1 $2')).join(' + ')}</div>}
               {isFinal && (
@@ -705,7 +718,11 @@ function Planner({ tree }) {
                       : 'Start node'
                     : preview.path
                       ? `${tapOrClick} to allocate (${pathCost} point${pathCost === 1 ? '' : 's'})`
-                      : "Can't be reached from your start"}
+                      : hoverNode.f?.ph
+                        ? 'Not a passive you can take'
+                        : otherOption
+                          ? `Only one option can be taken; remove ${otherOption.n} first`
+                          : "Can't be reached from your start"}
                   {canPick && !touch && ' · right-click to pick Str / Dex / Int'}
                   {canPick && touch && (
                     <button onClick={() => onNodeContext(hover)} className="pointer-events-auto mt-2 block min-h-11 px-3 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200">
@@ -896,7 +913,7 @@ function initialState(tree) {
   }
   if (saved?.code) {
     try {
-      return { ...tryCode(saved.code), doc: saved.doc && typeof saved.doc === 'object' ? saved.doc : null, fileName: saved.fileName || null, name: typeof saved.name === 'string' ? saved.name : null, notice: null };
+      return { ...tryCode(saved.code), doc: saved.doc && typeof saved.doc === 'object' ? saved.doc : null, fileName: saved.fileName || null, name: typeof saved.name === 'string' ? saved.name : null };
     } catch {
       /* fall through */
     }

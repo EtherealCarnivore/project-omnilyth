@@ -24,9 +24,13 @@
  * Passive ids are the tree's string ids (`strength89`), not node hashes.
  * There is no class field: the class comes from `ascendancy`, or from the
  * start node the passives connect to.
- * weapon_set: 0 / absent = shared, 1 = set 1, 2 = set 2.
+ * weapon_set: 0 / absent = shared, 1 = set 1, 2 = set 2. The format stops
+ * there, so passives put on Manifold Master's third set can't be written; a
+ * file that has a 3 anyway keeps it.
  * Attribute choices have no field; GGG's example writes them as
  * additional_text ("Strength +5 is recommended"), which we read and write.
+ * Options that aren't passives of their own (`f.vo`) have no id either: they go
+ * into their parent's additional_text as a line "Choice: <option>".
  */
 
 import { connectedSet } from './poe2Tree/graph.js';
@@ -43,6 +47,17 @@ const ATTR_LINE = /<m>\{<\w+>\{(strength|dexterity|intelligence) \+?5 is recomme
 // A note that is nothing but the attribute: "Strength", "+5 Dexterity".
 const ATTR_ONLY = /^(?:\+?5 )?(strength|dexterity|intelligence)(?: \+?5)?$/i;
 const ATTR_KEY = { strength: 'str', dexterity: 'dex', intelligence: 'int' };
+
+const CHOICE_LINE = /^Choice: (.+)$/m;
+const bare = (s) => plainText(s.replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1')).replace(/\s+/g, ' ').trim();
+const choiceLabel = (n) => (n.f.vo === 2 ? n.n : n.s.map(bare).join(' / '));
+const optionsOf = (tree, hash) => (tree.adj.get(hash) || []).filter((h) => tree.nodes.get(h).f?.vo && tree.nodes.get(h).f.p === hash);
+
+/** The option a note picks for this passive, or null. */
+function choiceFromText(tree, hash, text) {
+  const line = typeof text === 'string' ? CHOICE_LINE.exec(text)?.[1].trim() : null;
+  return (line && optionsOf(tree, hash).find((h) => choiceLabel(tree.nodes.get(h)) === line)) || null;
+}
 
 const entryId = (e) => (typeof e === 'string' ? e : e && typeof e === 'object' ? e.id : null);
 
@@ -120,9 +135,15 @@ export function passivesAt(tree, doc, level) {
     if (n.t === 'start' || n.t === 'ascStart') continue;
     allocated.add(hash);
     if (!sets.has(hash)) sets.set(hash, new Set());
-    sets.get(hash).add(!n.a && typeof e === 'object' && (e.weapon_set === 1 || e.weapon_set === 2) ? e.weapon_set : 0);
+    sets.get(hash).add(!n.a && typeof e === 'object' && [1, 2, 3].includes(e.weapon_set) ? e.weapon_set : 0);
     const attr = n.t === 'attribute' && typeof e === 'object' ? attributeFromText(e.additional_text) : null;
     if (attr && tree.attributeChoices[attr] && !attributes.has(hash)) attributes.set(hash, tree.attributeChoices[attr]);
+  }
+  for (const e of listOf(doc?.passives)) {
+    const hash = tree.byStringId.get(entryId(e));
+    if (!allocated.has(hash) || !activeAt(e, level) || optionsOf(tree, hash).some((h) => allocated.has(h))) continue;
+    const option = choiceFromText(tree, hash, e.additional_text);
+    if (option) allocated.add(option);
   }
   // Some exporters list a multiple-choice option without its parent.
   for (const hash of [...allocated]) {
@@ -300,9 +321,11 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
 
   const desired = new Set([...allocated].filter((h) => {
     const n = tree.nodes.get(h);
-    return n && n.t !== 'start' && n.t !== 'ascStart';
+    return n && n.t !== 'start' && n.t !== 'ascStart' && !n.f?.vo && (weaponSets.get(h) !== 3 || before.weaponSets.get(h) === 3);
   }));
   const setOf = (hash) => (tree.nodes.get(hash).a ? 0 : weaponSets.get(hash) || 0);
+  const optionIn = (set, hash) => optionsOf(tree, hash).find((h) => set.has(h)) ?? null;
+  const optionChanged = (hash) => optionIn(allocated, hash) !== optionIn(before.allocated, hash);
   const setChanged = (hash) => setOf(hash) !== (before.weaponSets.get(hash) || 0);
   const attrChanged = (hash) => (attributes.get(hash) ?? null) !== (before.attributes.get(hash) ?? null);
 
@@ -330,7 +353,7 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
       if (!newStart || n.a) passives.push(e); // start nodes and entries that end before the last stage
       continue;
     }
-    if (desired.has(hash) && !setChanged(hash) && !attrChanged(hash)) {
+    if (desired.has(hash) && !setChanged(hash) && !attrChanged(hash) && !optionChanged(hash)) {
       written.add(hash);
       passives.push(e);
       continue;
@@ -367,6 +390,13 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
       if (text) obj.additional_text = text;
       else delete obj.additional_text;
     }
+    if (optionsOf(tree, hash).length) {
+      const option = optionIn(allocated, hash);
+      const rest = typeof obj.additional_text === 'string' ? obj.additional_text.replace(new RegExp(CHOICE_LINE, 'gm'), '').trim() : '';
+      const text = [option && `Choice: ${choiceLabel(tree.nodes.get(option))}`, rest].filter(Boolean).join('\n');
+      if (text) obj.additional_text = text;
+      else delete obj.additional_text;
+    }
     return Object.keys(obj).length === 1 ? obj.id : obj;
   }
 }
@@ -376,3 +406,6 @@ export function unwritableChoices(tree, state) {
   const writable = new Set(Object.values(tree.attributeChoices));
   return [...state.attributes].filter(([h, choice]) => state.allocated.has(h) && !writable.has(choice)).length;
 }
+
+/** Passives on the third weapon set, which the format has no number for. */
+export const unwritableSet3 = (state) => [...state.weaponSets].filter(([h, set]) => set === 3 && state.allocated.has(h)).length;
