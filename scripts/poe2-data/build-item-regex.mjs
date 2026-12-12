@@ -23,7 +23,11 @@ import { findMin, findPattern, forms, template } from './pattern-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'src/data/poe2/itemMods.json');
-const RAW = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/Data/';
+// Pinned to PoB-PoE2 dev at the "1.0 Export (#2725)" commit, 2026-12-11. A --cache
+// dir must hold src/Data from this same commit.
+const PATCH = '1.0';
+const SOURCE_COMMIT = 'd6633d6424df8b22258f37c9746130f0bc0a9ed8';
+const RAW = `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${SOURCE_COMMIT}/src/Data/`;
 const args = process.argv.slice(2);
 const cacheDir = args.includes('--cache') ? args[args.indexOf('--cache') + 1] : null;
 
@@ -177,7 +181,8 @@ if (problems.length) {
 if (!args.includes('--dry')) {
   const meta = {
     source: 'Path of Building Community (PoE 2), src/Data/ModItem.lua + Bases (MIT). Item text (c) Grinding Gear Games.',
-    patch: '0.5.5',
+    patch: PATCH,
+    sourceCommit: `PathOfBuildingCommunity/PathOfBuilding-PoE2@${SOURCE_COMMIT}`,
     generatedBy: 'scripts/poe2-data/build-item-regex.mjs — do not edit by hand',
     generatedAt: new Date().toISOString().slice(0, 10),
   };
