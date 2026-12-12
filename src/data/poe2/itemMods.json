@@ -202,7 +202,7 @@
     {"text":"#% reduced Charm Charges used","affix":"SUFFIX","regex":"ced cha","min":["^",".*ced cha"]},
     {"text":"#% chance for Remnants you pick up to count as picking up an additional Remnant","affix":"SUFFIX","regex":"for r","min":["^",".*for r"]},
     {"text":"#% increased Flask Charges gained","affix":"SUFFIX","regex":"% i.*sk c","min":["^",".*% i.*sk c"]},
-    {"text":"Flasks gain # charges per Second","affix":"PREFIX","regex":"sks g","min":["^fla\\D*",""]},
+    {"text":"Flasks gain # charges per Second","affix":"PREFIX","regex":"sks g"},
     {"text":"Minions deal #% increased Damage with Command Skills","affix":"PREFIX","regex":"ith c","min":["^min\\D*",".*age w"]},
     {"text":"Minions have #% increased Immobilisation buildup","affix":"SUFFIX","regex":"sed i","min":["^min\\D*",".*sed i"]},
     {"text":"Minions Revive #% faster","affix":"PREFIX","regex":"ons r","min":["^min\\D*",".*% fas"]},

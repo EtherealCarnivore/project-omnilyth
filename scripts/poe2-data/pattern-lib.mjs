@@ -70,9 +70,15 @@ export function findPattern(text, own, others) {
   return null;
 }
 
+/**
+ * True when the first number on every sample is 1 or more. A minimum is matched on
+ * the whole-number part, which works for "5.9" but never for "0.4".
+ */
+export const minUsable = (own) => own.every((s) => Number(s.match(/\d+(\.\d+)?/)?.[0] ?? 0) >= 1);
+
 export function findMin(text, own, others) {
   const at = text.indexOf('#');
-  if (at < 0) return null;
+  if (at < 0 || !minUsable(own)) return null;
   const { value } = lineStart(text);
   const rest = text.slice(at + 1);
   const ok = (after) => {
