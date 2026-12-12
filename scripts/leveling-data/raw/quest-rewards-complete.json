@@ -5,6 +5,20 @@
   "license": "CC BY-NC-SA 3.0",
   "questCount": 16,
   "note": "Only quests that reward skill gems are included. Item-only quests excluded.",
+  "corrections": [
+    {
+      "date": "2026-12-07",
+      "patch": "3.30.0b",
+      "quest": "a1q3",
+      "summary": "Removed 10 level-28 Templar/Scion entries from The Siren's Cadence; their only quest offer is Act 3 Sever the Right Hand.",
+      "change": "Removed Armageddon Brand, Consecrated Path, Divine Ire, Dominating Blow, Firestorm, Flameblast, Penance Brand, Shock Nova, Shockwave Totem, Stormbind from a1q3. All 10 are required level 28 and neither datamined source has an a1q3 offer for any of them; their only quest offer is a3q8 Sever the Right Hand. Not a pure duplicate for Firestorm: the a1q3 row listed Scion, but both sources give Firestorm's a3q8 quest classes as Witch, Templar only, so Scion has no Firestorm quest reward (Siosa/Lilly rows remain). For Stormbind both sources give a3q8 classes Witch, Templar while this file's a3q3 row says Templar, Scion; that class-list mismatch is left as is (not part of this correction).",
+      "sources": [
+        "RePoE export data/gems.json (game 3.30.0.2) @ 0071545 — quest_reward and per_level.1.required_level",
+        "HeartofPhos/exile-leveling common/data/json/quests.json @ d6951db — reward_offers, no a1q3 row for any of the 10",
+        "raw/gem-levels.json (poewiki Skill_gem, 2026-02-20) — level 28"
+      ]
+    }
+  ],
   "quests": [
     {
       "questId": "a1q1",
@@ -119,17 +133,7 @@
         "Infernal Blow": ["Marauder"],
         "Static Strike": ["Marauder", "Templar", "Scion"],
         "Sunder": ["Marauder"],
-        "Absolution": ["Templar"],
-        "Armageddon Brand": ["Templar"],
-        "Consecrated Path": ["Templar"],
-        "Divine Ire": ["Templar", "Scion"],
-        "Dominating Blow": ["Templar"],
-        "Firestorm": ["Templar", "Scion"],
-        "Flameblast": ["Templar", "Scion"],
-        "Penance Brand": ["Templar"],
-        "Shock Nova": ["Templar"],
-        "Shockwave Totem": ["Templar"],
-        "Stormbind": ["Templar", "Scion"]
+        "Absolution": ["Templar"]
       }
     },
     {

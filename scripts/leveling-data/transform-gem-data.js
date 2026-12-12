@@ -190,7 +190,11 @@ function generateProductionFile(gemAvailability) {
  * - Quest rewards: https://www.poewiki.net/wiki/Quest_Rewards
  * - Gem levels: https://www.poewiki.net/wiki/Skill_gem
  * - Gem icons: src/data/gemData.js (web.poecdn.com)
-${additionsData._meta ? ` *
+${(questRewardsData.corrections || []).map(c => ` *
+ * Quest-reward correction ${c.date} (${c.quest}, patch ${c.patch}; evidence in
+ * scripts/leveling-data/raw/quest-rewards-complete.json "corrections"):
+ * ${String(c.summary).replace(/\*\//g, '* /')}
+`).join('')}${additionsData._meta ? ` *
  * Roster additions (${additions.size} gems, appended after the legacy rows; patch ${additionsData._meta.patch}):
  * built by scripts/leveling-data/build-gem-additions.js on ${additionsData._meta.generated.slice(0, 10)} from
 ${Object.values(additionsData._meta.sources).map(s => ` * - ${s.name} @ ${s.commit.slice(0, 7)}`).join('\n')}
