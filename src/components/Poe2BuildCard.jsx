@@ -2,8 +2,9 @@
  * Poe2BuildCard.jsx — list-item card for the /poe2/builds index grid.
  *
  * Shows: title, creator chip, ascendancy + primary-skill badges, a patch
- * badge (cyan when current, amber "Made for <patch>" when `stale`), and
- * (when available) the video thumbnail from YouTube's i.ytimg.com CDN.
+ * badge (cyan when current, amber "Made for <patch>" when `stale`), a
+ * "League start" badge while current, and the video thumbnail from YouTube's
+ * i.ytimg.com CDN; a guide-only build gets a text cover instead.
  * A click reports 'build-card' from 'builds-index' to the page statistics.
  */
 import { Link } from 'react-router-dom';
@@ -39,22 +40,33 @@ export default function Poe2BuildCard({ build, stale = false }) {
             loading="lazy"
             className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
           />
-        ) : (
+        ) : isOfficial ? (
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-[10px] uppercase tracking-widest text-zinc-600 font-semibold">
-              {isOfficial ? 'Reference' : 'No video'}
-            </span>
+            <span className="text-[10px] uppercase tracking-widest text-zinc-600 font-semibold">Reference</span>
+          </div>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center bg-gradient-to-br from-cyan-950/60 via-zinc-900 to-zinc-950">
+            <span className="text-lg font-bold text-zinc-100 leading-tight line-clamp-2">{build.ascendancy || build.title}</span>
+            {build.primarySkill && <span className="text-xs text-cyan-200/80 line-clamp-1">{build.primarySkill}</span>}
+            <span className="mt-1 text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">Written guide</span>
           </div>
         )}
-        {build.patch && (
-          <span
-            className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-              stale ? 'bg-amber-950/90 text-amber-200 border border-amber-500/40' : 'bg-cyan-950/90 text-cyan-200 border border-cyan-500/40'
-            }`}
-          >
-            {stale ? `Made for ${build.patch}` : `PoE 2 · ${build.patch}`}
-          </span>
-        )}
+        <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+          {build.patch && (
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                stale ? 'bg-amber-950/90 text-amber-200 border border-amber-500/40' : 'bg-cyan-950/90 text-cyan-200 border border-cyan-500/40'
+              }`}
+            >
+              {stale ? `Made for ${build.patch}` : `PoE 2 · ${build.patch}`}
+            </span>
+          )}
+          {build.leagueStart && !stale && (
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-950/90 text-amber-200 border border-amber-500/40">
+              League start
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="p-4 space-y-2">

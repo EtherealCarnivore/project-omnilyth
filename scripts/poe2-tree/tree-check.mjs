@@ -37,11 +37,14 @@
  *     between them (the ascendancy start is entered only from within).
  *   - Another class's start node can't be passed through.
  *   - Mastery nodes (isMastery) are art, not allocatable.
- *   - Nodes with no id are placeholders for unreleased passives (no name,
- *     icon or stats), not allocatable.
  *   - Nodes with unlockConstraint are only allocatable when their constraint
  *     (an ascendancy and/or other allocated nodes) is met.
- *   - A multiple-choice parent takes at most one of its options.
+ *   - A multiple-choice parent takes at most one of its options. Options listed
+ *     as variantEffects count as passives linked to their parent; "Can Allocate
+ *     Passive Skills from the X's starting point" links to that start's passives.
+ *   - Free passives without a drawn line (Weapon Masteries): three at most, one
+ *     per weapon set.
+ *   - A passive whose spot is shared with unlockable ones is only a stand-in.
  *   - Class start and ascendancy start cost no points; isFree nodes cost none.
  *     A multiple-choice option costs none either: its parent holds the point.
  */
@@ -106,6 +109,26 @@ export function buildGraph(raw, file = '(memory)') {
     for (const i of n.in || []) link(n.key, String(i));
   }
 
+  // Options that only exist as effects of their parent.
+  for (const n of [...nodes.values()]) {
+    for (const v of n.variantEffects || []) {
+      const key = String(v.effect);
+      nodes.set(key, { key, name: n.name, ascendancyId: n.ascendancyId, isMultipleChoiceOption: true, multipleChoiceParent: n.key, stats: v.stats, x: n.x, y: n.y });
+      link(n.key, key);
+      const opens = /from the (\w+)'s starting point/.exec((v.stats || []).join(' '));
+      if (!opens) continue;
+      const idx = raw.classes.findIndex((c) => c.name === opens[1]);
+      const start = [...nodes.values()].find((s) => [].concat(s.classStartIndex ?? []).includes(idx));
+      for (const nb of adj.get(start.key)) if (nb !== 'root' && !nodes.get(nb).ascendancyId) link(key, nb);
+    }
+  }
+  const locked = [...nodes.values()].filter((n) => n.ascendancyId && n.unlockConstraint);
+  const standIns = new Set(
+    [...nodes.values()]
+      .filter((n) => n.ascendancyId && !n.unlockConstraint && locked.some((u) => u.ascendancyId === n.ascendancyId && Math.abs(u.x - n.x) < 10 && Math.abs(u.y - n.y) < 10))
+      .map((n) => n.key),
+  );
+
   // classStartIndex holds the indexes of the classes that start there.
   const classes = raw.classes.map((c, index) => ({ index, name: c.name, ascendancies: c.ascendancies || [] }));
   const startByClass = new Map();
@@ -125,10 +148,10 @@ export function buildGraph(raw, file = '(memory)') {
       ascArea.set(a.id, ascStart.has(a.id) ? a.id : ascStart.has(base) ? base : a.id);
     }
   }
-  // Unnamed ascendancies (Ranger2, Druid3 in 0.5.5) are placeholders.
+  // Unnamed ascendancies (Ranger2, Duelist3, Shadow3, Druid3 in 1.0.0) are placeholders.
   for (const c of classes) c.ascendancies = c.ascendancies.filter((a) => a.name);
 
-  return { file, raw, nodes, adj, classes, startByClass, ascStart, ascArea };
+  return { file, raw, nodes, adj, classes, startByClass, ascStart, ascArea, standIns };
 }
 
 // ─── rules ──────────────────────────────────────────────────────────────────
@@ -152,7 +175,7 @@ export function makeRules(g, className, ascName) {
 /** May this node ever be allocated by this class/ascendancy (ignoring connectivity)? */
 function allocatable(g, r, n, allocated) {
   // 'root' is a virtual hub joining the six starts; it has no position.
-  if (n.isMastery || !n.id || !Number.isFinite(n.x)) return false;
+  if (n.isMastery || !Number.isFinite(n.x) || g.standIns.has(n.key)) return false;
   if (isStart(n)) return n.key === r.startKey;
   const area = areaOf(n);
   if (area !== 'main' && (!r.asc || area !== r.ascAreaId)) return false;
@@ -160,6 +183,10 @@ function allocatable(g, r, n, allocated) {
   if (uc) {
     if (uc.ascendancy && (!r.asc || (uc.ascendancy !== r.asc.id && uc.ascendancy !== r.ascAreaId))) return false;
     if (uc.nodes && !uc.nodes.every((k) => allocated.has(String(k)))) return false;
+  }
+  if (n.isFree && n.hideConnection) {
+    const group = [...allocated].filter((k) => k !== n.key && g.nodes.get(k)?.isFree && g.nodes.get(k).hideConnection);
+    if (group.length >= 3) return false;
   }
   // A multiple-choice parent takes one option.
   if (n.isMultipleChoiceOption) {

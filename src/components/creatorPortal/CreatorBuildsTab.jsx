@@ -62,8 +62,46 @@ function Field({ id, label, hint, error, children }) {
   );
 }
 
+function GuideLinks({ form, set, error, onBlur }) {
+  return (
+    <Field id="f-guides" label="Mobalytics guide link" error={error}>
+      <div className="space-y-2">
+        {form.guides.map((g, i) => (
+          <div key={i} className="flex gap-2">
+            <input
+              id={i === 0 ? 'f-guides' : undefined}
+              aria-label={i === 0 ? undefined : `Mobalytics link ${i + 1}`}
+              className={INPUT}
+              inputMode="url"
+              placeholder="https://mobalytics.gg/poe-2/…"
+              value={g}
+              onChange={(e) => set('guides', form.guides.map((x, j) => (j === i ? e.target.value : x)))}
+              onBlur={onBlur}
+            />
+            {form.guides.length > 1 && (
+              <button type="button" aria-label={`Remove link ${i + 1}`} onClick={() => set('guides', form.guides.filter((_, j) => j !== i))}
+                className={`${BTN} bg-zinc-800 text-zinc-300 px-3`}>×</button>
+            )}
+          </div>
+        ))}
+        {form.guides.length < 3 && (
+          <button type="button" onClick={() => set('guides', [...form.guides, ''])} className="text-xs text-zinc-400 hover:text-zinc-200 underline">
+            Add another Mobalytics link
+          </button>
+        )}
+      </div>
+    </Field>
+  );
+}
+
 function Thumb({ videoId }) {
-  if (!videoId) return <div className="w-28 aspect-video rounded bg-zinc-800 shrink-0" />;
+  if (!videoId) {
+    return (
+      <div className="w-28 aspect-video rounded bg-gradient-to-br from-cyan-950/70 to-zinc-900 border border-cyan-500/20 shrink-0 flex items-center justify-center text-[10px] uppercase tracking-widest text-cyan-300/80 font-semibold">
+        Guide
+      </div>
+    );
+  }
   return (
     <img
       src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`}
@@ -248,10 +286,31 @@ function Editor({ creator, profile, entry, go, onSent }) {
         <form onSubmit={submit} noValidate className={`${CARD} space-y-5 ${mobileView === 'preview' ? 'hidden lg:block' : ''}`}>
           <h2 className="text-lg font-semibold">{slug ? 'Edit build' : 'Add a build'}</h2>
 
-          <Field id="f-videoUrl" label="YouTube video link" hint="Paste the link from the Share button under the video." error={shown('videoUrl')}>
+          <GuideLinks form={form} set={set} error={(touched.guides || touched.all) && errors.guides} onBlur={() => setTouched((t) => ({ ...t, guides: true }))} />
+
+          <Field
+            id="f-videoUrl"
+            label="YouTube video link (optional)"
+            hint="Paste the link from the Share button under the video. No video yet? Leave it empty and add it any time; the page keeps its address."
+            error={shown('videoUrl')}
+          >
             <input {...inputProps('videoUrl')} inputMode="url" placeholder="https://youtu.be/…" autoComplete="off" />
             {vid && videoTitle && <p className="text-xs text-emerald-300">Found: {videoTitle}</p>}
           </Field>
+
+          <label htmlFor="f-leagueStart" className="flex items-start gap-3 min-h-11 cursor-pointer">
+            <input
+              id="f-leagueStart"
+              type="checkbox"
+              checked={!!form.leagueStart}
+              onChange={(e) => set('leagueStart', e.target.checked)}
+              className="mt-0.5 w-5 h-5 accent-amber-500 shrink-0"
+            />
+            <span className="text-sm">
+              <span className="block font-medium text-zinc-200">League starter build</span>
+              <span className="block text-xs text-zinc-500">Shows a &quot;League start&quot; badge on the build while it&apos;s for the current patch.</span>
+            </span>
+          </label>
 
           <Field id="f-title" label="Build title" error={shown('title')}>
             <input {...inputProps('title')} maxLength={90} />
@@ -265,34 +324,6 @@ function Editor({ creator, profile, entry, go, onSent }) {
 
           <Field id="f-description" label="Short description" hint="One to three short paragraphs. Leave an empty line between paragraphs." error={shown('description')}>
             <textarea {...inputProps('description')} rows={6} />
-          </Field>
-
-          <Field id="f-guides" label="Mobalytics guide link" error={(touched.guides || touched.all) && errors.guides}>
-            <div className="space-y-2">
-              {form.guides.map((g, i) => (
-                <div key={i} className="flex gap-2">
-                  <input
-                    id={i === 0 ? 'f-guides' : undefined}
-                    aria-label={i === 0 ? undefined : `Mobalytics link ${i + 1}`}
-                    className={INPUT}
-                    inputMode="url"
-                    placeholder="https://mobalytics.gg/poe-2/…"
-                    value={g}
-                    onChange={(e) => set('guides', form.guides.map((x, j) => (j === i ? e.target.value : x)))}
-                    onBlur={() => setTouched((t) => ({ ...t, guides: true }))}
-                  />
-                  {form.guides.length > 1 && (
-                    <button type="button" aria-label={`Remove link ${i + 1}`} onClick={() => set('guides', form.guides.filter((_, j) => j !== i))}
-                      className={`${BTN} bg-zinc-800 text-zinc-300 px-3`}>×</button>
-                  )}
-                </div>
-              ))}
-              {form.guides.length < 3 && (
-                <button type="button" onClick={() => set('guides', [...form.guides, ''])} className="text-xs text-zinc-400 hover:text-zinc-200 underline">
-                  Add another Mobalytics link
-                </button>
-              )}
-            </div>
           </Field>
 
           <div className="space-y-4">

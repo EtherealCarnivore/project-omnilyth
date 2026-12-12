@@ -4,7 +4,7 @@
  * src/lib/poe2BuildFile.js) against known answers and against the
  * independent oracle (tree-check.mjs).
  *
- *   node scripts/poe2-tree/planner-check.mjs [--version 0.5.5] [--runs 20] [--clicks 12]
+ *   node scripts/poe2-tree/planner-check.mjs [--version 1.0.0] [--runs 20] [--clicks 12]
  *
  * 1. Share codes: the three links verified against GGG's own encoder decode
  *    to their documented contents and re-encode byte-identically, through
@@ -19,18 +19,18 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildTree, classContext, findPath, removeNode, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
+import { buildTree, classContext, findPath, isRevealed, removeNode, removeWithSets, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
 import { decodeTreeCode, encodeTreeCode, codeToState, stateToCode, extractCode } from '../../src/lib/poe2Tree/treeLink.js';
 import { buildStages, parseBuildFile, passivesAt, serializeBuildFile, unknownPassives } from '../../src/lib/poe2BuildFile.js';
 import { checkBuildFile } from '../../src/lib/poe2BuildCheck.js';
 import { gemName, isKnownGem, slotName } from '../../src/lib/poe2BuildNames.js';
 import { parseMarkup, plainText } from '../../src/lib/poe2Markup.js';
-import { buildGraph, makeRules, validateAllocation, pointsUsed, shortestPath } from './tree-check.mjs';
+import { buildGraph, makeRules, validateAllocation, pointsUsed } from './tree-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
 const opt = (n, d) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : d);
-const version = opt('version', '0.5.5');
+const version = opt('version', '1.0.0');
 const runs = Number(opt('runs', 20));
 const clicks = Number(opt('clicks', 12));
 
@@ -289,6 +289,68 @@ for (const n of tree.nodes.values()) {
   if (wm) ok(pointTotals(tree, new Set([wm.hash]), new Map()).max === 123, 'Weapon Master leaves the passive limit alone');
 }
 
+// 1.0: options inside a passive, Warband unlocks, the third weapon set.
+{
+  const ci = tree.classes.findIndex((c) => c.name === 'Duelist');
+  const ctx = classContext(tree, ci, 1);
+  const oracleRules = makeRules(oracle, 'Duelist', 'Master at Arms');
+  const agree = (set, label) => ok(validate(tree, ctx, set).length === 0 && validateAllocation(oracle, oracleRules, new Set([...set].map(String))).length === 0, `${label}: planner and oracle accept it`);
+  const named = (name) => [...tree.nodes.values()].find((n) => n.n === name && n.a === ctx.ascArea).hash;
+  const take = (set, hash) => new Set([...set, ...findPath(tree, ctx, set, hash)]);
+  const [lessons, forge, tempest, gated, standIn, manifold] = ['Lessons in War', 'Forge of the Molten One', 'Tempest of the Snowy Peaks', 'Molten Offering', 'Warband: Introduction', 'Manifold Master'].map(named);
+
+  let set = take(initialAllocation(ctx), lessons);
+  const spent = pointsSpent(tree, set).asc;
+  ok(findPath(tree, ctx, set, gated) === null && !isRevealed(tree, tree.nodes.get(gated), set), 'a Warband passive waits for its option');
+  ok(findPath(tree, ctx, set, standIn) === null && isRevealed(tree, tree.nodes.get(standIn), set), 'its stand-in shows but cannot be taken');
+  set = take(set, forge);
+  ok(pointsSpent(tree, set).asc === spent, 'an option costs nothing');
+  ok(findPath(tree, ctx, set, tempest) === null, 'one option per passive');
+  ok(!isRevealed(tree, tree.nodes.get(standIn), set), 'the stand-in leaves once an option is taken');
+  set = take(set, gated);
+  agree(set, 'Warband passive');
+  ok(!removeNode(tree, ctx, set, forge).allocated.has(gated), 'removing the option removes what it unlocked');
+
+  // .build: the option travels as a line in its parent's note.
+  const state = { classIndex: ci, ascIndex: 1, allocated: set, weaponSets: new Map(), attributes: new Map(), order: [...set] };
+  const text = serializeBuildFile(tree, state, { name: 'Case' });
+  ok(/Choice: Forge of the Molten One/.test(text) && JSON.parse(text).passives.every((p) => p && (typeof p === 'string' || p.id)), 'the option is written as a note, every entry has an id');
+  const back = parseBuildFile(tree, text);
+  ok([...set].every((h) => back.allocated.has(h) || ['start', 'ascStart'].includes(tree.nodes.get(h).t)), 'and read back');
+  ok(serializeBuildFile(tree, back, { doc: back.doc }) === text, 'unedited export is identical');
+  const swapped = new Set([...removeNode(tree, ctx, set, forge).allocated, tempest]);
+  const again = parseBuildFile(tree, serializeBuildFile(tree, { ...state, allocated: swapped }, { doc: back.doc }));
+  ok(again.allocated.has(tempest) && !again.allocated.has(forge), 'changing the option changes the note');
+  for (const n of tree.nodes.values()) {
+    if (!n.f?.vo) continue;
+    const c = tree.classes.findIndex((x) => x.ascendancies.some((a) => a?.area === n.a));
+    const a = tree.classes[c].ascendancies.findIndex((x) => x?.area === n.a) + 1;
+    const doc = serializeBuildFile(tree, { classIndex: c, ascIndex: a, allocated: new Set([n.f.p, n.hash]) }, { name: 'Case' });
+    ok(parseBuildFile(tree, doc).allocated.has(n.hash), `option ${n.n} survives a .build file`);
+  }
+
+  // Third weapon set.
+  let m = take(initialAllocation(ctx), manifold);
+  const masteries = [...tree.nodes.values()].filter((n) => n.f?.fm).map((n) => n.hash);
+  for (const h of masteries.slice(0, 3)) m = take(m, h);
+  ok(masteries.length === 7, `${masteries.length} Weapon Masteries`);
+  ok(findPath(tree, ctx, m, masteries[3]) === null, 'three Weapon Masteries at most');
+  agree(m, 'Manifold Master');
+  const near = tree.adj.get(ctx.startHash).find((h) => findPath(tree, ctx, m, h)?.length === 1 && !tree.nodes.get(h).a);
+  m.add(near);
+  const weaponSets = new Map([[near, 3]]);
+  const totals = pointTotals(tree, m, weaponSets); // the way to Manifold Master grants one passive point
+  ok(totals.set3 === 1 && totals.set3Max === 31 && totals.used === 1 && totals.max === 124, `third set points ${JSON.stringify(totals)}`);
+  const code = stateToCode(tree, { classIndex: ci, ascIndex: 1, allocated: m, weaponSets });
+  ok(decodeTreeCode(code).nodes.find((n) => n.hash === near).type === 4 && codeToState(tree, decodeTreeCode(code)).weaponSets.get(near) === 3, 'third set in a share link');
+  ok(!removeWithSets(tree, ctx, m, weaponSets, manifold).allocated.has(near), 'closing the third set removes its passives');
+  const file = JSON.parse(serializeBuildFile(tree, { classIndex: ci, ascIndex: 1, allocated: m, weaponSets }, { name: 'Case' }));
+  ok(!file.passives.some((p) => (p.id || p) === tree.nodes.get(near).i), 'third set passives are left out of a .build file');
+  const odd = { name: 'Case', ascendancy: 'Duelist1', passives: [{ id: tree.nodes.get(near).i, weapon_set: 3 }] };
+  const p3 = parseBuildFile(tree, JSON.stringify(odd));
+  ok(JSON.stringify(JSON.parse(serializeBuildFile(tree, p3, { doc: p3.doc }))) === JSON.stringify(odd), 'a file that has a third set keeps it');
+}
+
 // ─── hostile files ──────────────────────────────────────────────────────────
 section('Hostile .build files');
 {
@@ -400,26 +462,6 @@ for (const [ci, ai] of specs) {
   if (good !== runs) console.log(`  ${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: ${good}/${runs}`);
 }
 console.log(`  ${specs.length} class/ascendancy combinations × ${runs} runs × ${clicks} clicks`);
-
-// Placeholder nodes (no GGG id) can't be exported to a .build, so no path may
-// take one. Ritualist's 30100 → 38813 tail off "As the Whispers Demand" was one.
-const placeholders = [...tree.nodes.values()].filter((n) => !n.i && n.x !== undefined).map((n) => n.hash);
-for (const [ci, ai] of specs) {
-  const c = classContext(tree, ci, ai);
-  const r = makeRules(oracle, c.cls.name, c.asc?.name);
-  const base = initialAllocation(c);
-  for (const h of placeholders) {
-    ok(findPath(tree, c, base, h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: planner paths to placeholder ${h}`);
-    ok(shortestPath(oracle, r, new Set([...base].map(String)), h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: oracle paths to placeholder ${h}`);
-  }
-}
-console.log(`  ${placeholders.length} placeholder nodes unreachable for every combination`);
-{
-  // A link from before that rule still names them; the export must not write `{}`.
-  const st = codeToState(tree, decodeTreeCode(encodeTreeCode({ classIndex: 8, ascIndex: 3, nodes: [22661, 30233, 30100, 38813].map((hash) => ({ hash })) })));
-  const passives = JSON.parse(serializeBuildFile(tree, { ...st, allocated: new Set([...initialAllocation(classContext(tree, 8, 3)), ...st.allocated]) })).passives;
-  ok(passives.length === 2 && passives.every((e) => typeof e === 'string' && tree.byStringId.has(e)), `old Ritualist link exports passives ${JSON.stringify(passives)}`);
-}
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'}: ${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

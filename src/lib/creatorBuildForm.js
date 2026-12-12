@@ -41,7 +41,7 @@ export function slugify(title) {
 
 export const paragraphs = (text) => String(text ?? '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
-export const EMPTY_FORM = { videoUrl: '', title: '', description: '', guides: [''], subtitle: '', ascendancy: '', primarySkill: '' };
+export const EMPTY_FORM = { videoUrl: '', title: '', description: '', guides: [''], subtitle: '', ascendancy: '', primarySkill: '', leagueStart: false };
 
 /** Form state from a build as /api/builds returns it. */
 export function formFromBuild(b) {
@@ -54,13 +54,14 @@ export function formFromBuild(b) {
     subtitle: b.subtitle || '',
     ascendancy: b.ascendancy || '',
     primarySkill: b.primarySkill || '',
+    leagueStart: !!b.leagueStart,
   };
 }
 
 /** Field errors, keyed by field; empty object when the form can be sent. */
 export function validate(form) {
   const errors = {};
-  if (!youtubeId(form.videoUrl)) errors.videoUrl = "That doesn't look like a YouTube video link. Copy it from the Share button under the video.";
+  if (form.videoUrl.trim() && !youtubeId(form.videoUrl)) errors.videoUrl = "That doesn't look like a YouTube video link. Copy it from the Share button under the video.";
   const title = form.title.trim();
   if (title.length < 3) errors.title = 'Add a title for the build.';
   else if (title.length > 70) errors.title = "Keep the title under 70 characters. It's shown on the build card.";
@@ -89,6 +90,7 @@ export function toSubmission(form, slug) {
     subtitle: form.subtitle.trim(),
     ascendancy: form.ascendancy.trim(),
     primarySkill: form.primarySkill.trim(),
+    leagueStart: !!form.leagueStart,
   };
 }
 
@@ -101,6 +103,7 @@ export function previewBuild(form, { slug, creator, profile, patch = '1.0', feat
     subtitle: form.subtitle.trim() || null,
     games: ['poe2'],
     featured,
+    leagueStart: !!form.leagueStart,
     creator: profile ? { ...profile, channelUrl: profile.url, kind: 'creator' } : null,
     videoId,
     video: videoId ? `https://www.youtube.com/watch?v=${videoId}` : null,

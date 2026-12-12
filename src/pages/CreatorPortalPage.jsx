@@ -213,6 +213,15 @@ export default function CreatorPortalPage() {
                 </button>
               ))}
             </div>}
+            <a
+              href="https://omnilyth.app/privacy?exclude=1"
+              target="_blank"
+              rel="noopener"
+              title="Your own visits to the site count in these stats. Open this once on each browser and device you use."
+              className="text-sm text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2"
+            >
+              Don&apos;t count my visits
+            </a>
             <a href="/cdn-cgi/access/logout" className="text-sm text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2">Log out</a>
           </div>
         </header>

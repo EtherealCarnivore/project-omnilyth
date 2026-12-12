@@ -3,11 +3,29 @@
  * One page that covers everything: what this project is, what it isn't,
  * what data it touches, and who built the things it's built on.
  */
-import { useState } from 'react';
-import { browserBlocksAnalytics, isOptedOut, setOptedOut } from '../hooks/usePageAnalytics';
+import { useEffect, useRef, useState } from 'react';
+import { browserBlocksAnalytics, excludedByLink, isOptedOut, setOptedOut } from '../hooks/usePageAnalytics';
 
 function AnalyticsToggle() {
   const [optedOut, setState] = useState(isOptedOut);
+  const confirmRef = useRef(null);
+
+  // Arrived from the creator portal's "Don't count my visits" link.
+  useEffect(() => {
+    if (excludedByLink) confirmRef.current?.scrollIntoView({ block: 'center' });
+  }, []);
+
+  if (excludedByLink && optedOut) {
+    return (
+      <p ref={confirmRef} role="status" className="text-emerald-300">
+        Done. Your visits from this browser are no longer counted. Do the same on each
+        browser and device you use.{' '}
+        <button type="button" className="underline text-zinc-400 hover:text-zinc-200" onClick={() => { setOptedOut(false); setState(false); }}>
+          Undo
+        </button>
+      </p>
+    );
+  }
 
   if (browserBlocksAnalytics) {
     return (

@@ -3,7 +3,7 @@
  * build-data.mjs — turn GGG's PoE 2 passive tree export into the planner's
  * trimmed data file.
  *
- *   node scripts/poe2-tree/build-data.mjs --version 0.5.5 [--ref main] [--refresh]
+ *   node scripts/poe2-tree/build-data.mjs --version 1.0.0 [--ref 1.0.0] [--refresh]
  *
  * Downloads grindinggear/poe2-skilltree-export data.json at --ref (a tag,
  * branch or commit; default main) into scripts/.cache/poe2-tree/<version>.json
@@ -24,6 +24,11 @@
  *             t: start | ascStart | keystone | notable | jewel | mastery |
  *                attribute | small
  *             f: free, mc (multiple-choice parent), mco (option; p = parent),
+ *                vo (option the export lists as an effect of its parent, see
+ *                variantOptions below; 2 = it has a name of its own),
+ *                ph (stands in for these unlockable passives at its spot),
+ *                fm (free Weapon Mastery; value = the passive that grants it),
+ *                ws3 (opens a third weapon set),
  *                uc (unlockConstraint {nodes, ascendancy}), hide (no line drawn),
  *                pts (passive points granted), wpts (weapon-set points granted)
  *   edges   [[from, to] | [from, to, cx, cy]]  — with cx,cy the line is an arc
@@ -139,11 +144,98 @@ for (const [hash, n] of Object.entries(raw.nodes)) {
   nodes[hash] = compactNode(n);
 }
 
+// Links are in `out`; `connections` adds the arc centre for the curved ones.
 const edges = [];
-for (const e of raw.edges) {
-  if (e.from === 'root' || e.to === 'root') continue;
-  if (!nodes[e.from] || !nodes[e.to]) continue;
-  edges.push(e.orbit ? [e.from, e.to, round(e.orbitX), round(e.orbitY)] : [e.from, e.to]);
+for (const [from, n] of Object.entries(raw.nodes)) {
+  if (from === 'root') continue;
+  const arcs = new Map((n.connections || []).filter((c) => c.orbitX !== undefined).map((c) => [String(c.to), c]));
+  for (const to of n.out || []) {
+    if (!nodes[to]) continue;
+    const arc = arcs.get(String(to));
+    edges.push(arc ? [Number(from), Number(to), round(arc.orbitX), round(arc.orbitY)] : [Number(from), Number(to)]);
+  }
+}
+
+const plain = (s) =>
+  s
+    .replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2')
+    .replace(/\[([^\]]+)\]/g, '$1')
+    .replace(/<\w+>\{([^}]*)\}/g, '$1');
+
+/*
+ * Since 1.0 most multiple-choice options aren't passives of their own but
+ * effects of their parent (variantEffects). Other passives still name them in
+ * unlockConstraint, and share links made before 1.0 hold them, so each becomes
+ * an option passive under its effect hash, placed next to its parent.
+ */
+const classStart = (name) => Object.entries(raw.nodes).find(([, n]) => [].concat(n.classStartIndex ?? []).includes(raw.classes.findIndex((c) => c.name === name)))?.[0];
+const neighbours = (hash) => edges.filter((e) => e[0] === Number(hash) || e[1] === Number(hash)).map((e) => (e[0] === Number(hash) ? e[1] : e[0]));
+
+function optionName(v, siblings) {
+  const skill = v.grantedSkill?.typeLine;
+  if (skill && siblings.filter((s) => s.grantedSkill?.typeLine === skill).length === 1) return skill;
+  const text = plain(v.stats[0] || '');
+  const door = text.match(/from the (\w+)'s starting point/);
+  if (door) return `Path of the ${door[1]}`;
+  return text.match(/^Grants Item: (.+)$/)?.[1] || null;
+}
+
+const OPTION_DISTANCE = 150;
+/** Angles for `count` options around a parent, as far as possible from its links and other passives. */
+function freeAngles(parent, hash, count) {
+  const around = neighbours(hash).flatMap((h) => {
+    const n = nodes[h];
+    const d = Math.hypot(n.x - parent.x, n.y - parent.y) || 1;
+    return [0.5, 1, 1.5].map((k) => ({ x: parent.x + ((n.x - parent.x) / d) * OPTION_DISTANCE * k, y: parent.y + ((n.y - parent.y) / d) * OPTION_DISTANCE * k }));
+  });
+  for (const n of Object.values(nodes)) if (n.a === parent.a && n !== parent && n.x !== undefined) around.push(n);
+  const step = Math.min(60, 300 / count);
+  let best = null;
+  for (let start = 0; start < 360; start += 5) {
+    const angles = Array.from({ length: count }, (_, i) => ((start + i * step) * Math.PI) / 180);
+    const room = Math.min(...angles.flatMap((a) => around.map((o) => Math.hypot(parent.x + Math.cos(a) * OPTION_DISTANCE - o.x, parent.y + Math.sin(a) * OPTION_DISTANCE - o.y))));
+    if (!best || room > best.room + 1) best = { room, angles };
+  }
+  return best.angles;
+}
+
+for (const [hash, n] of Object.entries(raw.nodes)) {
+  if (!n.variantEffects) continue;
+  const parent = nodes[hash];
+  parent.f = { ...parent.f, mc: 1 };
+  const angles = freeAngles(parent, hash, n.variantEffects.length);
+  n.variantEffects.forEach((v, i) => {
+    if (nodes[v.effect]) throw new Error(`Option ${v.effect} of ${n.name} is also a passive; check the export's format.`);
+    const name = optionName(v, n.variantEffects);
+    nodes[v.effect] = {
+      n: name || `${n.name}: option ${i + 1}`,
+      s: v.stats || [],
+      x: round(parent.x + Math.cos(angles[i]) * OPTION_DISTANCE),
+      y: round(parent.y + Math.sin(angles[i]) * OPTION_DISTANCE),
+      t: 'small',
+      a: parent.a,
+      ic: parent.ic,
+      f: { mco: 1, p: Number(hash), vo: name ? 2 : 1 },
+    };
+    edges.push([Number(hash), v.effect]);
+    // Pathfinder: the option opens the passives next to another class's start.
+    const door = plain(v.stats?.[0] || '').match(/from the (\w+)'s starting point/);
+    if (door) for (const h of neighbours(classStart(door[1]))) if (!nodes[h].a) edges.push([v.effect, h]);
+  });
+}
+
+// "Warband" passives take the place of a stand-in once a Warband is chosen.
+const unlockable = Object.entries(nodes).filter(([, n]) => n.a && n.f?.uc);
+for (const n of Object.values(nodes)) {
+  if (!n.a || n.f?.uc || n.t === 'mastery') continue;
+  const instead = unlockable.filter(([, u]) => u.a === n.a && Math.hypot(u.x - n.x, u.y - n.y) < 10).map(([h]) => Number(h));
+  if (instead.length) n.f = { ...n.f, ph: instead };
+}
+
+for (const [hash, n] of Object.entries(nodes)) {
+  if (!n.s.some((s) => /^Gain an additional Weapon Set/.test(plain(s)))) continue;
+  n.f = { ...n.f, ws3: 1 };
+  for (const h of neighbours(hash)) if (nodes[h].f?.free && nodes[h].f?.hide) nodes[h].f.fm = Number(hash);
 }
 
 const ascStart = {};

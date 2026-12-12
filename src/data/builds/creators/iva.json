@@ -52,9 +52,9 @@
       ],
       "ascendancy": null,
       "primarySkill": null,
-      "patch": "1.0",
-      "staleAfter": null,
-      "lastVerifiedPatch": "1.0",
+      "patch": "0.5",
+      "staleAfter": "2026-12-11",
+      "lastVerifiedPatch": "0.5",
       "summary": [
         "Blink setup is pretty good and also very fast for expeditions Got it pretty much unkillable ofc you can sometimes die to Headhunter teleporting you in degen or bombs",
         "Current setup blink has 1.03 second CD which is enough and you don't need more Enfeeble + Temporal chains is VERY VERY solid for expeditions it will prevent a lot of 1shots Make sure you have CHILL immune source since it's very important for this build Also you can get the 40% LESS MS penalty i am just too lazy and dont really care about it",
@@ -74,6 +74,40 @@
         "grand",
         "expedit",
         "iva"
+      ]
+    },
+    {
+      "slug": "iva-iva-s-pyromantic-pact-mana-stack-infernalist-1-0",
+      "title": "Iva's Pyromantic Pact Mana Stack Infernalist 1.0",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-11",
+      "updatedAt": "2026-12-11",
+      "videoId": null,
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Don't play traps or spin 2 win, play infernalist!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "iva",
+        "pyromantic",
+        "pact",
+        "mana",
+        "stack",
+        "infernalist"
       ]
     }
   ]

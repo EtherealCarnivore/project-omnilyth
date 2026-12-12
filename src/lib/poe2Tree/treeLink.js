@@ -8,8 +8,12 @@
  *   u32 version (7) | u8 class index | u8 ascendancy (1-based, 0 = none)
  *   u16 node count  | records: u16 hash, u16 flags,
  *                              [u8 type   if flags & 1]  0 main, 1 ascendancy,
- *                                                        2 weapon set 1, 3 weapon set 2
+ *                                                        2 / 3 / 4 weapon set 1 / 2 / 3
  *                              [u16 override if flags & 2]  attribute choice
+ *
+ * Multiple-choice options that aren't passives in GGG's export (`f.vo`) are
+ * written as passives too, as they were before 1.0; GGG's site skips hashes it
+ * doesn't know.
  *
  * The code is URL-safe base64 with '=' padding kept. Versions 4-6 are old
  * PoE 1-style codes: GGG's site takes only the class and ascendancy from
@@ -21,6 +25,7 @@ export const TYPE_MAIN = 0;
 export const TYPE_ASCENDANCY = 1;
 export const TYPE_SET1 = 2;
 export const TYPE_SET2 = 3;
+export const TYPE_SET3 = 4;
 
 const OFFICIAL_RE = /^https?:\/\/(?:www\.)?(?:pathofexile2\.com|poe2\.kakaogames\.com)\/(?:[a-z]{2}\/)?game\/(?:fullscreen-)?passive-skill-tree\/([^/?#]+)\/?/i;
 const OMNILYTH_RE = /#([A-Za-z0-9_\-+/=%]+)$/;
@@ -125,7 +130,7 @@ export const officialTreeUrl = (code) => `https://pathofexile2.com/game/passive-
 
 /**
  * Turn a decoded code into planner state against a tree, checking each node.
- * Returns { classIndex, ascIndex, allocated: Set, weaponSets: Map(hash → 1|2),
+ * Returns { classIndex, ascIndex, allocated: Set, weaponSets: Map(hash → 1|2|3),
  * attributes: Map(hash → override), warnings }.
  */
 export function codeToState(tree, decoded) {
@@ -144,8 +149,7 @@ export function codeToState(tree, decoded) {
   let unknown = 0;
   for (const { hash, type, override } of decoded.nodes) {
     const n = tree.nodes.get(hash);
-    // No id: a placeholder in this tree's export, which a .build can't name.
-    if (!n || !n.i) {
+    if (!n) {
       unknown++;
       continue;
     }
@@ -153,6 +157,7 @@ export function codeToState(tree, decoded) {
     allocated.add(hash);
     if (type === TYPE_SET1) weaponSets.set(hash, 1);
     if (type === TYPE_SET2) weaponSets.set(hash, 2);
+    if (type === TYPE_SET3) weaponSets.set(hash, 3);
     if (override != null) {
       if (n.t === 'attribute' && tree.overrides[override]) attributes.set(hash, override);
       else warnings.push(`Ignored an attribute choice on ${n.n || hash}.`);
@@ -173,6 +178,7 @@ export function stateToCode(tree, { classIndex, ascIndex, allocated, weaponSets 
     if (n.a) type = TYPE_ASCENDANCY;
     else if (weaponSets.get(hash) === 1) type = TYPE_SET1;
     else if (weaponSets.get(hash) === 2) type = TYPE_SET2;
+    else if (weaponSets.get(hash) === 3) type = TYPE_SET3;
     const override = n.t === 'attribute' && attributes.has(hash) ? attributes.get(hash) : null;
     nodes.push({ hash, type, override });
   }
