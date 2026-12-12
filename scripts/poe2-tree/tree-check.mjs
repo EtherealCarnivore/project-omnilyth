@@ -37,6 +37,9 @@
  *     between them (the ascendancy start is entered only from within).
  *   - Another class's start node can't be passed through.
  *   - Mastery nodes (isMastery) are art, not allocatable.
+ *   - Nodes with no id and no name are placeholders for unreleased passives
+ *     (no icon or stats either), not allocatable. Options listed as
+ *     variantEffects have no id but do have a name.
  *   - Nodes with unlockConstraint are only allocatable when their constraint
  *     (an ascendancy and/or other allocated nodes) is met.
  *   - A multiple-choice parent takes at most one of its options. Options listed
@@ -175,7 +178,7 @@ export function makeRules(g, className, ascName) {
 /** May this node ever be allocated by this class/ascendancy (ignoring connectivity)? */
 function allocatable(g, r, n, allocated) {
   // 'root' is a virtual hub joining the six starts; it has no position.
-  if (n.isMastery || !Number.isFinite(n.x) || g.standIns.has(n.key)) return false;
+  if (n.isMastery || (!n.id && !n.name) || !Number.isFinite(n.x) || g.standIns.has(n.key)) return false;
   if (isStart(n)) return n.key === r.startKey;
   const area = areaOf(n);
   if (area !== 'main' && (!r.asc || area !== r.ascAreaId)) return false;

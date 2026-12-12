@@ -19,13 +19,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildTree, classContext, findPath, isRevealed, removeNode, removeWithSets, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
+import { buildTree, classContext, findPath, isAllocatable, isRevealed, removeNode, removeWithSets, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
 import { decodeTreeCode, encodeTreeCode, codeToState, stateToCode, extractCode } from '../../src/lib/poe2Tree/treeLink.js';
 import { buildStages, parseBuildFile, passivesAt, serializeBuildFile, unknownPassives } from '../../src/lib/poe2BuildFile.js';
 import { checkBuildFile } from '../../src/lib/poe2BuildCheck.js';
 import { gemName, isKnownGem, slotName } from '../../src/lib/poe2BuildNames.js';
 import { parseMarkup, plainText } from '../../src/lib/poe2Markup.js';
-import { buildGraph, makeRules, validateAllocation, pointsUsed } from './tree-check.mjs';
+import { buildGraph, makeRules, validateAllocation, pointsUsed, shortestPath } from './tree-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
@@ -462,6 +462,58 @@ for (const [ci, ai] of specs) {
   if (good !== runs) console.log(`  ${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: ${good}/${runs}`);
 }
 console.log(`  ${specs.length} class/ascendancy combinations × ${runs} runs × ${clicks} clicks`);
+
+// Placeholder nodes (no GGG id and no name: spots kept for unreleased
+// passives) can't be exported to a .build, so no path may take one and no
+// link may bring one in. Options that are effects of their parent also have
+// no id, but a name; those stay pickable and ride along in links.
+const placeholders = [...tree.nodes.values()].filter((n) => !n.i && !n.n && n.x !== undefined);
+const options = [...tree.nodes.values()].filter((n) => !n.i && n.n);
+ok(placeholders.length > 0 && options.length > 0 && options.every((n) => n.f?.vo), `${placeholders.length} placeholders, ${options.length} id-less options, all options are variant effects`);
+for (const [ci, ai] of specs) {
+  const c = classContext(tree, ci, ai);
+  const r = makeRules(oracle, c.cls.name, c.asc?.name);
+  const base = initialAllocation(c);
+  for (const { hash: h } of placeholders) {
+    ok(findPath(tree, c, base, h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: planner paths to placeholder ${h}`);
+    ok(shortestPath(oracle, r, new Set([...base].map(String)), h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: oracle paths to placeholder ${h}`);
+  }
+}
+{
+  // Not only because no ascendancy on offer has their area: the area itself
+  // (Duelist3 etc.) would still refuse them if it were opened.
+  const n = placeholders.find((p) => p.a && p.t !== 'ascStart');
+  const c = { ...classContext(tree, 0, 0), ascArea: n.a };
+  ok(!isAllocatable(tree, c, n, initialAllocation(c)), `placeholder ${n.hash} is allocatable once its area (${n.a}) is open`);
+}
+console.log(`  ${placeholders.length} placeholder nodes unreachable for every combination`);
+{
+  // A link naming a placeholder (old or hand-made) drops it, so the export never writes `{}`.
+  const ci = tree.classes.findIndex((c) => c.name === 'Sorceress');
+  const real = (tree.adj.get(tree.classes[ci].start) || []).find((h) => tree.nodes.get(h).i && !tree.nodes.get(h).a);
+  const ph = placeholders.find((p) => p.t !== 'ascStart').hash;
+  const st = codeToState(tree, decodeTreeCode(encodeTreeCode({ classIndex: ci, ascIndex: 1, nodes: [{ hash: real }, { hash: ph, type: 1 }] })));
+  ok(!st.allocated.has(ph) && st.allocated.has(real), `link keeps placeholder ${ph}: ${[...st.allocated]}`);
+  ok(st.warnings.some((w) => /skipped/.test(w)), 'link with a placeholder says it was skipped');
+  const state = { ...st, allocated: new Set([...initialAllocation(classContext(tree, ci, 1)), ...st.allocated]) };
+  const passives = JSON.parse(serializeBuildFile(tree, state)).passives;
+  ok(passives.length === 1 && passives.every((e) => typeof e === 'string' && tree.byStringId.has(e)), `link with a placeholder exports passives ${JSON.stringify(passives)}`);
+  ok(!JSON.parse(serializeBuildFile(tree, { ...state, allocated: new Set([...state.allocated, ph]) })).passives.some((e) => !(typeof e === 'string' ? e : e?.id)), 'a placeholder in state is never written without an id');
+}
+{
+  // Options stay: a link with a parent and its id-less option keeps both and
+  // the .build carries the option as a "Choice:" note on the parent.
+  const o = options[0];
+  const ci = tree.classes.findIndex((c) => c.ascendancies.some((a) => a && a.area === o.a));
+  const ai = tree.classes[ci].ascendancies.findIndex((a) => a && a.area === o.a) + 1;
+  const c = classContext(tree, ci, ai);
+  const p = Number(o.f.p);
+  ok(isAllocatable(tree, c, o, new Set([...initialAllocation(c), p])), `option ${o.n} is allocatable once its parent is taken`);
+  const st = codeToState(tree, decodeTreeCode(encodeTreeCode({ classIndex: ci, ascIndex: ai, nodes: [{ hash: p, type: 1 }, { hash: o.hash, type: 1 }] })));
+  ok(st.allocated.has(o.hash) && st.allocated.has(p), `link drops option ${o.n}`);
+  const passives = JSON.parse(serializeBuildFile(tree, { ...st, allocated: new Set([...initialAllocation(c), ...st.allocated]) })).passives;
+  ok(passives.length === 1 && typeof passives[0] === 'object' && passives[0].id === tree.nodes.get(p).i && /^Choice: /m.test(passives[0].additional_text), `option exports as ${JSON.stringify(passives)}`);
+}
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'}: ${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
