@@ -1,9 +1,10 @@
 {
   "_meta": {
     "source": "Game mod table via repoe-fork/poe2. Mod text (c) Grinding Gear Games.",
-    "patch": "0.5.5",
+    "patch": "1.0",
+    "sourceCommit": "repoe-fork/poe2@9f756c1867074254dee86eeb2b1c000653d588ba (game version 1.0.0.2.4)",
     "generatedBy": "scripts/poe2-data/build-waystone-regex.mjs — do not edit by hand",
-    "generatedAt": "2026-12-09"
+    "generatedAt": "2026-12-12"
   },
   "affixes": [
     {"lines":["Monsters deal #% of Damage as Extra Fire"],"affix":"PREFIX","regex":"tra f","min":["^mon\\D*",".*tra f"]},
