@@ -297,7 +297,6 @@ export default function Poe2ItemRegex() {
       <p className="text-xs text-zinc-500 leading-relaxed">
         Covers every regular prefix and suffix as of patch {itemModsData._meta.patch}. Mod data from{' '}
         <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-zinc-300">Path of Building</a>.
-        Mods added in 1.0 are not included yet.
       </p>
     </div>
   );
