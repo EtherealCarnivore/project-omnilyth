@@ -120,3 +120,17 @@ export function previewBuild(form, { slug, creator, profile, patch = '1.0', feat
     sourceUrl: null,
   };
 }
+
+/**
+ * Shorten text to at most `max` characters at a word boundary, ending with
+ * `mark` ("…" by default; '' for a field the user edits) when something was
+ * cut. A single word longer than the room is cut hard.
+ */
+export function cutAtWord(text, max, mark = '…') {
+  const s = String(text ?? '').trim();
+  if (s.length <= max) return s;
+  const room = s.slice(0, max - mark.length);
+  const space = room.lastIndexOf(' ');
+  const head = (space > 0 ? room.slice(0, space) : room).replace(/[\s,;:–—-]+$/, '');
+  return `${head}${mark}`;
+}
