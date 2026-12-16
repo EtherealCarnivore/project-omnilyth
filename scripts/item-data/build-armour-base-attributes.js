@@ -109,10 +109,14 @@ function parsePob(lua) {
   while ((m = re.exec(lua))) {
     const tagBlock = /tags\s*=\s*\{([^}]*)\}/.exec(m[2]);
     const tags = tagBlock ? [...tagBlock[1].matchAll(/(\w+)\s*=\s*true/g)].map((x) => x[1]) : [];
-    out[m[1]] = {
-      variants: variantFromTags(tags),
-      rawTags: tags.filter((t) => /_(armour|shield)$/.test(t) && t !== 'body_armour'),
-    };
+    // A name can appear more than once (e.g. several versions of one base):
+    // merge every entry's variants so a name with two variants stays ambiguous.
+    const e = (out[m[1]] ||= { variants: [], rawTags: [] });
+    const vars = variantFromTags(tags);
+    for (const v of vars.length ? vars : ['(none)']) if (!e.variants.includes(v)) e.variants.push(v);
+    for (const t of tags.filter((t) => /_(armour|shield)$/.test(t) && t !== 'body_armour')) {
+      if (!e.rawTags.includes(t)) e.rawTags.push(t);
+    }
   }
   if (!Object.keys(out).length) throw new Error('PoB parse yielded zero bases');
   return out;
@@ -138,7 +142,7 @@ async function main() {
       const r = rc[name];
       const p = pob[name];
       const rv = r ? one(r.released.size ? r.released : r.all) : null;
-      const pv = p && p.variants.length === 1 ? p.variants[0] : null;
+      const pv = p && p.variants.length === 1 && p.variants[0] !== '(none)' ? p.variants[0] : null;
       const note = `RePoE=${r ? [...(r.released.size ? r.released : r.all)].join('|') + ` [${[...r.rawTags].join(',')}]` : 'absent'}; PoB=${p ? (p.variants.join('|') || '(none)') + ` [${p.rawTags.join(',')}]` : 'absent'}`;
       if (rv && pv && rv === pv) {
         map[name] = rv;
