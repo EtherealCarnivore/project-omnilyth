@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { itemRegex } from '../data/itemMods';
 import { magicItemGroups } from '../data/magicItemMods';
+import { armourBaseAttributes } from '../data/armourBaseAttributes';
 import { generateRareItemRegex, generateMagicItemRegex } from '../calculators/itemRegex';
 import ItemBaseSelector from './ItemBaseSelector';
 import RareModSelect from './RareModSelect';
@@ -16,21 +17,24 @@ function isRareOnly(baseType) {
   return RARE_ONLY_PATTERNS.some((p) => lower.includes(p));
 }
 
-// Find the magic item group key that matches a basetype from basetypes data
-function findMagicGroupKey(baseType) {
-  if (!baseType) return null;
-  // Direct match
-  if (magicItemGroups[baseType]) return baseType;
-  // Try matching base equipment categories to their attribute variants
-  const equipTypes = ['Shields', 'Gloves', 'Boots', 'Body Armours', 'Helmets'];
-  for (const eq of equipTypes) {
-    if (baseType === eq) {
-      // Find any variant that exists
-      const variants = Object.keys(magicItemGroups).filter((k) => k.startsWith(eq));
-      if (variants.length > 0) return variants[0];
-    }
+const ARMOUR_CATEGORIES = ['Shields', 'Gloves', 'Boots', 'Body Armours', 'Helmets'];
+
+// Resolve the magic affix pool for a base. Armour/shield pools are split by
+// attribute variant ("Body Armours (int)"), so the base name picks the variant.
+// Returns { key, fallback } — fallback is true when the base has no confirmed
+// variant (Two-Toned Boots, ward / str-dex-int bases) and the first variant of
+// the category is used instead.
+function findMagicGroupKey(baseType, item) {
+  if (!baseType) return { key: null, fallback: false };
+  if (magicItemGroups[baseType]) return { key: baseType, fallback: false };
+  if (ARMOUR_CATEGORIES.includes(baseType)) {
+    const variant = item && armourBaseAttributes[item];
+    const key = variant && `${baseType} (${variant})`;
+    if (key && magicItemGroups[key]) return { key, fallback: false };
+    const first = Object.keys(magicItemGroups).find((k) => k.startsWith(`${baseType} (`));
+    if (first) return { key: first, fallback: true };
   }
-  return null;
+  return { key: null, fallback: false };
 }
 
 export default function ItemRegexCalculator() {
@@ -61,7 +65,11 @@ export default function ItemRegexCalculator() {
   const effectiveRarity = isRareOnly(itembase?.baseType) ? 'Rare' : rarity;
 
   // Find magic group key for current base
-  const magicGroupKey = useMemo(() => findMagicGroupKey(itembase?.baseType), [itembase?.baseType]);
+  const { key: magicGroupKey, fallback: magicGroupFallback } = useMemo(
+    () => findMagicGroupKey(itembase?.baseType, itembase?.item),
+    [itembase?.baseType, itembase?.item]
+  );
+  const isVariantPool = !!magicGroupKey && magicGroupKey !== itembase?.baseType;
   const hasMagicData = !!magicGroupKey;
 
   // Generate result
@@ -202,6 +210,14 @@ export default function ItemRegexCalculator() {
         )}
         {effectiveRarity === 'Magic' && !hasMagicData && itembase && (
           <p className="text-xs text-amber-300/80 mt-2">No magic affix data available for {itembase.baseType}. Try Rare mode.</p>
+        )}
+        {effectiveRarity === 'Magic' && isVariantPool && !magicGroupFallback && (
+          <p className="text-xs text-zinc-400/60 mt-2">Affix pool: {magicGroupKey}</p>
+        )}
+        {effectiveRarity === 'Magic' && isVariantPool && magicGroupFallback && (
+          <p className="text-xs text-amber-300/80 mt-2">
+            {itembase.item} has no confirmed attribute variant; showing the {magicGroupKey} affix pool, which may not match. Try Rare mode.
+          </p>
         )}
       </div>
 
