@@ -49,8 +49,8 @@ export default function RunesOfAldurPage() {
       </Callout>
 
       <Callout color="cyan">
-        <strong>The headline:</strong> 0.5 ("Return of the Ancients") launches{' '}
-        <strong>{LAUNCH_DATE}</strong> on PC and consoles. League is{' '}
+        <strong>The headline:</strong> 0.5 ("Return of the Ancients") launched{' '}
+        <strong>{LAUNCH_DATE}</strong> on PC and consoles. League was{' '}
         <strong>Runes of Aldur</strong>. Atlas tree expands to 300+ allocatable
         nodes. Two new ascendancies (Spirit Walker for Huntress, Martial Artist
         for Monk). New defensive resource called Runic Ward, a new family of
