@@ -98,7 +98,7 @@ export default function Poe2HomePage() {
           <AvailableCard
             to="/poe2/leveling/mode"
             title="Leveling Mode"
-            desc="Act-by-act campaign tracker for Acts 1–4. Acts 5 and 6 follow once 1.0 is out."
+            desc="Act-by-act campaign tracker for Acts 1–4, written before 1.0. Acts 5 and 6 aren't covered yet."
           />
           <AvailableCard
             to="/poe2/build/passive-tree"

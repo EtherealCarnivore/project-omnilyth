@@ -42,7 +42,7 @@ export default function RunesOfAldurPage() {
 
       <Callout color="amber">
         <strong>Archived:</strong> this page covers patch 0.5. The Runes of Aldur and
-        Forbidden Rites leagues ended on 2026-12-07, and Path of Exile 2 1.0 launches
+        Forbidden Rites leagues ended on 2026-12-07, and Path of Exile 2 1.0 launched
         on 2026-12-11 with the Conquerors of Wraeclast league. Some of what follows
         changed in 1.0, including the Atlas tree and the campaign, which no longer
         has Interludes.
