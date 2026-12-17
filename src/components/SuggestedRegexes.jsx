@@ -19,7 +19,7 @@ export default function SuggestedRegexes() {
         <h2 id="suggested-regexes" className="text-sm font-semibold text-zinc-300">Suggested for Path of Exile 2</h2>
         <p className="text-xs text-zinc-500">
           Copy one into the stash or vendor search, or save it under your own name. Checked
-          against {SUGGESTED_REGEX_PATCH} mods; changes in 1.0 are not included yet.
+          against {SUGGESTED_REGEX_PATCH} gear mods.
         </p>
       </div>
       {SUGGESTED_REGEXES.map((group) => (
