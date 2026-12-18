@@ -201,7 +201,9 @@ export const PatchNotesProvider = ({ children }) => {
     setReadIds(prev => {
       if (prev.includes(patchId)) return prev;
       const updated = [...prev, patchId];
-      localStorage.setItem(STORAGE_KEY_READ_IDS, JSON.stringify(updated));
+      try {
+        localStorage.setItem(STORAGE_KEY_READ_IDS, JSON.stringify(updated));
+      } catch { /* storage full or blocked; keep in-memory state */ }
       return updated;
     });
   }, []);
@@ -210,7 +212,9 @@ export const PatchNotesProvider = ({ children }) => {
   const markAllAsRead = useCallback(() => {
     const allIds = patches.map(p => p.id);
     setReadIds(allIds);
-    localStorage.setItem(STORAGE_KEY_READ_IDS, JSON.stringify(allIds));
+    try {
+      localStorage.setItem(STORAGE_KEY_READ_IDS, JSON.stringify(allIds));
+    } catch { /* storage full or blocked; keep in-memory state */ }
   }, [patches]);
 
   // Get unread count
