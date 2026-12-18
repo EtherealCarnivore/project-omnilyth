@@ -20,6 +20,8 @@
  * them, and so do we.
  */
 
+import { isPlaceholder } from './graph.js';
+
 export const LINK_VERSION = 7;
 export const TYPE_MAIN = 0;
 export const TYPE_ASCENDANCY = 1;
@@ -149,7 +151,8 @@ export function codeToState(tree, decoded) {
   let unknown = 0;
   for (const { hash, type, override } of decoded.nodes) {
     const n = tree.nodes.get(hash);
-    if (!n) {
+    // A placeholder in this tree's export, which a .build can't name.
+    if (!n || isPlaceholder(n)) {
       unknown++;
       continue;
     }
