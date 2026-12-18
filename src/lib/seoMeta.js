@@ -240,7 +240,7 @@ export const ROUTE_META = {
   // ─── PoE 2 surfaces ────────────────────────────────────────────────────
   '/poe2': {
     title: 'Path of Exile 2 Tools — 1.0 Conquerors of Wraeclast',
-    description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, Liquid Emotion anointing, vendor leveling regex and an act-by-act leveling tracker.',
+    description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, Liquid Emotion anointing and an act-by-act leveling tracker.',
     kind: 'doc',
   },
   '/poe2/runes-of-aldur': {
