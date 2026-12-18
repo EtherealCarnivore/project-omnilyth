@@ -185,6 +185,45 @@
         "full",
         "iva"
       ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-infernalist-comet-mana-tank-arc-full-s",
+      "title": "PoE 2 1.0 Infernalist Comet - Mana Tank Arc FULL Screen Clear - Week 1",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-18",
+      "updatedAt": "2026-12-18",
+      "videoId": "5hGToI_KA74",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598?ws-ngf6-0a3c3ef3-3ae7-4b30-b766-1efe04030dfe=comment-id%2C01a2744c-099d-7fea-8c98-e39fdfd56ec2"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Week 1 update of Iva's progress - Arc Infernalist"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "infernalist",
+        "comet",
+        "mana",
+        "tank",
+        "arc",
+        "full",
+        "screen",
+        "clear",
+        "week",
+        "iva"
+      ]
     }
   ]
 }
