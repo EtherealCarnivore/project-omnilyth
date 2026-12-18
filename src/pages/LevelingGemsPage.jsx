@@ -67,23 +67,15 @@ export default function LevelingGemsPage() {
       if (gem.availability.length === 0) {
         if (!filters.sources.includes('none')) return false;
       } else {
-        // Class availability filter
-        if (selectedClass !== 'all') {
-          const hasAvailability = gem.availability.some(avail =>
-            avail.classes.length === 0 || avail.classes.includes(normalizedClass)
-          );
-          if (!hasAvailability) return false;
-        }
-
-        // Act filter
-        const gemActs = [...new Set(gem.availability.map(a => a.act))];
-        const hasMatchingAct = gemActs.some(act => filters.acts.includes(act));
-        if (!hasMatchingAct) return false;
-
-        // Source filter
-        const gemSources = [...new Set(gem.availability.map(a => a.source))];
-        const hasMatchingSource = gemSources.some(source => filters.sources.includes(source));
-        if (!hasMatchingSource) return false;
+        // Class, act and source must all match the SAME availability row —
+        // checking them against different rows let e.g. a Shadow-only Act 1
+        // quest row satisfy "Act 1" for a Witch who only gets the gem in Act 3.
+        const classOk = a =>
+          selectedClass === 'all' || a.classes.length === 0 || a.classes.includes(normalizedClass);
+        const hasMatchingRow = gem.availability.some(a =>
+          classOk(a) && filters.acts.includes(a.act) && filters.sources.includes(a.source)
+        );
+        if (!hasMatchingRow) return false;
       }
 
       // Search term filter
