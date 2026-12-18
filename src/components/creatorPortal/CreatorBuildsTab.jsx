@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { BuildDetailView } from '../Poe2BuildDetail';
 import {
-  EMPTY_FORM, formFromBuild, validate, toSubmission, previewBuild, youtubeId, slugify,
+  EMPTY_FORM, formFromBuild, validate, toSubmission, previewBuild, youtubeId, slugify, cutAtWord,
 } from '../../lib/creatorBuildForm';
 
 const CARD = 'bg-zinc-900/60 backdrop-blur-sm border border-white/[0.06] rounded-lg p-4 sm:p-5';
@@ -202,7 +202,7 @@ function Editor({ creator, profile, entry, go, onSent }) {
       .then((v) => {
         if (!live || !v?.title) return;
         setVideoTitle(v.title);
-        setForm((f) => (f.title ? f : { ...f, title: v.title.slice(0, 70) }));
+        setForm((f) => (f.title ? f : { ...f, title: cutAtWord(v.title, 70, '') }));
       })
       .catch(() => {});
     return () => { live = false; };

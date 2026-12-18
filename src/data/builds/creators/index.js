@@ -13,6 +13,7 @@
  * patch, staleAfter, lastVerifiedPatch, summary: [], buildFile, tags: [],
  * seoTitle?, seoDescription? } ] }
  */
+import { cutAtWord } from '../../../lib/creatorBuildForm.js';
 import iva from './iva.json' with { type: 'json' };
 
 export const CREATOR_BUILD_FILES = [iva];
@@ -25,11 +26,12 @@ export function creatorBuildRecords() {
 /** SEO title/description for a creator build, from its own fields when set. */
 export function creatorBuildSeo(build, creatorName) {
   const title = build.seoTitle || `${build.title} — ${creatorName}'s PoE 2 Build`;
-  const lead = build.summary?.[0] || `${creatorName}'s Path of Exile 2 build.`;
+  const lead = build.summary?.[0]?.trim() || `${creatorName}'s Path of Exile 2 build.`;
   const hasGuide = !!build.guides?.length;
   let tail = '';
   if (build.videoId) tail = ` Video walkthrough on YouTube${hasGuide ? ' and the full guide on Mobalytics' : ''}.`;
   else if (hasGuide) tail = ' Full guide on Mobalytics with gear, passive tree and gems.';
-  const description = build.seoDescription || `${lead}${tail}`.slice(0, 200);
+  const sentence = /[.!?…]["'”’)\]]*$/.test(lead) ? lead : `${lead.replace(/[\s,;:–—-]+$/, '')}.`;
+  const description = build.seoDescription || cutAtWord(`${sentence}${tail}`, 200);
   return { title, description };
 }
