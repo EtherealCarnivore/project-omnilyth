@@ -48,9 +48,9 @@ export default function LevelingPreviewPage() {
         {/* Header */}
         <div className="space-y-4">
           <div>
-            <h1 className="text-2xl font-bold text-zinc-100">Gem Progression Preview</h1>
+            <h1 className="text-2xl font-bold text-zinc-100">Gem Lookup</h1>
             <p className="text-sm text-zinc-500 mt-1">
-              Test gem unlock system with class filtering and act progression
+              Pick your class and an act to see which gems you can get there: quest rewards, plus Siosa in Act 3 and Lilly Roth in Act 6. Search any gem with Ctrl+G.
             </p>
           </div>
 
