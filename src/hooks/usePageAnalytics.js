@@ -14,7 +14,9 @@
  *
  * Off in dev unless VITE_ANALYTICS_DEV=1. Off when the browser sends Global
  * Privacy Control or Do Not Track, or when the visitor opted out on the
- * privacy page (localStorage OPT_OUT_KEY, checked on every send).
+ * privacy page (localStorage OPT_OUT_KEY, checked on every send). Opening
+ * /privacy?exclude=1 (the creator portal's "Don't count my visits" link) opts
+ * this browser out before anything is sent, then drops the parameter.
  */
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -47,6 +49,18 @@ export function setOptedOut(value) {
     // Storage blocked: nothing persists, and nothing else to do.
   }
 }
+
+/** True when this page load opted the browser out through /privacy?exclude=1. */
+export const excludedByLink = (() => {
+  if (typeof window === 'undefined' || window.location.pathname !== '/privacy') return false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('exclude') !== '1') return false;
+  setOptedOut(true);
+  params.delete('exclude');
+  const qs = params.toString();
+  window.history.replaceState(window.history.state, '', `/privacy${qs ? `?${qs}` : ''}${window.location.hash}`);
+  return true;
+})();
 
 // Dwell segments shorter than this are bounces between tabs, not reading.
 const MIN_LEAVE_MS = 1000;

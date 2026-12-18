@@ -4,7 +4,8 @@
  * Creator builds lead with the video and the creator: the thumbnail opens
  * the video on YouTube (no embedded player, so no YouTube scripts or
  * cookies load here), Subscribe is the main button, the Mobalytics guide
- * the second. Every outbound link reports a click to the cookieless page
+ * the second. A build without a video (a guide-only league starter) leads
+ * with the guide instead; adding a video later swaps the hero, same URL. Every outbound link reports a click to the cookieless page
  * statistics (trackClick).
  *
  * The .build download shows greyed out while `buildFile` is null (the
@@ -51,8 +52,45 @@ function VideoThumbnail({ videoId, title, slug }) {
   );
 }
 
-function CreatorBlock({ creator, guides, slug }) {
-  const mobalyticsGuide = guides?.find((g) => g.kind === 'mobalytics');
+function GuideHero({ guides, slug }) {
+  const [main, ...more] = guides.filter((g) => g.kind === 'mobalytics');
+  if (!main) return null;
+  return (
+    <section className="rounded-lg border border-cyan-500/30 bg-gradient-to-br from-cyan-950/40 to-zinc-900/60 p-5 space-y-3">
+      <div className="space-y-1">
+        <h2 className="text-sm font-semibold text-zinc-100 uppercase tracking-wide">Full guide</h2>
+        <p className="text-sm text-zinc-400">Gear, passive tree and gem setup, step by step on Mobalytics.</p>
+      </div>
+      <a
+        href={main.url}
+        {...EXTERNAL}
+        onClick={() => trackClick('mob-guide', 'build-page', slug)}
+        className="flex items-center justify-center gap-2 w-full min-h-12 px-4 rounded-md bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-sm font-bold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200/70"
+      >
+        Read the full guide on Mobalytics ↗
+      </a>
+      {more.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {more.map((g, i) => (
+            <li key={g.url}>
+              <a
+                href={g.url}
+                {...EXTERNAL}
+                onClick={() => trackClick('mob-guide', 'build-page', slug)}
+                className="text-cyan-300 hover:text-cyan-200 underline decoration-cyan-800 underline-offset-2"
+              >
+                Guide part {i + 2} on Mobalytics ↗
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function CreatorBlock({ creator, guides, slug, guideShown = false }) {
+  const mobalyticsGuide = guideShown ? null : guides?.find((g) => g.kind === 'mobalytics');
   return (
     <section className="bg-zinc-900/60 backdrop-blur-sm border border-white/[0.06] rounded-lg p-4 space-y-4">
       <div className="flex items-center gap-3">
@@ -173,6 +211,7 @@ export function BuildDetailView({ build }) {
   const isOfficial = build.creator?.kind === 'official';
   const isCreator = build.creator?.kind === 'creator';
   const stale = build.staleAfter && Date.now() >= Date.parse(build.staleAfter);
+  const guideHero = isCreator && !build.videoId && build.guides?.some((g) => g.kind === 'mobalytics');
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -187,6 +226,9 @@ export function BuildDetailView({ build }) {
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
           {build.patch && (
             <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">PoE 2 · {build.patch}</span>
+          )}
+          {build.leagueStart && !stale && (
+            <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">League start</span>
           )}
           {build.featured && (
             <span className="px-2 py-0.5 rounded bg-red-500/15 text-red-300">Featured</span>
@@ -224,14 +266,16 @@ export function BuildDetailView({ build }) {
 
       {stale && (
         <div role="note" className="rounded-lg border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-100/90">
-          Made for PoE 2 {build.patch}. It hasn&apos;t been updated for 1.0 yet, so some skills, passives or
+          Made for PoE 2 {build.patch}. It hasn&apos;t been updated for the current patch yet, so some skills, passives or
           items may have changed. It still works as a starting point on Standard.
         </div>
       )}
 
       {build.videoId && <VideoThumbnail videoId={build.videoId} title={build.title} slug={build.slug} />}
 
-      {isCreator && <CreatorBlock creator={build.creator} guides={build.guides} slug={build.slug} />}
+      {guideHero && <GuideHero guides={build.guides} slug={build.slug} />}
+
+      {isCreator && <CreatorBlock creator={build.creator} guides={build.guides} slug={build.slug} guideShown={guideHero} />}
 
       {build.summary?.length > 0 && (
         <section className="space-y-3">

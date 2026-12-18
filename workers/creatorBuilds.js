@@ -134,8 +134,10 @@ export function slugify(title) {
 /** Validate a submitted build and return the record to store. */
 export function normaliseBuild(input, { creator, existing, patch, today = new Date().toISOString().slice(0, 10) }) {
   if (!input || typeof input !== 'object') throw new InputError('Nothing was sent.');
-  const videoId = youtubeId(input.videoUrl);
-  if (!videoId) throw new InputError("That doesn't look like a YouTube video link. Copy it from the Share button under the video.");
+  // The video is optional (a guide-only league starter); a link that is there must be a YouTube one.
+  const videoUrl = String(input.videoUrl ?? '').trim();
+  const videoId = videoUrl ? youtubeId(videoUrl) : null;
+  if (videoUrl && !videoId) throw new InputError("That doesn't look like a YouTube video link. Copy it from the Share button under the video.");
 
   const title = text(input.title, 'Build title', { min: 3, max: 70 });
   const paragraphs = String(input.description ?? '').replace(CONTROL_RE, '').split(/\n\s*\n/)
@@ -165,6 +167,7 @@ export function normaliseBuild(input, { creator, existing, patch, today = new Da
     title,
     subtitle: subtitle || null,
     featured: existing?.featured || false,
+    leagueStart: input.leagueStart === true,
     // The Builds page sorts newest first.
     addedAt: existing?.addedAt || today,
     updatedAt: today,
@@ -192,7 +195,7 @@ export function normaliseBuild(input, { creator, existing, patch, today = new Da
 const strip = (b) => ({
   slug: b.slug, title: b.title, subtitle: b.subtitle || '', videoId: b.videoId,
   guides: (b.guides || []).map((g) => g.url), ascendancy: b.ascendancy || '', primarySkill: b.primarySkill || '',
-  description: (b.summary || []).join('\n\n'), patch: b.patch || null,
+  description: (b.summary || []).join('\n\n'), patch: b.patch || null, leagueStart: !!b.leagueStart,
 });
 
 /** GET /api/builds — the creator's builds as they are on master. */
@@ -246,7 +249,7 @@ async function commitChange(env, creator, mutate, summary) {
   }
 }
 
-/** POST /api/builds — add a build or edit one; body { slug?, videoUrl, title, description, guides[], subtitle?, ascendancy?, primarySkill? }. */
+/** POST /api/builds — add a build or edit one; body { slug?, videoUrl?, leagueStart?, title, description, guides[], subtitle?, ascendancy?, primarySkill? }. */
 export async function submitBuild(request, env, creator) {
   const input = await readJsonBody(request);
   let saved;

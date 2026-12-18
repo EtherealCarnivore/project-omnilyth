@@ -103,7 +103,7 @@ export default function Poe2HomePage() {
           <AvailableCard
             to="/poe2/build/passive-tree"
             title="Passive Tree Planner"
-            desc="Plan a tree, or load a .build file and see its passives, skills and gear level by level. Uses the 0.5.5 tree for now."
+            desc="Plan a tree, or load a .build file and see its passives, skills and gear level by level. Uses the 1.0 tree, with the Duelist and Shadow."
           />
           <AvailableCard
             to="/poe2/build/file-lint"

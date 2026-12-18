@@ -16,7 +16,8 @@
  * Creator builds also carry: `featured` (an owner-only pin for the sidebar
  * and home slot; see spotlightBuild), `addedAt` / `updatedAt` (ISO dates,
  * stamped by the Worker), `videoId` (YouTube id; the page shows a thumbnail
- * that opens YouTube), `guides` (external guide links), `patch` (badge),
+ * that opens YouTube; null for a guide-only build, whose page leads with the
+ * guide instead), `leagueStart` (badge while current), `guides` (external guide links), `patch` (badge),
  * `staleAfter` (ISO date; after it the build counts as made for an earlier
  * patch) and a nullable `buildFile` (download shown greyed out while null).
  */

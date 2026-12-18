@@ -177,7 +177,7 @@ if (problems.length) {
 if (!args.includes('--dry')) {
   const meta = {
     source: 'Path of Building Community (PoE 2), src/Data/ModItem.lua + Bases (MIT). Item text (c) Grinding Gear Games.',
-    patch: '0.5.5',
+    patch: '1.0',
     generatedBy: 'scripts/poe2-data/build-item-regex.mjs — do not edit by hand',
     generatedAt: new Date().toISOString().slice(0, 10),
   };

@@ -48,8 +48,8 @@ export default function Poe2BuildsIndex() {
       <header className="space-y-3">
         <h1 className="text-2xl font-bold text-zinc-100">Creator builds</h1>
         <p className="text-sm text-zinc-400 max-w-2xl">
-          Path of Exile 2 builds by {name}. Each one has a video walkthrough on YouTube and the full
-          guide (gear, passive tree and gems) on Mobalytics.
+          Path of Exile 2 builds by {name}: the full guide (gear, passive tree and gems) on
+          Mobalytics, most with a video walkthrough on YouTube.
         </p>
         {creator?.subscribeUrl && (
           <a

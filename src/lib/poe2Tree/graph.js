@@ -16,6 +16,8 @@
  *   - Only your class's start node can be passed through; other starts can't.
  *   - Mastery nodes are art. unlockConstraint nodes need their ascendancy and
  *     listed nodes. A multiple-choice parent takes at most one option.
+ *   - Manifold Master opens a third weapon set and gives one free Weapon
+ *     Mastery per set, so three in all.
  *   - Start nodes, ascendancy starts and isFree nodes cost no points, nor do
  *     multiple-choice options (the parent holds the point).
  */
@@ -79,6 +81,27 @@ export function classContext(tree, classIndex, ascIndex = 0) {
 
 export const areaOf = (n) => n.a || 'main';
 
+const WEAPON_MASTERIES = 3;
+
+/** Is the third weapon set open? */
+export const hasThirdSet = (tree, allocated) => {
+  for (const h of allocated) if (tree.nodes.get(h)?.f?.ws3) return true;
+  return false;
+};
+
+/** Are the passives (or the option) that reveal this one taken? */
+const unlocked = (n, allocated) => !n.f?.uc?.nodes || n.f.uc.nodes.every((h) => allocated.has(Number(h)));
+
+/**
+ * Passives behind an unlock aren't on the tree until it's met, and a stand-in
+ * leaves once a passive that belongs in its spot is there.
+ */
+export function isRevealed(tree, n, allocated) {
+  if (allocated.has(n.hash)) return true;
+  if (n.f?.ph) return !n.f.ph.some((h) => allocated.has(h) || unlocked(tree.nodes.get(h), allocated));
+  return unlocked(n, allocated);
+}
+
 export function nodeCost(n) {
   if (n.t === 'start' || n.t === 'ascStart' || n.f?.free || n.f?.mco) return 0;
   return 1;
@@ -86,14 +109,19 @@ export function nodeCost(n) {
 
 /** Could this node ever be allocated by this class (ignoring connectivity)? */
 export function isAllocatable(tree, ctx, n, allocated) {
-  if (!n || n.t === 'mastery' || n.x === undefined) return false;
+  if (!n || n.t === 'mastery' || n.x === undefined || n.f?.ph) return false;
   if (n.t === 'start') return n.hash === ctx.startHash;
   const area = areaOf(n);
   if (area !== 'main' && area !== ctx.ascArea) return false;
   const uc = n.f?.uc;
   if (uc) {
     if (uc.ascendancy && (!ctx.asc || (uc.ascendancy !== ctx.asc.id && uc.ascendancy !== ctx.ascArea))) return false;
-    if (uc.nodes && !uc.nodes.every((h) => allocated.has(Number(h)))) return false;
+    if (!unlocked(n, allocated)) return false;
+  }
+  if (n.f?.fm) {
+    let others = 0;
+    for (const h of tree.adj.get(n.f.fm) || []) if (h !== n.hash && allocated.has(h) && tree.nodes.get(h).f?.fm) others++;
+    if (others >= WEAPON_MASTERIES) return false;
   }
   if (n.f?.mco) {
     // One option per multiple-choice parent.
@@ -108,7 +136,7 @@ export function isAllocatable(tree, ctx, n, allocated) {
 /**
  * Paths stay inside one area, with one exception: Pathfinder's "Path of the
  * Sorceress / Warrior" options, once taken, open the passives next to that
- * class's start. GGG's data links those options straight to them.
+ * class's start. The tree file links those options straight to them.
  */
 const linked = (a, b, taken) => areaOf(a) === areaOf(b) || Boolean(a.f?.mco && !b.a && taken.has(a.hash));
 
@@ -213,9 +241,13 @@ export function removeNode(tree, ctx, allocated, hash) {
   return { allocated: keep, removed };
 }
 
-/** What would removing this node take with it (for the hover preview)? */
-export function removalPreview(tree, ctx, allocated, hash) {
-  return removeNode(tree, ctx, allocated, hash).removed;
+/** removeNode, plus the third weapon set's passives if the set closes with it. */
+export function removeWithSets(tree, ctx, allocated, weaponSets, hash) {
+  let next = removeNode(tree, ctx, allocated, hash).allocated;
+  if (hasThirdSet(tree, allocated) && !hasThirdSet(tree, next)) {
+    for (const [h, set] of weaponSets) if (set === 3 && next.has(h)) next = removeNode(tree, ctx, next, h).allocated;
+  }
+  return { allocated: next, removed: [...allocated].filter((h) => !next.has(h)) };
 }
 
 /** Start state for a class: its start node (+ ascendancy start). */
@@ -228,6 +260,7 @@ export function pointsSpent(tree, allocated, weaponSets = new Map()) {
   let asc = 0;
   let set1 = 0;
   let set2 = 0;
+  let set3 = 0;
   for (const h of allocated) {
     const n = tree.nodes.get(h);
     if (!n) continue;
@@ -235,22 +268,23 @@ export function pointsSpent(tree, allocated, weaponSets = new Map()) {
     if (n.a) asc += c;
     else if (weaponSets.get(h) === 1) set1 += c;
     else if (weaponSets.get(h) === 2) set2 += c;
+    else if (weaponSets.get(h) === 3) set3 += c;
     else main += c;
   }
-  return { main, asc, set1, set2 };
+  return { main, asc, set1, set2, set3 };
 }
 
 /**
- * Points spent against points available. Set 1 and set 2 passives draw on the
- * same points (only one set is active at a time), so the larger set counts.
+ * Points spent against points available. The weapon sets draw on the same
+ * points (only one set is active at a time), so the largest set counts.
  * The limits are the official planner's for this tree, plus what taken
- * passives grant; counting the larger set towards the total is ours (the
+ * passives grant; counting the largest set towards the total is ours (the
  * official planner only counts shared passives there).
  */
 export const POINT_LIMITS = { passives: 123, weaponSet: 25, ascendancy: 8 };
 
 export function pointTotals(tree, allocated, weaponSets) {
-  const { main, asc, set1, set2 } = pointsSpent(tree, allocated, weaponSets);
+  const { main, asc, set1, set2, set3 } = pointsSpent(tree, allocated, weaponSets);
   let passives = POINT_LIMITS.passives;
   let weaponSet = POINT_LIMITS.weaponSet;
   for (const h of allocated) {
@@ -258,7 +292,7 @@ export function pointTotals(tree, allocated, weaponSets) {
     passives += f?.pts || 0;
     weaponSet += f?.wpts || 0;
   }
-  return { used: main + Math.max(set1, set2), max: passives, asc, ascMax: POINT_LIMITS.ascendancy, set1, set2, setMax: weaponSet };
+  return { used: main + Math.max(set1, set2, set3), max: passives, asc, ascMax: POINT_LIMITS.ascendancy, set1, set2, set3, setMax: weaponSet, set3Max: hasThirdSet(tree, allocated) ? weaponSet : 0 };
 }
 
 /** Every rule an allocation must satisfy; [] when valid. */

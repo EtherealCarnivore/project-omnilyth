@@ -140,7 +140,8 @@ export function checkBuildFile(text, { tree = null, names = null } = {}) {
     const p = entry(el, path, 'passive');
     if (!p) return;
     levels(p, path);
-    if ('weapon_set' in p && ![0, 1, 2].includes(p.weapon_set)) add('error', `${path}.weapon_set`, '"weapon_set" must be 0, 1 or 2.');
+    if (p.weapon_set === 3) add('warning', `${path}.weapon_set`, '"weapon_set" is 3. GGG\'s format only lists 0, 1 and 2, so the game may not read it.');
+    else if ('weapon_set' in p && ![0, 1, 2].includes(p.weapon_set)) add('error', `${path}.weapon_set`, '"weapon_set" must be 0, 1 or 2.');
     markup(p, 'additional_text', path, tree?.nodes.get(tree.byStringId.get(p.id))?.n || p.id);
     unknownKeys(p, KEYS.passive, path);
   });
@@ -204,13 +205,16 @@ export function checkBuildFile(text, { tree = null, names = null } = {}) {
       const at = stages.length > 1 ? ` at level ${stages[stages.length - 1].to}` : '';
       // Passives we don't know may be what joins the rest up, so say nothing then.
       const blind = build.unknown.length > 0 || (doc.ascendancy && build.classGuessed);
-      if (blind) add('info', 'passives', `Connections weren't checked: the file has content that isn't in the ${tree.version} tree. That's normal for builds from a newer patch.`);
+      if (blind) add('info', 'passives', `Connections weren't checked: the file has content that isn't in the ${tree.version} tree. That's normal for builds from another patch.`);
       const loose = blind ? [] : [...new Set(validate(tree, ctx, taken).map((p) => p.hash))].map((h) => tree.nodes.get(h)?.n || tree.nodes.get(h)?.i);
       if (loose.length) add('warning', 'passives', `${count(loose.length, 'passive')} not connected to the ${ctx.cls.name} start${at} in the ${tree.version} tree: ${some(loose)}.`);
       const pts = pointTotals(tree, taken, build.weaponSets);
       if (pts.used > pts.max) add('warning', 'passives', `Uses ${pts.used} passive points${at}; a character has ${pts.max}.`);
       if (pts.asc > pts.ascMax) add('warning', 'passives', `Uses ${pts.asc} ascendancy points${at}; a character has ${pts.ascMax}.`);
-      for (const [n, used] of [[1, pts.set1], [2, pts.set2]]) if (used > pts.setMax) add('warning', 'passives', `Weapon set ${n} uses ${used} points${at}; the limit is ${pts.setMax}.`);
+      for (const [n, used] of [[1, pts.set1], [2, pts.set2], [3, pts.set3]]) {
+        const max = n === 3 ? pts.set3Max : pts.setMax;
+        if (used > max) add('warning', 'passives', `Weapon set ${n} uses ${used} points${at}; the limit is ${max}.`);
+      }
     } catch (e) {
       add('warning', 'passives', e.message);
     }

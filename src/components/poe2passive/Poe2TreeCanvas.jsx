@@ -1,7 +1,7 @@
 /*
  * Poe2TreeCanvas.jsx — canvas renderer for the PoE 2 passive tree.
  *
- * ~5,000 nodes and ~6,000 lines, drawn with GGG's own sprites (art.js) on a
+ * ~5,600 nodes and ~6,600 lines, drawn with GGG's own sprites (art.js) on a
  * single <canvas>. The node under the pointer is found with a spatial grid.
  *
  * Every frame draws, back to front: background, class painting and ring,
@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import useZoomPan from '../../hooks/useZoomPan';
-import { areaOf, displayNode } from '../../lib/poe2Tree/graph';
+import { areaOf, displayNode, isRevealed } from '../../lib/poe2Tree/graph';
 import { UNITS_PER_PX, borderFrame, classFrame, iconFrame, masteryFrame, ringFrame } from '../../lib/poe2Tree/art';
 
 const ZOOM = { min: 0.008, max: 0.6, step: 0.15, default: 0.03, fitPadding: 24 };
@@ -36,15 +36,16 @@ const C = {
   main: ['#f59e0b', '#fde68a'],
   set1: ['#a78bfa', '#ede9fe'],
   set2: ['#fb7185', '#ffe4e6'],
+  set3: ['#a3e635', '#f7fee7'],
   asc: ['#f59e0b', '#fde68a'],
   add: ['#67e8f9', '#ecfeff'],
   remove: ['#ef4444', '#fecaca'],
   otherStart: ['#18181b', '#3f3f46'],
 };
 // Coloured ring around a sprite, for what the sprites themselves can't say.
-const HALO = { set1: '#a78bfa', set2: '#fb7185', add: '#67e8f9', remove: '#ef4444' };
-const LINE = { idle: '#4a4438', main: '#d9a94a', set1: '#a78bfa', set2: '#fb7185', add: '#67e8f9', remove: '#ef4444' };
-const LINE_ORDER = ['idle', 'main', 'set1', 'set2', 'add', 'remove'];
+const HALO = { set1: '#a78bfa', set2: '#fb7185', set3: '#a3e635', add: '#67e8f9', remove: '#ef4444' };
+const LINE = { idle: '#4a4438', main: '#d9a94a', set1: '#a78bfa', set2: '#fb7185', set3: '#a3e635', add: '#67e8f9', remove: '#ef4444' };
+const LINE_ORDER = ['idle', 'main', 'set1', 'set2', 'set3', 'add', 'remove'];
 
 function arcPath(a, b, cx, cy) {
   const r = Math.hypot(a.x - cx, a.y - cy);
@@ -86,7 +87,7 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
   // Nodes shown for this class: the main tree plus the chosen ascendancy.
   // GGG's export parks every ascendancy outside the tree; like the game, the
   // chosen one is drawn in the empty centre (moved there and shrunk to fit).
-  const { shown, masteries, place } = useMemo(() => {
+  const { placed, masteries, place } = useMemo(() => {
     const ascNodes = [];
     const list = [];
     const mast = [];
@@ -113,8 +114,15 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
       xf = (p) => ({ x: (p.x - cx) * s, y: (p.y - cy) * s });
       for (const n of ascNodes) list.push({ ...n, ...xf(n), k: s });
     }
-    return { shown: list, masteries: mast, place: xf };
+    return { placed: list, masteries: mast, place: xf };
   }, [tree, ctx.ascArea]);
+
+  // Passives waiting for an unlock, as text: the list below is only rebuilt when that changes.
+  const hidden = useMemo(() => placed.filter((n) => !isRevealed(tree, n, allocated)).map((n) => n.hash).join(), [tree, placed, allocated]);
+  const shown = useMemo(() => {
+    const out = new Set(hidden.split(',').map(Number));
+    return placed.filter((n) => !out.has(n.hash));
+  }, [placed, hidden]);
 
   const posOf = useMemo(() => new Map(shown.map((n) => [n.hash, n])), [shown]);
 
@@ -257,7 +265,7 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
         let look = 'idle';
         if (taken) {
           const ws = weaponSets.get(n.hash);
-          look = n.a ? 'asc' : ws === 1 ? 'set1' : ws === 2 ? 'set2' : 'main';
+          look = n.a ? 'asc' : ws ? `set${ws}` : 'main';
         }
         if (previewAdd?.has(n.hash)) look = 'add';
         if (previewRemove?.has(n.hash)) look = 'remove';
@@ -377,6 +385,7 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
         const icon = iconFrame(art, it.icon, n.t, on || !!n.a);
         if (icon) {
           if (n.a && !on) g.globalAlpha = 0.65;
+          else if (icon.dim) g.globalAlpha = 0.4;
           // Ascendancy borders are larger than their icons; fill the opening.
           sprite(icon, n.x, n.y, n.a ? w * 0.66 : icon.frame.w * UNITS_PER_PX);
           g.globalAlpha = 1;
@@ -408,11 +417,12 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
       g.lineWidth = 12;
       g.strokeStyle = 'rgba(9, 9, 11, 0.85)';
       for (const { n, r, name, state } of items) {
-        if ((n.t !== 'notable' && n.t !== 'keystone') || !name || !visible(n.x, n.y, 300)) continue;
+        if ((n.t !== 'notable' && n.t !== 'keystone') || !name || n.f?.ph || !visible(n.x, n.y, 300)) continue;
+        const label = n.f?.fm ? name.replace(/^.*: /, '') : name; // "Weapon Mastery: …" stand too close for the whole name
         const y = n.y + r * (n.t === 'keystone' ? 1.5 : 1.45) + 46;
-        g.strokeText(name, n.x, y);
+        g.strokeText(label, n.x, y);
         g.fillStyle = state === 'on' ? '#fef3c7' : '#a1a1aa';
-        g.fillText(name, n.x, y);
+        g.fillText(label, n.x, y);
       }
     }
   }, [tree, ctx, art, size, transform, items, masteries, litMasteries, linePaths, searchHits, invalid]);
@@ -447,7 +457,7 @@ function lineLook(a, b, allocated, weaponSets, previewAdd, previewRemove) {
   if (previewRemove && aa && bb && (previewRemove.has(a) || previewRemove.has(b))) return 'remove';
   if (aa && bb) {
     const ws = weaponSets.get(a) || weaponSets.get(b);
-    return ws === 1 ? 'set1' : ws === 2 ? 'set2' : 'main';
+    return ws ? `set${ws}` : 'main';
   }
   if (previewAdd && (previewAdd.has(a) || aa) && (previewAdd.has(b) || bb)) return 'add';
   return 'idle';

@@ -280,8 +280,8 @@ export const ROUTE_META = {
     kind: 'tool',
   },
   '/poe2/builds': {
-    title: 'PoE 2 Creator Builds — Video Walkthroughs and Guides',
-    description: 'Path of Exile 2 builds by YouTube creator Iva: a video walkthrough for each one, plus the full gear, passive tree and gem guide on Mobalytics.',
+    title: 'PoE 2 Creator Builds — Guides and Video Walkthroughs',
+    description: 'Path of Exile 2 builds by YouTube creator Iva, including league starters: the full gear, passive tree and gem guide on Mobalytics, most with a video walkthrough.',
     kind: 'overview',
   },
   // Creator builds (src/data/builds/creators/*.json) are added below ROUTE_META.

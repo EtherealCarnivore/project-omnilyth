@@ -28,6 +28,15 @@ import { FEATURED_CREATORS } from '../config/featuredCreators';
 import { buildSections, spotlightBuild } from '../data/builds';
 import { trackClick } from '../hooks/usePageAnalytics';
 
+/** A page-with-lines icon for builds that have a written guide but no video. */
+function GuideIcon({ className }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 3h7l5 5v13H7z M14 3v5h5 M10 12h6 M10 16h6" />
+    </svg>
+  );
+}
+
 function avatarFallback(creator) {
   return (e) => {
     const parent = e.target.parentElement;
@@ -66,13 +75,19 @@ function SidebarSlot({ creator, build }) {
           onClick={() => trackClick('featured-build', 'sidebar', build.slug)}
           className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
         >
-          <span className="w-8 h-8 rounded-md bg-red-600/20 border border-red-500/30 text-red-300 flex items-center justify-center text-xs shrink-0" aria-hidden="true">
-            ▶
-          </span>
+          {build.videoId ? (
+            <span className="w-8 h-8 rounded-md bg-red-600/20 border border-red-500/30 text-red-300 flex items-center justify-center text-xs shrink-0" aria-hidden="true">
+              ▶
+            </span>
+          ) : (
+            <span className="w-8 h-8 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center shrink-0" aria-hidden="true">
+              <GuideIcon className="w-4 h-4" />
+            </span>
+          )}
           <span className="flex-1 min-w-0">
             <span className="block text-zinc-200 font-medium text-sm truncate group-hover:text-white">{build.title}</span>
             <span className="block text-zinc-500 text-[10px] truncate">
-              Build · PoE 2 {build.patch}{build.creator?.name ? ` · ${build.creator.name}` : ''}
+              {build.leagueStart ? 'League start' : 'Build'} · PoE 2 {build.patch}{build.creator?.name ? ` · ${build.creator.name}` : ''}
             </span>
           </span>
         </Link>
@@ -204,17 +219,21 @@ function DashboardTile({ creator, build }) {
             onClick={() => trackClick('featured-build', 'dashboard', build.slug)}
             className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-900/40 hover:border-cyan-500/40 p-2 motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
           >
-            {build.videoId && (
+            {build.videoId ? (
               <img
                 src={`https://i.ytimg.com/vi/${build.videoId}/mqdefault.jpg`}
                 alt=""
                 loading="lazy"
                 className="w-24 aspect-video rounded-md object-cover shrink-0 bg-zinc-800"
               />
+            ) : (
+              <span className="w-24 aspect-video rounded-md shrink-0 bg-gradient-to-br from-cyan-950/70 to-zinc-900 border border-cyan-500/20 text-cyan-300 flex items-center justify-center" aria-hidden="true">
+                <GuideIcon className="w-6 h-6" />
+              </span>
             )}
             <span className="flex-1 min-w-0">
               <span className="block text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
-                {creator?.name ? `${creator.name}'s build` : 'Creator build'} · PoE 2 {build.patch}
+                {creator?.name ? `${creator.name}'s ${build.leagueStart ? 'league start build' : 'build'}` : 'Creator build'} · PoE 2 {build.patch}
               </span>
               <span className="block text-zinc-100 font-semibold text-sm truncate group-hover:text-cyan-300">
                 {build.title}

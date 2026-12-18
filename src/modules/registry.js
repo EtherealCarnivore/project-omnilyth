@@ -191,9 +191,8 @@ const modules = [
   },
   {
     // The free .build front door: load a .build or an official tree link,
-    // edit, export. wip until GGG publishes the 1.0 tree export (built on
-    // 0.5.5 data meanwhile). Logic in src/lib/poe2Tree/* + poe2BuildFile.js,
-    // checked by scripts/poe2-tree/planner-check.mjs and tree-check.mjs.
+    // edit, export. Logic in src/lib/poe2Tree/* + poe2BuildFile.js, checked
+    // by scripts/poe2-tree/planner-check.mjs and tree-check.mjs.
     id: 'passive-tree-poe2',
     games: ['poe2'],
     title: 'Passive Tree Planner',
@@ -203,7 +202,6 @@ const modules = [
     route: '/poe2/build/passive-tree',
     icon: 'passive-tree',
     fullWidth: true,
-    wip: true,
     component: lazy(() => import('../pages/Poe2PassiveTreePage')),
   },
   {

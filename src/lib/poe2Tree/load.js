@@ -11,7 +11,7 @@ import { buildTree } from './graph.js';
 let cached = null;
 
 export function loadPoe2Tree() {
-  cached ||= import('../../data/poe2/passive-tree/tree-0.5.5.json')
+  cached ||= import('../../data/poe2/passive-tree/tree-1.0.0.json')
     .then((m) => buildTree(m.default || m))
     .catch((e) => {
       cached = null;

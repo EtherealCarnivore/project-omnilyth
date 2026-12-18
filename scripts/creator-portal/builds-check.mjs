@@ -164,6 +164,7 @@ check('stored record: hidden fields set by the server', added && added.patch ===
 r = await call('POST', '/api/builds', { body: { ...good, title: 'Lightning Spear Amazon' } });
 check('same title again gets a new, unique slug', r.body.slug === 'iva-lightning-spear-amazon-2', JSON.stringify(r.body));
 
+
 r = await call('POST', '/api/builds', { body: { ...good, slug: 'iva-stormweaver-spark-coc-comet', title: 'Stormweaver Spark CoC Comet', description: 'One.\n\nTwo.', guides: ['https://mobalytics.gg/poe-2/profile/iva/builds/1'] } });
 const edited = masterFile().builds.find((b) => b.slug === 'iva-stormweaver-spark-coc-comet');
 check('edit keeps slug, featured, patch, the added date and the unchanged SEO title', r.status === 200 && edited.featured === true && edited.patch === '0.5' && edited.addedAt === '2026-12-09' && edited.updatedAt === today && edited.seoTitle === 'SEO title', JSON.stringify(edited));
@@ -203,6 +204,23 @@ check('/api/video refuses a bad id', r.status === 400);
 
 r = await call('GET', '/api/builds', { email: 'bob@example.com' });
 check('another creator sees only their own (empty) file', r.status === 200 && r.body.builds.length === 0, JSON.stringify(r.body));
+
+// Guide-only builds, as the second creator (the first is near the hourly submit limit).
+const BOB = 'bob@example.com';
+const bobFile = () => JSON.parse(gh.files.get(gh.refs.get('master'))['src/data/builds/creators/bob.json']);
+r = await call('POST', '/api/builds', { email: BOB, body: { ...good, videoUrl: '', title: 'Infernalist League Start', leagueStart: true } });
+const guideOnly = bobFile().builds.find((b) => b.slug === r.body.slug);
+check('a guide-only league starter is accepted with no video', r.status === 200 && r.body.slug === 'bob-infernalist-league-start' && guideOnly?.videoId === null && guideOnly.leagueStart === true, JSON.stringify(guideOnly));
+r = await call('GET', '/api/builds', { email: BOB });
+check('the list returns leagueStart and a null video', r.body.builds.some((b) => b.slug === 'bob-infernalist-league-start' && b.live.leagueStart === true && b.live.videoId === null));
+r = await call('POST', '/api/builds', { email: BOB, body: { ...good, slug: 'bob-infernalist-league-start', title: 'Infernalist League Start', leagueStart: true } });
+const withVideo = bobFile().builds.find((b) => b.slug === 'bob-infernalist-league-start');
+check('adding a video later keeps the slug and the added date', r.status === 200 && r.body.slug === 'bob-infernalist-league-start' && withVideo.videoId === 'dQw4w9WgXcQ' && withVideo.addedAt === guideOnly.addedAt, JSON.stringify(withVideo));
+r = await call('POST', '/api/builds', { email: BOB, body: { ...good, slug: 'bob-infernalist-league-start', title: 'Infernalist League Start' } });
+check('unticking league start clears it', bobFile().builds.find((b) => b.slug === 'bob-infernalist-league-start').leagueStart === false);
+r = await call('POST', '/api/builds', { email: BOB, body: { ...good, videoUrl: '', guides: [] } });
+check('a guide-only build still needs the Mobalytics guide', r.status === 400 && /Mobalytics/.test(r.body.error));
+
 
 r = await call('GET', '/api/builds', { e: { ...env, GITHUB_PR_TOKEN: '' } });
 check('no GitHub token: 503, nothing attempted', r.status === 503);
