@@ -52,7 +52,8 @@ export function setOptedOut(value) {
 
 /** True when this page load opted the browser out through /privacy?exclude=1. */
 export const excludedByLink = (() => {
-  if (typeof window === 'undefined' || window.location.pathname !== '/privacy') return false;
+  // Pages serves /privacy as /privacy/ (trailing-slash redirect) before main.jsx trims it.
+  if (typeof window === 'undefined' || window.location.pathname.replace(/\/+$/, '') !== '/privacy') return false;
   const params = new URLSearchParams(window.location.search);
   if (params.get('exclude') !== '1') return false;
   setOptedOut(true);
