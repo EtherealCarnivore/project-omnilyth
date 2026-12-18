@@ -221,7 +221,8 @@ export function calculateCostComparison(stats, fusingPrice, taintedFusingPrice, 
     // Manual fusing — use 75th percentile for "best" comparison
     // For geometric distribution, percentile N = ln(1 - N) / ln(1 - p)
     const manualOrbs = stats.avgFusings;
-    const p75Orbs = stats.successChance > 0
+    const p75Orbs = stats.successChance >= 1 ? 1
+      : stats.successChance > 0
       ? Math.ceil(Math.log(1 - 0.75) / Math.log(1 - stats.successChance))
       : Infinity;
     strategies.push({

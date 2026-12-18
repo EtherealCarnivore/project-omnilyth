@@ -1,7 +1,8 @@
 /**
  * Socketing Calculator — Jeweller's Orb math for rolling sockets.
  *
- * Formula: Average Jeweller's = BASE / (1 + quality/100)
+ * Formula: Average Jeweller's = BASE / (1 + quality/100), floored at 1
+ * (success chance per orb capped at 100%, e.g. 2S at any quality).
  * Quality gives a linear 1% improvement per 1%.
  * Quality is NOT consumed when using Jeweller's Orbs.
  *
@@ -41,8 +42,9 @@ export function calculateSocketing(quality, targetSockets) {
   const target = Math.max(2, Math.min(6, targetSockets));
 
   const baseAvg = BASE_AVG[target];
-  const avgJewellers = baseAvg / (1 + q / 100);
-  const p = 1 / avgJewellers;
+  // Clamp: high quality on a 2S target would otherwise give p > 1.
+  const p = Math.min(1, (1 + q / 100) / baseAvg);
+  const avgJewellers = 1 / p;
   const stdDev = Math.sqrt((1 - p) / (p * p));
 
   const milestones = MILESTONES_BY_TARGET[target] || MILESTONES_BY_TARGET[6];
@@ -77,7 +79,8 @@ export function calculateSocketCostComparison(stats, jewellerPrice, vaalPrice, c
 
   if (!corrupted) {
     // Manual jewellering — use 75th percentile for risk-adjusted comparison
-    const p75Orbs = stats.successChance > 0
+    const p75Orbs = stats.successChance >= 1 ? 1
+      : stats.successChance > 0
       ? Math.ceil(Math.log(1 - 0.75) / Math.log(1 - stats.successChance))
       : Infinity;
     strategies.push({
