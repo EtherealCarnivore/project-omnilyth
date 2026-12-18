@@ -93,7 +93,7 @@ export function extractGemsFromXML(doc) {
         level,
         quality,
         group: groupIndex + 1,
-        isSupport: name.toLowerCase().includes('support'),
+        isSupport: isSupportGem(gem, name),
       });
     });
   });
@@ -171,7 +171,7 @@ export function extractLinkGroupsFromXML(doc) {
 
       gemsInGroup.push({
         name,
-        isSupport: name.toLowerCase().includes('support'),
+        isSupport: isSupportGem(gem, name),
       });
     });
 
@@ -333,6 +333,28 @@ export function parsePoBBuild(buildCode) {
   }
 
   return { error: null, gems, linkGroups, character };
+}
+
+/**
+ * Decide whether a PoB <Gem> element is a support gem.
+ * PoB's SkillsTab:Save writes skillId (the granted effect id) and gemId (the
+ * gem's gameId); for support gems these are "Support<Name>" and
+ * "Metadata/Items/Gems/SupportGem<Name>" (older exports may carry the
+ * "SkillGemSupport<Name>" key form). Display names often lack "Support"
+ * (e.g. "Inspiration"), so the name check is only a fallback for gems that
+ * carry neither attribute.
+ */
+function isSupportGem(gemEl, name) {
+  const skillId = gemEl.getAttribute('skillId');
+  if (skillId) return skillId.startsWith('Support');
+
+  const gemId = gemEl.getAttribute('gemId');
+  if (gemId) {
+    const leaf = gemId.slice(gemId.lastIndexOf('/') + 1);
+    return leaf.startsWith('SupportGem') || leaf.startsWith('SkillGemSupport');
+  }
+
+  return name.toLowerCase().includes('support');
 }
 
 /**
