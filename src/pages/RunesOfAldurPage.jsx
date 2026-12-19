@@ -117,21 +117,21 @@ export default function RunesOfAldurPage() {
         </p>
         <p>
           Three new <strong className="text-zinc-100">Atlas Masters</strong>{' '}
-          offer ascendancy-style trees on the atlas itself. Each Master has a{' '}
-          <strong className="text-zinc-100">12-node sub-tree of which only 4 can be selected at a time</strong>
-          — but all three Masters can be active simultaneously, and you can change
-          the 4-of-12 selection at any time with no respec cost. Each is unlocked
+          offered ascendancy-style trees on the atlas itself. Each Master had a{' '}
+          <strong className="text-zinc-100">12-node sub-tree of which only 4 could be selected at a time</strong>
+          — but all three Masters could be active simultaneously, and you could change
+          the 4-of-12 selection at any time with no respec cost. Each was unlocked
           by its own questline:
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Jado's Spycraft</strong> — unlocked by clearing an anomaly map near the start. Options include more Rares, more Uniques, or an extra modifier on corrupted Waystones.</li>
+          <li><strong>Jado's Spycraft</strong> — unlocked by clearing an anomaly map near the start. Options included more Rares, more Uniques, or an extra modifier on corrupted Waystones.</li>
           <li><strong>Hilda's Hunting</strong> — unlocked at Hilda's Campsite. Bossing-focused, e.g. a chance to upgrade Map Bosses to Powerful Map Bosses.</li>
           <li><strong>Doryani's Science</strong> — unlocked by clearing a corruption nexus. Node-level bonuses were not fully enumerated in the 0.5 coverage.</li>
         </ul>
         <p>
-          Endgame restructured around a fortress at the atlas centre — its maps
-          grant the atlas passive points, and clearing them all gives enough to
-          fully allocate the tree. The fortress houses the returning Arbiter of
+          The endgame was restructured around a fortress at the atlas centre — its maps
+          granted the atlas passive points, and clearing them all gave enough to
+          fully allocate the tree. The fortress housed the returning Arbiter of
           Ash and an unnamed deeper pinnacle boss at its core.
         </p>
         <Callout color="amber">
@@ -146,28 +146,28 @@ export default function RunesOfAldurPage() {
         <p>
           Introduced via NPC <strong className="text-zinc-100">Farrow</strong>,
           a young Ezomyte blacksmith rescued early in the campaign. After
-          rescue, every area contains an{' '}
+          rescue, every area contained an{' '}
           <strong className="text-zinc-100">Ezomyte Remnant</strong> — an
-          ancient stone with pre-inscribed rune slots. Players fill the
+          ancient stone with pre-inscribed rune slots. Players filled the
           remaining slots with their own rune choices to determine rewards.
         </p>
         <Section title="The loop" level={3}>
           <ol className="list-decimal pl-5 space-y-1">
-            <li>Find a Remnant guarded by monsters; pre-inscribed slots already populated.</li>
-            <li>Fill remaining slots with chosen runes — different combinations yield different rewards, tracked in the UI.</li>
-            <li>Activating the Remnant resurrects the nearby dead with buffs corresponding to your rune choices. Re-engage the empowered enemies to claim rewards.</li>
-            <li>Rewards range from basic currency to socketable runes with specific properties.</li>
+            <li>Find a Remnant guarded by monsters; pre-inscribed slots were already populated.</li>
+            <li>Fill remaining slots with chosen runes — different combinations yielded different rewards, tracked in the UI.</li>
+            <li>Activating the Remnant resurrected the nearby dead with buffs corresponding to your rune choices. Re-engage the empowered enemies to claim rewards.</li>
+            <li>Rewards ranged from basic currency to socketable runes with specific properties.</li>
           </ol>
           <p>
-            Rune slot count and reward quality scale with{' '}
+            Rune slot count and reward quality scaled with{' '}
             <strong>area level and monster density</strong>.
           </p>
         </Section>
         <Section title="Persistent progression" level={3}>
           <ul className="list-disc pl-5 space-y-1">
-            <li><strong>Permanent Runebook</strong> records every discovered rune combination.</li>
+            <li><strong>Permanent Runebook</strong> recorded every discovered rune combination.</li>
             <li><strong>Runeforging</strong> — a crafting system using Remnant materials (notably Verisium).</li>
-            <li><strong>8-challenge reward path</strong> culminates in a full microtransaction armour set.</li>
+            <li><strong>8-challenge reward path</strong> culminated in a full microtransaction armour set.</li>
           </ul>
         </Section>
       </Section>
@@ -175,16 +175,16 @@ export default function RunesOfAldurPage() {
       {/* ═══ Runic Ward & Kalguuran gems ═══ */}
       <Section title="Runic Ward — a new defensive resource">
         <p>
-          A new defence layer alongside health, mana, and energy shield. It{' '}
-          <strong className="text-zinc-100">kicks in once you reach 1 life</strong>,
-          letting you keep surviving while the Ward takes damage, and it{' '}
-          <strong className="text-zinc-100">regenerates independently of your life</strong>.
-          Added to gear through Verisium Runeforging (unlocked in Act 1).
+          In 0.5, a new defence layer alongside health, mana, and energy shield. It{' '}
+          <strong className="text-zinc-100">kicked in once you reached 1 life</strong>,
+          letting you keep surviving while the Ward took damage, and it{' '}
+          <strong className="text-zinc-100">regenerated independently of your life</strong>.
+          It was added to gear through Verisium Runeforging (unlocked in Act 1).
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Armours <strong>below item level 55</strong> gain Runic Ward with no downside.</li>
-          <li>Armours <strong>at or above item level 55</strong> trade some of their regular base defences for it.</li>
-          <li>Runeforging can either <em>add</em> Runic Ward to an item or <em>replace</em> its defensive mods for a large amount of Ward.</li>
+          <li>Armours <strong>below item level 55</strong> gained Runic Ward with no downside.</li>
+          <li>Armours <strong>at or above item level 55</strong> traded some of their regular base defences for it.</li>
+          <li>Runeforging could either <em>add</em> Runic Ward to an item or <em>replace</em> its defensive mods for a large amount of Ward.</li>
         </ul>
       </Section>
 
@@ -194,8 +194,8 @@ export default function RunesOfAldurPage() {
           shipped with 0.5. They:
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Consume Runic Ward instead of mana.</strong></li>
-          <li><strong>Have no attribute or weapon requirements</strong> — colorless and any-build accessible, on any class. A meaningful break from PoE 2's typical attribute gating.</li>
+          <li><strong>Consumed Runic Ward instead of mana.</strong></li>
+          <li><strong>Had no attribute or weapon requirements</strong> — colorless and any-build accessible, on any class. A meaningful break from PoE 2's typical attribute gating.</li>
         </ul>
         <p className="text-xs text-zinc-500">
           The confirmed roster includes Frostflame Nova, Conductive Runes, Runic
@@ -208,25 +208,25 @@ export default function RunesOfAldurPage() {
       {/* ═══ Crafting expansion ═══ */}
       <Section title="Crafting expansion">
         <p>
-          A substantial crafting expansion centred on the league's runes.
+          0.5 brought a substantial crafting expansion centred on the league's runes.
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong>Over 100 new runes / crafting currencies</strong> in total.</li>
           <li>
             <strong>Runeforging</strong> (Verisium-based + others). Outcomes
-            include adding Runic Ward to items, replacing defensive modifiers
+            included adding Runic Ward to items, replacing defensive modifiers
             with substantial Runic Ward, adding new modifiers to existing
             uniques, and{' '}
             <strong>upgrading low-tier uniques into late-game-viable versions</strong>.
           </li>
           <li><strong>Mystic Refuge in Act 3</strong> — a unique-upgrade station gated through the campaign.</li>
-          <li><strong>Alloys</strong> — adds atypical / normally-unavailable modifiers to items. Same shape as a targeted Chaos Orb.</li>
+          <li><strong>Alloys</strong> — added atypical / normally-unavailable modifiers to items. Same shape as a targeted Chaos Orb.</li>
           <li><strong>Liquid Emotions</strong> — the existing amulet-anointing currency (3 emotions enchant a passive-tree notable onto your amulet) could, from 0.5, <em>also</em> craft modifiers on Jewels.</li>
           <li>
             <strong>Timelost Jewels</strong> — a new jewel class crafted with the new emotion families:{' '}
-            <strong>10 Ancient Emotions</strong> (Atlas-tree-gated) craft them,{' '}
-            <strong>3 Potent Emotions</strong> (from Delirious map bosses) craft off-pool mods on normal Jewels, and{' '}
-            <strong>3 Ancient Potent Emotions</strong> craft off-pool mods on Timelost Jewels. Potent Emotions can also instill off-tree notables onto amulets.
+            <strong>10 Ancient Emotions</strong> (Atlas-tree-gated) crafted them,{' '}
+            <strong>3 Potent Emotions</strong> (from Delirious map bosses) crafted off-pool mods on normal Jewels, and{' '}
+            <strong>3 Ancient Potent Emotions</strong> crafted off-pool mods on Timelost Jewels. Potent Emotions could also instill off-tree notables onto amulets.
           </li>
           <li>Augment Kalguuran uniques in new ways (specific mechanics not detailed).</li>
         </ul>
@@ -280,8 +280,8 @@ export default function RunesOfAldurPage() {
           </li>
           <li>
             <strong className="text-zinc-200">Spirit, weapon sets, and charms — unchanged at the system level.</strong>{' '}
-            No reworks; only a few item/keystone tweaks (e.g. Soul Mantle now
-            grants +75 Spirit, Eternal Rage must be active in both weapon sets).
+            No reworks; only a few item/keystone tweaks (e.g. Soul Mantle
+            granted +75 Spirit in 0.5, Eternal Rage had to be active in both weapon sets).
           </li>
         </ul>
         <p className="text-xs text-zinc-500">
