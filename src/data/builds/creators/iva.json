@@ -224,6 +224,47 @@
         "week",
         "iva"
       ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-infernalist-comet-mana-tank-arc-full-s-2",
+      "title": "PoE 2 1.0 Infernalist Comet - Mana Tank Arc FULL Screen Clear - 200% D",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-19",
+      "updatedAt": "2026-12-19",
+      "videoId": "F-k-yZGlmnM",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Both abyss and delirium complete trash to farm this league Delirium no longer gives splinters at end of fog and abyss is pretty much mega nerfed and has 0 omen/loot drops",
+        "Mageblood on this build pretty good quicksilver with demonform will make you go very very fast and also you can cap res very easy with it",
+        "Headhunter probably N1 belt for this build if you spam expedition and you can get it with some special corrupt such as shrine/wildwood buff"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "infernalist",
+        "comet",
+        "mana",
+        "tank",
+        "arc",
+        "full",
+        "screen",
+        "clear",
+        "200",
+        "iva"
+      ]
     }
   ]
 }
