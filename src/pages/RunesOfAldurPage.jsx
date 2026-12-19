@@ -175,7 +175,7 @@ export default function RunesOfAldurPage() {
       {/* ═══ Runic Ward & Kalguuran gems ═══ */}
       <Section title="Runic Ward — a new defensive resource">
         <p>
-          In 0.5, a new defence layer alongside health, mana, and energy shield. It{' '}
+          In 0.5, Runic Ward was a new defence layer alongside health, mana, and energy shield. It{' '}
           <strong className="text-zinc-100">kicked in once you reached 1 life</strong>,
           letting you keep surviving while the Ward took damage, and it{' '}
           <strong className="text-zinc-100">regenerated independently of your life</strong>.
