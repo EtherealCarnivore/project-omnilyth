@@ -42,20 +42,20 @@ export default function RunesOfAldurPage() {
 
       <Callout color="amber">
         <strong>Archived:</strong> this page covers patch 0.5. The Runes of Aldur and
-        Forbidden Rites leagues ended on 2026-12-07, and Path of Exile 2 1.0 launches
+        Forbidden Rites leagues ended on 2026-12-07, and Path of Exile 2 1.0 launched
         on 2026-12-11 with the Conquerors of Wraeclast league. Some of what follows
         changed in 1.0, including the Atlas tree and the campaign, which no longer
         has Interludes.
       </Callout>
 
       <Callout color="cyan">
-        <strong>The headline:</strong> 0.5 ("Return of the Ancients") launches{' '}
-        <strong>{LAUNCH_DATE}</strong> on PC and consoles. League is{' '}
-        <strong>Runes of Aldur</strong>. Atlas tree expands to 300+ allocatable
-        nodes. Two new ascendancies (Spirit Walker for Huntress, Martial Artist
-        for Monk). New defensive resource called Runic Ward, a new family of
-        Kalguuran skill gems that consume it, and 100+ new runes powering the
-        league's crafting loop. Final major Early Access patch before 1.0.
+        <strong>The headline:</strong> 0.5 ("Return of the Ancients") launched{' '}
+        <strong>{LAUNCH_DATE}</strong> on PC and consoles. The league was{' '}
+        <strong>Runes of Aldur</strong>. The Atlas tree expanded to 300+ allocatable
+        nodes. It added two new ascendancies (Spirit Walker for Huntress, Martial Artist
+        for Monk), a new defensive resource called Runic Ward, a new family of
+        Kalguuran skill gems that consumed it, and 100+ new runes powering the
+        league's crafting loop. It was the final major Early Access patch before 1.0.
       </Callout>
 
       {/* ═══ Headline facts ═══ */}
@@ -68,7 +68,7 @@ export default function RunesOfAldurPage() {
             <Row label="Reveal date" value="2026-05-07 13:00 PDT (GGG Live on Twitch)" />
             <Row label="Launch date" value="2026-05-29 13:00 PDT / 20:00 UTC" />
             <Row label="Full patch notes" value="Published 2026-05-21 04:00 UTC (official forum)" />
-            <Row label="Pre-1.0 status" value="Final major Early Access patch before 1.0 (still slated for 2026)" />
+            <Row label="Pre-1.0 status" value="Final major Early Access patch before 1.0, which launched 2026-12-11" />
             <Row
               label="Total content scale"
               value={`50+ hours of new endgame content · 5 storylines · 15 bosses (4 Pinnacle) · 40+ new uniques`}
@@ -78,10 +78,10 @@ export default function RunesOfAldurPage() {
       </Section>
 
       {/* ═══ New ascendancies ═══ */}
-      <Section title="New ascendancies — two confirmed">
+      <Section title="New ascendancies in 0.5">
         <p>
-          GGG confirmed all current classes will have full ascendancy sets by 1.0,
-          but only these two ship in 0.5.
+          At the time, GGG said all classes then in the game would have full
+          ascendancy sets by 1.0; only these two shipped in 0.5.
         </p>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-lg divide-y divide-white/[0.04]">
           <AscendancyRow
@@ -96,49 +96,48 @@ export default function RunesOfAldurPage() {
           />
         </div>
         <p className="text-xs text-zinc-500">
-          poe2db.tw briefly listed two additional ascendancies (Divinity, Bloodreaver).
-          Treat as data-mined 1.0 content surfaced through GGPK rather than 0.5
-          confirmations. Not on this page until GGG announces them directly.
+          During 0.5, poe2db.tw briefly listed two additional ascendancies (Divinity,
+          Bloodreaver). They were data-mined from the GGPK, not part of GGG's 0.5
+          announcements, so this page left them out.
         </p>
       </Section>
 
       {/* ═══ Atlas overhaul ═══ */}
       <Section title="Atlas tree — completely rebuilt">
         <p>
-          The atlas passive tree has been fully rebuilt. It now contains{' '}
+          0.5 fully rebuilt the atlas passive tree. It contained{' '}
           <strong className="text-zinc-100">300+ nodes</strong>, and every node
-          can eventually be allocated — no more permanent respec lockouts.
-          Multi-choice nodes function as build-defining options rather than
+          could eventually be allocated — no more permanent respec lockouts.
+          Multi-choice nodes functioned as build-defining options rather than
           mandatory respecs.
         </p>
         <p>
-          Layout shifts from open exploration to a quest-based structure:
-          questlines lead to all endgame bosses, removing the need to farm keys.
+          The layout shifted from open exploration to a quest-based structure:
+          questlines led to all endgame bosses, removing the need to farm keys.
         </p>
         <p>
           Three new <strong className="text-zinc-100">Atlas Masters</strong>{' '}
-          offer ascendancy-style trees on the atlas itself. Each Master has a{' '}
-          <strong className="text-zinc-100">12-node sub-tree of which only 4 can be selected at a time</strong>
-          — but all three Masters can be active simultaneously, and you can change
-          the 4-of-12 selection at any time with no respec cost. Each is unlocked
+          offered ascendancy-style trees on the atlas itself. Each Master had a{' '}
+          <strong className="text-zinc-100">12-node sub-tree of which only 4 could be selected at a time</strong>
+          — but all three Masters could be active simultaneously, and you could change
+          the 4-of-12 selection at any time with no respec cost. Each was unlocked
           by its own questline:
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Jado's Spycraft</strong> — unlocked by clearing an anomaly map near the start. Options include more Rares, more Uniques, or an extra modifier on corrupted Waystones.</li>
+          <li><strong>Jado's Spycraft</strong> — unlocked by clearing an anomaly map near the start. Options included more Rares, more Uniques, or an extra modifier on corrupted Waystones.</li>
           <li><strong>Hilda's Hunting</strong> — unlocked at Hilda's Campsite. Bossing-focused, e.g. a chance to upgrade Map Bosses to Powerful Map Bosses.</li>
-          <li><strong>Doryani's Science</strong> — unlocked by clearing a corruption nexus. Node-level bonuses not yet fully enumerated.</li>
+          <li><strong>Doryani's Science</strong> — unlocked by clearing a corruption nexus. Node-level bonuses were not fully enumerated in the 0.5 coverage.</li>
         </ul>
         <p>
-          Endgame restructured around a fortress at the atlas centre — its maps
-          grant the atlas passive points, and clearing them all gives enough to
-          fully allocate the tree. The fortress houses the returning Arbiter of
+          The endgame was restructured around a fortress at the atlas centre — its maps
+          granted the atlas passive points, and clearing them all gave enough to
+          fully allocate the tree. The fortress housed the returning Arbiter of
           Ash and an unnamed deeper pinnacle boss at its core.
         </p>
         <Callout color="amber">
           Pre-announcement chatter said the atlas would expand from ~8 to 40+
-          nodes. The actual number is <strong>300+</strong> — about 7× bigger
-          than expected. The Atlas Tree Planner we're building is a flagship,
-          not a quick fork.
+          nodes. The actual number was <strong>300+</strong> — about 7× bigger
+          than expected.
         </Callout>
       </Section>
 
@@ -147,28 +146,28 @@ export default function RunesOfAldurPage() {
         <p>
           Introduced via NPC <strong className="text-zinc-100">Farrow</strong>,
           a young Ezomyte blacksmith rescued early in the campaign. After
-          rescue, every area contains an{' '}
+          rescue, every area contained an{' '}
           <strong className="text-zinc-100">Ezomyte Remnant</strong> — an
-          ancient stone with pre-inscribed rune slots. Players fill the
+          ancient stone with pre-inscribed rune slots. Players filled the
           remaining slots with their own rune choices to determine rewards.
         </p>
         <Section title="The loop" level={3}>
           <ol className="list-decimal pl-5 space-y-1">
-            <li>Find a Remnant guarded by monsters; pre-inscribed slots already populated.</li>
-            <li>Fill remaining slots with chosen runes — different combinations yield different rewards, tracked in the UI.</li>
-            <li>Activating the Remnant resurrects the nearby dead with buffs corresponding to your rune choices. Re-engage the empowered enemies to claim rewards.</li>
-            <li>Rewards range from basic currency to socketable runes with specific properties.</li>
+            <li>Find a Remnant guarded by monsters; pre-inscribed slots were already populated.</li>
+            <li>Fill remaining slots with chosen runes — different combinations yielded different rewards, tracked in the UI.</li>
+            <li>Activating the Remnant resurrected the nearby dead with buffs corresponding to your rune choices. Re-engage the empowered enemies to claim rewards.</li>
+            <li>Rewards ranged from basic currency to socketable runes with specific properties.</li>
           </ol>
           <p>
-            Rune slot count and reward quality scale with{' '}
+            Rune slot count and reward quality scaled with{' '}
             <strong>area level and monster density</strong>.
           </p>
         </Section>
         <Section title="Persistent progression" level={3}>
           <ul className="list-disc pl-5 space-y-1">
-            <li><strong>Permanent Runebook</strong> records every discovered rune combination.</li>
+            <li><strong>Permanent Runebook</strong> recorded every discovered rune combination.</li>
             <li><strong>Runeforging</strong> — a crafting system using Remnant materials (notably Verisium).</li>
-            <li><strong>8-challenge reward path</strong> culminates in a full microtransaction armour set.</li>
+            <li><strong>8-challenge reward path</strong> culminated in a full microtransaction armour set.</li>
           </ul>
         </Section>
       </Section>
@@ -176,27 +175,27 @@ export default function RunesOfAldurPage() {
       {/* ═══ Runic Ward & Kalguuran gems ═══ */}
       <Section title="Runic Ward — a new defensive resource">
         <p>
-          A new defence layer alongside health, mana, and energy shield. It{' '}
-          <strong className="text-zinc-100">kicks in once you reach 1 life</strong>,
-          letting you keep surviving while the Ward takes damage, and it{' '}
-          <strong className="text-zinc-100">regenerates independently of your life</strong>.
-          Added to gear through Verisium Runeforging (unlocked in Act 1).
+          In 0.5, Runic Ward was a new defence layer alongside health, mana, and energy shield. It{' '}
+          <strong className="text-zinc-100">kicked in once you reached 1 life</strong>,
+          letting you keep surviving while the Ward took damage, and it{' '}
+          <strong className="text-zinc-100">regenerated independently of your life</strong>.
+          It was added to gear through Verisium Runeforging (unlocked in Act 1).
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Armours <strong>below item level 55</strong> gain Runic Ward with no downside.</li>
-          <li>Armours <strong>at or above item level 55</strong> trade some of their regular base defences for it.</li>
-          <li>Runeforging can either <em>add</em> Runic Ward to an item or <em>replace</em> its defensive mods for a large amount of Ward.</li>
+          <li>Armours <strong>below item level 55</strong> gained Runic Ward with no downside.</li>
+          <li>Armours <strong>at or above item level 55</strong> traded some of their regular base defences for it.</li>
+          <li>Runeforging could either <em>add</em> Runic Ward to an item or <em>replace</em> its defensive mods for a large amount of Ward.</li>
         </ul>
       </Section>
 
       <Section title="Kalguuran skill gems">
         <p>
           A new family of <strong className="text-zinc-100">21 skill gems + 8 support gems</strong>{' '}
-          ships with 0.5. They:
+          shipped with 0.5. They:
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Consume Runic Ward instead of mana.</strong></li>
-          <li><strong>Have no attribute or weapon requirements</strong> — colorless and any-build accessible, on any class. A meaningful break from PoE 2's typical attribute gating.</li>
+          <li><strong>Consumed Runic Ward instead of mana.</strong></li>
+          <li><strong>Had no attribute or weapon requirements</strong> — colorless and any-build accessible, on any class. A meaningful break from PoE 2's typical attribute gating.</li>
         </ul>
         <p className="text-xs text-zinc-500">
           The confirmed roster includes Frostflame Nova, Conductive Runes, Runic
@@ -209,25 +208,25 @@ export default function RunesOfAldurPage() {
       {/* ═══ Crafting expansion ═══ */}
       <Section title="Crafting expansion">
         <p>
-          A substantial crafting expansion centred on the league's runes.
+          0.5 brought a substantial crafting expansion centred on the league's runes.
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong>Over 100 new runes / crafting currencies</strong> in total.</li>
           <li>
             <strong>Runeforging</strong> (Verisium-based + others). Outcomes
-            include adding Runic Ward to items, replacing defensive modifiers
+            included adding Runic Ward to items, replacing defensive modifiers
             with substantial Runic Ward, adding new modifiers to existing
             uniques, and{' '}
             <strong>upgrading low-tier uniques into late-game-viable versions</strong>.
           </li>
           <li><strong>Mystic Refuge in Act 3</strong> — a unique-upgrade station gated through the campaign.</li>
-          <li><strong>Alloys</strong> — adds atypical / normally-unavailable modifiers to items. Same shape as a targeted Chaos Orb.</li>
-          <li><strong>Liquid Emotions</strong> — the existing amulet-anointing currency (3 emotions enchant a passive-tree notable onto your amulet) can now <em>also</em> craft modifiers on Jewels.</li>
+          <li><strong>Alloys</strong> — added atypical / normally-unavailable modifiers to items. Same shape as a targeted Chaos Orb.</li>
+          <li><strong>Liquid Emotions</strong> — the existing amulet-anointing currency (3 emotions enchant a passive-tree notable onto your amulet) could, from 0.5, <em>also</em> craft modifiers on Jewels.</li>
           <li>
             <strong>Timelost Jewels</strong> — a new jewel class crafted with the new emotion families:{' '}
-            <strong>10 Ancient Emotions</strong> (Atlas-tree-gated) craft them,{' '}
-            <strong>3 Potent Emotions</strong> (from Delirious map bosses) craft off-pool mods on normal Jewels, and{' '}
-            <strong>3 Ancient Potent Emotions</strong> craft off-pool mods on Timelost Jewels. Potent Emotions can also instill off-tree notables onto amulets.
+            <strong>10 Ancient Emotions</strong> (Atlas-tree-gated) crafted them,{' '}
+            <strong>3 Potent Emotions</strong> (from Delirious map bosses) crafted off-pool mods on normal Jewels, and{' '}
+            <strong>3 Ancient Potent Emotions</strong> crafted off-pool mods on Timelost Jewels. Potent Emotions could also instill off-tree notables onto amulets.
           </li>
           <li>Augment Kalguuran uniques in new ways (specific mechanics not detailed).</li>
         </ul>
@@ -236,7 +235,7 @@ export default function RunesOfAldurPage() {
       {/* ═══ Endgame mechanic reworks ═══ */}
       <Section title="Endgame mechanic reworks">
         <p>
-          All five major atlas mechanics get questlines, new pinnacle bosses,
+          All five major atlas mechanics got questlines, new pinnacle bosses,
           and atlas-tree integration:
         </p>
         <ul className="list-disc pl-5 space-y-1">
@@ -255,13 +254,13 @@ export default function RunesOfAldurPage() {
             <strong>In-game Build Guide system</strong> — community creators
             publish <code>.build</code> files (passive trees, gem selections,
             item suggestions, level notes) that import directly in-client. The{' '}
-            <code>.build</code> JSON format is now publicly documented in GGG's
-            developer docs; the client reads these files but can't author them
-            in-game yet.
+            <code>.build</code> JSON format is publicly documented in GGG's
+            developer docs; in 0.5 the client read these files but couldn't author
+            them in-game.
           </li>
           <li><strong>Campaign difficulty reduced</strong> with better navigation aids (signs, environmental cues, cracks/trails).</li>
           <li><strong>Dreadnought mission shortened</strong> to a single map.</li>
-          <li>Infinite Atlas now has fixed points of interest.</li>
+          <li>Infinite Atlas gained fixed points of interest.</li>
         </ul>
       </Section>
 
@@ -276,13 +275,13 @@ export default function RunesOfAldurPage() {
             <strong className="text-zinc-200">Waystones — changed, not overhauled.</strong>{' '}
             11 modifiers removed from the pool, ~18 moved between prefix and
             suffix, and bonus values retuned (more Monster Effectiveness, Pack
-            Size, Rarity, etc.). The T1–T16 tier structure is intact. Waystones
-            now also need to be identified before use.
+            Size, Rarity, etc.). The T1–T16 tier structure stayed intact. Waystones
+            also had to be identified before use.
           </li>
           <li>
             <strong className="text-zinc-200">Spirit, weapon sets, and charms — unchanged at the system level.</strong>{' '}
-            No reworks; only a few item/keystone tweaks (e.g. Soul Mantle now
-            grants +75 Spirit, Eternal Rage must be active in both weapon sets).
+            No reworks; only a few item/keystone tweaks (e.g. Soul Mantle
+            granted +75 Spirit in 0.5, Eternal Rage had to be active in both weapon sets).
           </li>
         </ul>
         <p className="text-xs text-zinc-500">
