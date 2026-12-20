@@ -265,6 +265,44 @@
         "200",
         "iva"
       ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-new-insane-m",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - NEW Insane Mana Stack 1 BUTTON",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-20",
+      "updatedAt": "2026-12-20",
+      "videoId": "LZkP9ouzjSU",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "How are we sustaining perma demon form and the life cost of the skill??? Reverie chest and flask nodes on tree and 100% recovery LIFE flask affix on your flask Also you want to have Rawhide belt for max life recovery from your flask and vision runes which sadly got HOTFIXED and are no longer in the game Just make sure your Elemental weakness does not cost more than your total LIFE or you won't be able to cast it !!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "new",
+        "insane",
+        "mana",
+        "stack",
+        "button",
+        "iva"
+      ]
     }
   ]
 }
