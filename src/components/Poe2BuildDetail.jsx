@@ -9,15 +9,17 @@
  * statistics (trackClick).
  *
  * The .build download shows greyed out while `buildFile` is null (the
- * format is on hold until 1.0). After `staleAfter` the page says the
- * build was made for an earlier patch.
+ * format is on hold until 1.0). The patch badge reads cyan "PoE 2 · <patch>"
+ * while current; after `staleAfter` (isStale) it turns amber "Made for
+ * <patch>", matching the list card, and a notice says the build was made
+ * for an earlier patch.
  *
  * BuildDetailView renders a build record and is also the creator portal's
  * editor preview (inside its own MemoryRouter); the default export is the
  * route wrapper that looks the build up by slug.
  */
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { getBuildBySlug } from '../data/builds';
+import { getBuildBySlug, isStale } from '../data/builds';
 import { trackClick } from '../hooks/usePageAnalytics';
 
 const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' };
@@ -210,7 +212,7 @@ export default function Poe2BuildDetail() {
 export function BuildDetailView({ build }) {
   const isOfficial = build.creator?.kind === 'official';
   const isCreator = build.creator?.kind === 'creator';
-  const stale = build.staleAfter && Date.now() >= Date.parse(build.staleAfter);
+  const stale = isStale(build);
   const guideHero = isCreator && !build.videoId && build.guides?.some((g) => g.kind === 'mobalytics');
 
   return (
@@ -225,7 +227,11 @@ export function BuildDetailView({ build }) {
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
           {build.patch && (
-            <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">PoE 2 · {build.patch}</span>
+            <span
+              className={`px-2 py-0.5 rounded ${stale ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}`}
+            >
+              {stale ? `Made for ${build.patch}` : `PoE 2 · ${build.patch}`}
+            </span>
           )}
           {build.leagueStart && !stale && (
             <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">League start</span>
