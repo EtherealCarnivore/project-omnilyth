@@ -369,7 +369,10 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
   return (
     <header className="relative z-50 h-14 border-b border-white/5 bg-zinc-950/80 backdrop-blur-md flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0">
       {/* Left: game switcher + hamburger + title */}
-      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      {/* shrink-0 below sm: the title is hidden there, so the group holds only
+          fixed-size controls; letting it shrink slid the league selector over
+          the menu button at 320-375px. */}
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0 sm:shrink">
         <GameSwitcher />
         <button
           onClick={onMenuClick}
