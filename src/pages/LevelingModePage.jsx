@@ -10,8 +10,9 @@
  * gem section at the top.
  */
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useLevelingProgress } from '../contexts/LevelingProgressContext';
+import { useLevelingMode } from '../contexts/LevelingModeContext';
 import ModeToggle from '../components/leveling/ModeToggle';
 import ActNavigation from '../components/leveling/ActNavigation';
 import ZoneCard from '../components/leveling/ZoneCard';
@@ -22,7 +23,11 @@ import ActPlaybookOverview from '../components/leveling/ActPlaybookOverview';
 
 export default function LevelingModePage() {
   const { mode, resetProgress, areas } = useLevelingProgress();
-  const [currentAct, setCurrentAct] = useState(1);
+  // Act lives in LevelingModeContext (persisted to localStorage) so it survives
+  // reload and back-navigation. A stored value outside 1-10 or non-numeric
+  // renders Act 1.
+  const { currentAct: savedAct, setCurrentAct } = useLevelingMode();
+  const currentAct = Number.isInteger(savedAct) && savedAct >= 1 && savedAct <= 10 ? savedAct : 1;
 
   // Filter areas for current act
   const currentActAreas = useMemo(() => {
