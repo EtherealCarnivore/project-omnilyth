@@ -351,6 +351,18 @@ export default function CreatorPortalPage() {
                 Nothing here identifies a person: no names, accounts, cookies or IP addresses, only the page, the country and the site they came from.
                 Visitors whose browser asks not to be tracked aren't counted at all.
               </p>
+              <p>
+                Your own visits count too. To leave them out, open{' '}
+                <a
+                  href="https://omnilyth.app/privacy?exclude=1"
+                  target="_blank"
+                  rel="noopener"
+                  className="text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+                >
+                  Don&apos;t count my visits
+                </a>{' '}
+                once on each browser and device you use.
+              </p>
             </section>
           </div>
         )}
