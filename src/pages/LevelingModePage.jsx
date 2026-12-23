@@ -10,9 +10,8 @@
  * gem section at the top.
  */
 
-import { useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useLevelingProgress } from '../contexts/LevelingProgressContext';
-import { useLevelingMode } from '../contexts/LevelingModeContext';
 import ModeToggle from '../components/leveling/ModeToggle';
 import ActNavigation from '../components/leveling/ActNavigation';
 import ZoneCard from '../components/leveling/ZoneCard';
@@ -21,13 +20,31 @@ import CompactGemPanel from '../components/leveling/CompactGemPanel';
 import PlaybookTogglePanel from '../components/leveling/PlaybookTogglePanel';
 import ActPlaybookOverview from '../components/leveling/ActPlaybookOverview';
 
+// The page keeps its own saved act (separate from LevelingModeContext.currentAct,
+// which Gem Lookup reads) so the chosen act survives reload and back-navigation.
+const ACT_STORAGE_KEY = 'omnilyth_leveling_mode_act_v1';
+
+function loadSavedAct() {
+  try {
+    const saved = Number(localStorage.getItem(ACT_STORAGE_KEY));
+    return Number.isInteger(saved) && saved >= 1 && saved <= 10 ? saved : 1;
+  } catch {
+    return 1;
+  }
+}
+
 export default function LevelingModePage() {
   const { mode, resetProgress, areas } = useLevelingProgress();
-  // Act lives in LevelingModeContext (persisted to localStorage) so it survives
-  // reload and back-navigation. A stored value outside 1-10 or non-numeric
-  // renders Act 1.
-  const { currentAct: savedAct, setCurrentAct } = useLevelingMode();
-  const currentAct = Number.isInteger(savedAct) && savedAct >= 1 && savedAct <= 10 ? savedAct : 1;
+  const [currentAct, setCurrentAct] = useState(loadSavedAct);
+
+  const handleSelectAct = (act) => {
+    setCurrentAct(act);
+    try {
+      localStorage.setItem(ACT_STORAGE_KEY, String(act));
+    } catch (error) {
+      console.error('Failed to save leveling mode act:', error);
+    }
+  };
 
   // Filter areas for current act
   const currentActAreas = useMemo(() => {
@@ -62,7 +79,7 @@ export default function LevelingModePage() {
         <PlaybookTogglePanel />
 
         {/* Act Navigation */}
-        <ActNavigation currentAct={currentAct} onSelectAct={setCurrentAct} />
+        <ActNavigation currentAct={currentAct} onSelectAct={handleSelectAct} />
       </div>
 
       {/* Two-column content area: route (scrolls) | gems (scrolls independently) */}
