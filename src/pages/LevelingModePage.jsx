@@ -54,6 +54,7 @@ export default function LevelingModePage() {
   const handleResetProgress = () => {
     if (window.confirm('Reset all leveling progress? This cannot be undone.')) {
       resetProgress();
+      handleSelectAct(1);
     }
   };
 
