@@ -20,9 +20,31 @@ import CompactGemPanel from '../components/leveling/CompactGemPanel';
 import PlaybookTogglePanel from '../components/leveling/PlaybookTogglePanel';
 import ActPlaybookOverview from '../components/leveling/ActPlaybookOverview';
 
+// The page keeps its own saved act (separate from LevelingModeContext.currentAct,
+// which Gem Lookup reads) so the chosen act survives reload and back-navigation.
+const ACT_STORAGE_KEY = 'omnilyth_leveling_mode_act_v1';
+
+function loadSavedAct() {
+  try {
+    const saved = Number(localStorage.getItem(ACT_STORAGE_KEY));
+    return Number.isInteger(saved) && saved >= 1 && saved <= 10 ? saved : 1;
+  } catch {
+    return 1;
+  }
+}
+
 export default function LevelingModePage() {
   const { mode, resetProgress, areas } = useLevelingProgress();
-  const [currentAct, setCurrentAct] = useState(1);
+  const [currentAct, setCurrentAct] = useState(loadSavedAct);
+
+  const handleSelectAct = (act) => {
+    setCurrentAct(act);
+    try {
+      localStorage.setItem(ACT_STORAGE_KEY, String(act));
+    } catch (error) {
+      console.error('Failed to save leveling mode act:', error);
+    }
+  };
 
   // Filter areas for current act
   const currentActAreas = useMemo(() => {
@@ -32,6 +54,7 @@ export default function LevelingModePage() {
   const handleResetProgress = () => {
     if (window.confirm('Reset all leveling progress? This cannot be undone.')) {
       resetProgress();
+      handleSelectAct(1);
     }
   };
 
@@ -57,7 +80,7 @@ export default function LevelingModePage() {
         <PlaybookTogglePanel />
 
         {/* Act Navigation */}
-        <ActNavigation currentAct={currentAct} onSelectAct={setCurrentAct} />
+        <ActNavigation currentAct={currentAct} onSelectAct={handleSelectAct} />
       </div>
 
       {/* Two-column content area: route (scrolls) | gems (scrolls independently) */}
