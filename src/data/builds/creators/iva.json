@@ -303,6 +303,44 @@
         "button",
         "iva"
       ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-new-patch-up",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - NEW Patch Update 200% Delirious",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-25",
+      "updatedAt": "2026-12-25",
+      "videoId": "YDVBttXvvDU",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/559485e1-c7d9-495e-8a14-b7dd7dbd4b13"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "NEW patch from yday changed a bit the tree and now using Ranger starting point Split personality With this i can drop a lot of points on tree and path towards Burnout and endless blizzard which give you +1 to elemental weakness each and also the fire nodes are quite good for this build Also snap got fixed and procs discharge now for INSANE single target and it's pretty easy to charge up with spellslinger"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "new",
+        "patch",
+        "update",
+        "200",
+        "delirious",
+        "iva"
+      ]
     }
   ]
 }
