@@ -24,8 +24,8 @@ export default function HomeIntro() {
         <p className="text-sm leading-relaxed">
           Omnilyth is a free, in-browser toolkit for Path of Exile players. It bundles
           the calculators and regex generators you'd otherwise hunt across half a dozen
-          community sites — chromatic and fusing math, socket and jeweller's
-          expected-cost, map and scarab regex, an atlas tree planner with import/export,
+          community sites — chromatic and fusing math, socket expected-cost
+          (Jeweller's Orbs included), map and scarab regex, an atlas tree planner with import/export,
           cluster jewel notable lookup, a leveling playbook with quest tracking, and a
           desktop trade watcher — all without accounts, ads, or cookies. League prices
           are pulled live from poe.ninja and cached locally so the tools stay quick and
