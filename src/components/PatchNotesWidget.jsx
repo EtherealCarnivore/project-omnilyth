@@ -144,6 +144,36 @@ const PatchNotesWidget = () => {
         )}
       </div>
 
+      {/* Feed failed but a saved list (stale cache or bundled fallback) is showing */}
+      {error && patches.length > 0 && (
+        <div
+          role="status"
+          className="px-5 py-2.5 border-b border-amber-500/10 bg-amber-500/5 flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
+          <p className="flex-1 min-w-[12rem] text-xs text-zinc-400">
+            <span className="text-amber-400 font-medium">Couldn't reach the live patch notes feed.</span>{' '}
+            Showing saved notes, which may be out of date.
+          </p>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={refreshPatches}
+              disabled={loading}
+              className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors disabled:opacity-50"
+            >
+              Try again
+            </button>
+            <a
+              href={forumListUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+            >
+              Official forum →
+            </a>
+          </div>
+        </div>
+      )}
+
       {/* Patches list */}
       <div className="divide-y divide-amber-500/5">
         {/* Loading state */}
