@@ -117,7 +117,7 @@ export default function FirstVisitGamePicker() {
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" aria-hidden="true" />
                 <span className="text-sm font-semibold text-cyan-300">Path of Exile 2</span>
               </div>
-              <p className="text-xs text-zinc-400">Early-access tools, growing</p>
+              <p className="text-xs text-zinc-400">A growing toolkit</p>
             </button>
           </div>
         </div>

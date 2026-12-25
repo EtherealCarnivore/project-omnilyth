@@ -40,10 +40,10 @@ export default function HomeIntro() {
         </summary>
         <div className="px-5 pb-5 pt-1 text-sm leading-relaxed space-y-4">
           <ul className="list-disc pl-5 space-y-2 text-zinc-400">
-            <li><strong className="text-zinc-200">Crafting calculators</strong> — Chromatic, Tainted Chromatic, Omen of Blanching, Jeweller's Method, Fusing, Socketing.</li>
+            <li><strong className="text-zinc-200">Crafting calculators</strong> — Chromatic, Tainted Chromatic, Fusing, Socketing.</li>
             <li><strong className="text-zinc-200">Regex generators</strong> — Item mods, Map mods, Scarabs, Skill gems, Vendor leveling.</li>
             <li><strong className="text-zinc-200">Atlas planning</strong> — Atlas tree planner with code import/export and a diff viewer to compare two trees.</li>
-            <li><strong className="text-zinc-200">Build planning</strong> — Cluster jewel notable compatibility and a full passive tree planner.</li>
+            <li><strong className="text-zinc-200">Build planning</strong> — Cluster jewel notable compatibility. A passive tree planner is being rebuilt and isn't finished yet.</li>
             <li><strong className="text-zinc-200">Leveling</strong> — Step-by-step playbook, gem availability lookup, gem planner, and a quest/zone tracker that follows you through the campaign.</li>
             <li><strong className="text-zinc-200">Tools</strong> — Omnilyth Watcher, a desktop app that streams real-time trade notifications over WebSocket.</li>
           </ul>
