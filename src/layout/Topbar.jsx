@@ -242,7 +242,7 @@ function LibraryButton() {
   );
 }
 
-function PriceStatusPopover({ loading, error, prices }) {
+function PriceStatusPopover({ loading, error, prices, onRefresh }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -272,10 +272,10 @@ function PriceStatusPopover({ loading, error, prices }) {
         className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs ${textClass} cursor-pointer hover:opacity-80 transition-opacity`}
       >
         <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
-        {/* Label drops below sm: the dot alone carries the state visually on a
-            phone, so the button's aria-label above restates it for AT. The dot
-            is colour-only signalling (1.4.1) for sighted phone users — flagged
-            to ui-designer; a glyph or the short label is the real fix. */}
+        {/* Label drops below md: the button's aria-label restates the state for
+            AT, an error adds a "!" so it isn't told by colour alone, and the
+            popover spells the state out with a Refresh action. */}
+        {error && !loading && <span className="md:hidden font-bold" aria-hidden="true">!</span>}
         <span className="hidden md:inline" aria-hidden="true">{label}</span>
       </button>
 
@@ -287,12 +287,21 @@ function PriceStatusPopover({ loading, error, prices }) {
             </svg>
             <div>
               <p className="text-xs font-medium text-sky-300/90 mb-1">Price Info</p>
+              <p className={`text-xs font-medium mb-1 ${textClass}`}>Status: {label}</p>
               <p className="text-[11px] text-zinc-400 leading-relaxed">
                 Prices are sourced from <span className="text-zinc-300">poe.ninja</span> and updated roughly every hour. They may not reflect actual in-game merchant prices.
               </p>
               <p className="text-[11px] text-zinc-500 leading-relaxed mt-1.5">
                 Always verify costs in-game before committing currency.
               </p>
+              <button
+                type="button"
+                onClick={() => { onRefresh(); setOpen(false); }}
+                disabled={loading}
+                className="md:hidden mt-2 min-h-11 w-full rounded-lg border border-white/[0.08] bg-zinc-800/60 text-xs text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
+              >
+                Refresh prices
+              </button>
             </div>
           </div>
         </div>
@@ -414,14 +423,14 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
                    is in the sidebar nav. 320px = 8 + 94 switcher + 44 menu +
                    ~110 league + 44 price + 8, gaps 4.
           - sm   : + library, feedback, patch notes (icons, 44px each).
-          - md+  : + price label, refresh, support. Refresh is redundant with the
-                   24h auto-fetch and Support only lists "not yet available"
-                   links, so neither loses information below md. */}
+          - md+  : + price label, refresh, support. Below md the price popover
+                   states the status and carries a Refresh button; Support only
+                   lists "not yet available" links. */}
       <div className="flex items-center gap-1 sm:gap-2 xl:gap-3 shrink-0">
         <div className="hidden sm:flex items-center"><LibraryButton /></div>
         <div className="hidden sm:flex items-center"><FeedbackButton /></div>
         <div className="hidden sm:flex items-center"><PatchNotesBadge /></div>
-        <PriceStatusPopover loading={loading} error={error} prices={prices} />
+        <PriceStatusPopover loading={loading} error={error} prices={prices} onRefresh={refresh} />
         <button
           onClick={refresh}
           disabled={loading}
