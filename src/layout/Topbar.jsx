@@ -60,14 +60,19 @@ function LeagueSelector({ league, setLeague, leagues }) {
   // `overflow-hidden`, so anything that overflows is clipped and unreachable
   // rather than scrollable. Letting the league label absorb the pressure keeps
   // the row overflow-proof regardless of how long a league name GGG ships.
+  //
+  // Below sm: the wrapper is deliberately NOT positioned, so the dropdown
+  // anchors to the <header> (`relative`) and spans the full row width
+  // (inset-x-2 = the header's px-2). Anchoring to the trigger's right edge put
+  // a 224px list off-screen left at 320px (L-108).
   return (
-    <div ref={ref} className="relative z-50 min-w-0">
+    <div ref={ref} className="sm:relative sm:z-50 min-w-0">
       {/* Trigger button */}
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label={`League: ${current?.label ?? 'none'}. Change league`}
-        className="flex min-h-11 w-full items-center gap-1.5 sm:gap-2 max-w-[9rem] sm:max-w-none bg-zinc-900/60 border border-white/[0.06] rounded-lg text-sm py-1.5 px-2 sm:px-3 outline-none hover:border-white/10 focus-visible:ring-2 focus-visible:ring-sky-400/60 focus:border-sky-400/30 transition-colors cursor-pointer"
+        className="flex min-h-11 w-full items-center gap-1 sm:gap-2 max-w-[9rem] sm:max-w-none bg-zinc-900/60 border border-white/[0.06] rounded-lg text-sm py-1.5 px-2 sm:px-3 outline-none hover:border-white/10 focus-visible:ring-2 focus-visible:ring-sky-400/60 focus:border-sky-400/30 transition-colors cursor-pointer"
       >
         <span className={`w-2 h-2 rounded-full shrink-0 ${style.dot}`} aria-hidden="true" />
         <span className={`truncate min-w-0 ${style.text}`}>{current?.label}</span>
@@ -78,7 +83,7 @@ function LeagueSelector({ league, setLeague, leagues }) {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute top-full right-0 mt-1 w-56 py-1 rounded-xl bg-zinc-900/95 backdrop-blur-xl border border-white/[0.15] shadow-xl shadow-black/40 z-50 max-h-72 overflow-y-auto">
+        <div className="absolute inset-x-2 top-full sm:inset-x-auto sm:right-0 mt-1 sm:w-56 py-1 rounded-xl bg-zinc-900/95 backdrop-blur-xl border border-white/[0.15] shadow-xl shadow-black/40 z-50 max-h-72 overflow-y-auto">
           {leagues.map(l => {
             const s = leagueStyle(l.kind);
             const isActive = l.value === league;
@@ -86,7 +91,7 @@ function LeagueSelector({ league, setLeague, leagues }) {
               <button
                 key={l.value}
                 onClick={() => { setLeague(l.value); setOpen(false); }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors ${
+                className={`w-full flex min-h-11 items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors ${
                   isActive
                     ? 'bg-white/[0.06]'
                     : 'hover:bg-white/[0.04]'
@@ -271,7 +276,7 @@ function PriceStatusPopover({ loading, error, prices }) {
             phone, so the button's aria-label above restates it for AT. The dot
             is colour-only signalling (1.4.1) for sighted phone users — flagged
             to ui-designer; a glyph or the short label is the real fix. */}
-        <span className="hidden sm:inline" aria-hidden="true">{label}</span>
+        <span className="hidden md:inline" aria-hidden="true">{label}</span>
       </button>
 
       {open && (
@@ -310,7 +315,7 @@ function SupportDropdown() {
   }, [open]);
 
   return (
-    <div ref={ref} className="relative hidden sm:block">
+    <div ref={ref} className="relative hidden md:block">
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -367,9 +372,13 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
   const title = currentModule?.title || 'Dashboard';
 
   return (
-    <header className="relative z-50 h-14 border-b border-white/5 bg-zinc-950/80 backdrop-blur-md flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0">
-      {/* Left: game switcher + hamburger + title */}
-      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+    <header className="relative z-50 h-14 border-b border-white/5 bg-zinc-950/80 backdrop-blur-md flex items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 shrink-0">
+      {/* Left: game switcher + hamburger + title.
+          Below lg this group holds only fixed-width controls, so it must not
+          shrink: with `min-w-0` it collapsed under its content and the league
+          selector painted over the hamburger (L-108). From lg the title is the
+          only flexible child and truncates. */}
+      <div className="flex items-center gap-1 sm:gap-2 lg:gap-3 shrink-0 lg:shrink lg:min-w-0">
         <GameSwitcher />
         <button
           onClick={onMenuClick}
@@ -382,13 +391,15 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        {/* Page title hidden below sm: to make room for the switcher at 360px width */}
-        <h2 className="hidden sm:block text-sm font-semibold text-zinc-200 tracking-tight truncate">{title}</h2>
+        {/* Page title from lg only: it repeats the page's own heading and the
+            active sidebar item, and below lg the row has no room for it. */}
+        <h2 className="hidden lg:block min-w-0 text-sm font-semibold text-zinc-200 tracking-tight truncate">{title}</h2>
       </div>
 
       {/* Center: league selector */}
       <div className="flex items-center gap-2 min-w-0">
-        <span className="text-xs text-zinc-500 hidden sm:inline">League</span>
+        {/* Decorative: the trigger's aria-label already says "League: …". */}
+        <span className="text-xs text-zinc-500 hidden xl:inline" aria-hidden="true">League</span>
         {leaguesLoading ? (
           <div className="h-7 w-24 sm:w-32 rounded-lg bg-zinc-800/60 animate-pulse" />
         ) : (
@@ -397,21 +408,24 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
       </div>
 
       {/* Right: status + refresh.
-          At 375px the full control cluster (library + feedback + patch notes +
-          price status + refresh + support) cannot coexist with the game switcher
-          and the league selector on one 56px row. Below sm: we keep the two that
-          matter mid-session — feedback (bug reports happen on phones too) and the
-          price status dot — and drop the rest. Library is reachable from the
-          sidebar nav; refresh is redundant with the 24h auto-fetch. */}
-      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          Per-width budget (L-108; measured with check.js):
+          - <sm  : price dot only. Feedback moves to the sidebar footer
+                   (Sidebar / LevelingSidebar render it `sm:hidden`); library
+                   is in the sidebar nav. 320px = 8 + 94 switcher + 44 menu +
+                   ~110 league + 44 price + 8, gaps 4.
+          - sm   : + library, feedback, patch notes (icons, 44px each).
+          - md+  : + price label, refresh, support. Refresh is redundant with the
+                   24h auto-fetch and Support only lists "not yet available"
+                   links, so neither loses information below md. */}
+      <div className="flex items-center gap-1 sm:gap-2 xl:gap-3 shrink-0">
         <div className="hidden sm:flex items-center"><LibraryButton /></div>
-        <FeedbackButton />
+        <div className="hidden sm:flex items-center"><FeedbackButton /></div>
         <div className="hidden sm:flex items-center"><PatchNotesBadge /></div>
         <PriceStatusPopover loading={loading} error={error} prices={prices} />
         <button
           onClick={refresh}
           disabled={loading}
-          className="hidden sm:inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04] transition-colors disabled:opacity-40"
+          className="hidden md:inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04] transition-colors disabled:opacity-40"
           title="Refresh prices"
           aria-label={loading ? 'Refreshing prices' : 'Refresh prices'}
           aria-busy={loading}
@@ -420,7 +434,7 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
-        <span className="text-zinc-500 hidden sm:inline" aria-hidden="true">|</span>
+        <span className="text-zinc-500 hidden md:inline" aria-hidden="true">|</span>
         <SupportDropdown />
       </div>
     </header>

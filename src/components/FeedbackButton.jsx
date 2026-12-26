@@ -17,7 +17,9 @@ const FEEDBACK_TYPES = [
   { value: 'feature', label: 'Feature Request', emoji: '✨', description: 'New feature idea' },
 ];
 
-export default function FeedbackButton() {
+// variant: 'icon' (topbar, default) | 'row' (labelled full-width row, used in
+// the sidebar footers below sm where the topbar has no room for it — L-108).
+export default function FeedbackButton({ variant = 'icon' }) {
   const [isOpen, setIsOpen] = useState(false);
   const [type, setType] = useState('bug');
   const [title, setTitle] = useState('');
@@ -121,19 +123,22 @@ export default function FeedbackButton() {
 
   return (
     <>
-      {/* Feedback Button in Topbar */}
+      {/* Trigger: icon in the topbar, labelled row in the sidebar footer */}
       <button
         ref={triggerRef}
         onClick={handleOpen}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.08] transition-colors"
+        className={variant === 'row'
+          ? 'flex w-full min-h-11 items-center gap-2 px-3 rounded-lg text-sm text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] transition-colors'
+          : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.08] transition-colors'}
         title="Send Feedback"
-        aria-label="Send feedback"
+        aria-label={variant === 'row' ? undefined : 'Send feedback'}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
-        <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
         </svg>
+        {variant === 'row' && <span>Send feedback</span>}
       </button>
 
       {/* Modal - Using Portal */}

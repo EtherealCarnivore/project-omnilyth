@@ -14,6 +14,7 @@ import { NavLink } from 'react-router-dom';
 import { useLevelingMode } from '../contexts/LevelingModeContext';
 import { useLevelingProgress } from '../contexts/LevelingProgressContext';
 import TrialsTracker from '../components/leveling/TrialsTracker';
+import FeedbackButton from '../components/FeedbackButton';
 import ExitLevelingModal, { shouldSkipExitConfirm } from '../components/ExitLevelingModal';
 
 export default function LevelingSidebar({ open, onClose }) {
@@ -240,6 +241,8 @@ export default function LevelingSidebar({ open, onClose }) {
 
           {/* Footer */}
           <div className="p-4 border-t border-white/[0.06]">
+            {/* Below sm the topbar has no room for Feedback (L-108); it lives here. */}
+            <div className="sm:hidden -mx-1 pb-2"><FeedbackButton variant="row" /></div>
             <div className="text-xs text-zinc-600 text-center">
               Leveling Mode Active
             </div>
