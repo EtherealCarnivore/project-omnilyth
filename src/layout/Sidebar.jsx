@@ -10,6 +10,7 @@ import { useLevelingMode } from '../contexts/LevelingModeContext';
 import { useGame } from '../contexts/GameContext';
 import { useAuth, canSeeModule } from '../contexts/AuthContext';
 import YouTubeCard from '../components/YouTubeCard';
+import FeedbackButton from '../components/FeedbackButton';
 
 const CATEGORY_ROUTES = {
   'Crafting': '/crafting',
@@ -386,6 +387,8 @@ export default function Sidebar({ open, onClose }) {
 
         {/* Footer */}
         <div className="border-t border-white/5 px-4 py-3 space-y-1">
+          {/* Below sm the topbar has no room for Feedback (L-108); it lives here. */}
+          <div className="sm:hidden -mx-1 pb-1"><FeedbackButton variant="row" /></div>
           <NavLink
             to="/privacy"
             onClick={onClose}
