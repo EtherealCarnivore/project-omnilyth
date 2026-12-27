@@ -260,6 +260,7 @@ function PriceStatusPopover({ loading, error, prices, onRefresh }) {
   // like it's 2005 and we're writing PHP. Shoutout to frontend engineers who read these daily.
   const label = loading ? 'Fetching...' : error ? 'Error' : prices ? 'Live*' : 'No data';
   const dotClass = loading ? 'bg-zinc-500 animate-pulse' : error ? 'bg-red-500' : prices ? 'bg-green-500' : 'bg-zinc-600';
+  const glyph = loading ? '…' : error ? '!' : prices ? '✓' : '–';
   const textClass = loading ? 'text-zinc-500' : error ? 'text-red-400/80' : prices ? 'text-green-400/80' : 'text-zinc-500';
 
   return (
@@ -272,11 +273,11 @@ function PriceStatusPopover({ loading, error, prices, onRefresh }) {
         className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs ${textClass} cursor-pointer hover:opacity-80 transition-opacity`}
       >
         <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
-        {/* Label drops below md: the button's aria-label restates the state for
-            AT, an error adds a "!" so it isn't told by colour alone, and the
-            popover spells the state out with a Refresh action. */}
-        {error && !loading && <span className="md:hidden font-bold" aria-hidden="true">!</span>}
-        <span className="hidden md:inline" aria-hidden="true">{label}</span>
+        {/* Label drops below sm. Wherever it is hidden, every state shows its
+            own glyph so none is told by colour alone (1.4.1); the aria-label
+            restates the state for AT and the popover spells it out. */}
+        <span className="sm:hidden font-bold" aria-hidden="true">{glyph}</span>
+        <span className="hidden sm:inline" aria-hidden="true">{label}</span>
       </button>
 
       {open && (
@@ -418,12 +419,13 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
 
       {/* Right: status + refresh.
           Per-width budget (L-108; measured with check.js):
-          - <sm  : price dot only. Feedback moves to the sidebar footer
+          - <sm  : price dot + state glyph. Feedback moves to the sidebar footer
                    (Sidebar / LevelingSidebar render it `sm:hidden`); library
                    is in the sidebar nav. 320px = 8 + 94 switcher + 44 menu +
                    ~110 league + 44 price + 8, gaps 4.
-          - sm   : + library, feedback, patch notes (icons, 44px each).
-          - md+  : + price label, refresh, support. Below md the price popover
+          - sm   : + library, feedback, patch notes (icons, 44px each), and
+                   the price label replaces the glyph.
+          - md+  : + refresh, support. Below md the price popover
                    states the status and carries a Refresh button; Support only
                    lists "not yet available" links. */}
       <div className="flex items-center gap-1 sm:gap-2 xl:gap-3 shrink-0">
