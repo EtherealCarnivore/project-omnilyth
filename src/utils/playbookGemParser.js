@@ -33,10 +33,14 @@ const PLAYBOOK_NAME_ALIASES = {
   'Volatility': 'Volatility Support',
 };
 
-// Actions that must not add a gem to the plan:
-// - keystone: passive tree nodes, not gems
-// - remove: the step drops a gem from a link group, it does not acquire one
-const SKIP_ACTIONS = new Set(['keystone', 'remove']);
+// Actions that represent passive tree keystones, not gems: never imported
+const SKIP_ACTIONS = new Set(['keystone']);
+
+// Actions that drop a gem rather than acquire one. They are left out of the
+// main walk (a removal must not add a gem), but a gem named only in a remove
+// step (acquired earlier via links/linkGroups text) is still imported in a
+// second pass so it is not lost from the plan.
+const REMOVE_ACTIONS = new Set(['remove']);
 
 /**
  * Resolve a gem name to its canonical form in gemAvailabilityData.
@@ -106,64 +110,84 @@ export function buildGemPlanFromPlaybook(playbook, gemAvailabilityData) {
   const gems = [];
   const skipped = [];
 
+  const addGem = (gemName, entry) => {
+    const resolved = resolveGemName(gemName, gemAvailabilityData);
+
+    if (resolved) {
+      const { canonical, gemData, fallback } = resolved;
+      const earliest = findEarliestForClass(gemData, playbook.class);
+
+      const gemEntry = {
+        name: canonical,
+        icon: gemData.icon,
+        type: gemData.type || (canonical.includes('Support') ? 'support' : 'active'),
+        level: estimateGemLevel(gemData),
+        colors: estimateGemColors(canonical),
+        source: earliest?.source || 'unknown',
+        act: earliest?.act || null,
+        questName: earliest?.questName || null,
+        classes: earliest?.classes || [],
+        obtained: false,
+        addedAt: new Date().toISOString(),
+      };
+
+      // If it was a Vaal fallback, override name to the Vaal version
+      if (fallback) {
+        gemEntry.name = gemName;
+      }
+
+      gems.push(gemEntry);
+    } else {
+      // Gem not found in availability data - create a fallback entry
+      const isSupport = gemName.toLowerCase().includes('support');
+      gems.push({
+        name: gemName,
+        icon: null,
+        type: isSupport ? 'support' : 'active',
+        level: entry.level || 1,
+        colors: estimateGemColors(gemName),
+        source: 'unknown',
+        act: null,
+        questName: null,
+        classes: [],
+        obtained: false,
+        addedAt: new Date().toISOString(),
+      });
+      skipped.push(gemName);
+    }
+  };
+
+  const removedOnly = [];
+
   // Walk all acts and collect unique gems
   for (const act of playbook.acts) {
     if (!act.gems) continue;
 
     for (const entry of act.gems) {
-      // Skip keystone (passive tree) and remove (drop a gem) steps
+      // Skip keystone steps (passive tree nodes, not gems)
       if (SKIP_ACTIONS.has(entry.action)) continue;
+
+      // Defer remove steps: a removal must not add a gem, nor mark it seen
+      // (a gem removed early can still be added by a later step)
+      if (REMOVE_ACTIONS.has(entry.action)) {
+        for (const gemName of entry.gems) removedOnly.push({ gemName, entry });
+        continue;
+      }
 
       for (const gemName of entry.gems) {
         if (seen.has(gemName)) continue;
         seen.add(gemName);
-
-        const resolved = resolveGemName(gemName, gemAvailabilityData);
-
-        if (resolved) {
-          const { canonical, gemData, fallback } = resolved;
-          const earliest = findEarliestForClass(gemData, playbook.class);
-
-          const gemEntry = {
-            name: canonical,
-            icon: gemData.icon,
-            type: gemData.type || (canonical.includes('Support') ? 'support' : 'active'),
-            level: estimateGemLevel(gemData),
-            colors: estimateGemColors(canonical),
-            source: earliest?.source || 'unknown',
-            act: earliest?.act || null,
-            questName: earliest?.questName || null,
-            classes: earliest?.classes || [],
-            obtained: false,
-            addedAt: new Date().toISOString(),
-          };
-
-          // If it was a Vaal fallback, override name to the Vaal version
-          if (fallback) {
-            gemEntry.name = gemName;
-          }
-
-          gems.push(gemEntry);
-        } else {
-          // Gem not found in availability data - create a fallback entry
-          const isSupport = gemName.toLowerCase().includes('support');
-          gems.push({
-            name: gemName,
-            icon: null,
-            type: isSupport ? 'support' : 'active',
-            level: entry.level || 1,
-            colors: estimateGemColors(gemName),
-            source: 'unknown',
-            act: null,
-            questName: null,
-            classes: [],
-            obtained: false,
-            addedAt: new Date().toISOString(),
-          });
-          skipped.push(gemName);
-        }
+        addGem(gemName, entry);
       }
     }
+  }
+
+  // Second pass: gems that appear only in remove steps were acquired earlier
+  // without being listed in an acquiring step's gems; import them once
+  for (const { gemName, entry } of removedOnly) {
+    if (seen.has(gemName)) continue;
+    seen.add(gemName);
+    addGem(gemName, entry);
   }
 
   // Process link groups from playbook
