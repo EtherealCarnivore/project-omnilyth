@@ -33,8 +33,10 @@ const PLAYBOOK_NAME_ALIASES = {
   'Volatility': 'Volatility Support',
 };
 
-// Actions that represent passive tree keystones, not gems
-const SKIP_ACTIONS = new Set(['keystone']);
+// Actions that must not add a gem to the plan:
+// - keystone: passive tree nodes, not gems
+// - remove: the step drops a gem from a link group, it does not acquire one
+const SKIP_ACTIONS = new Set(['keystone', 'remove']);
 
 /**
  * Resolve a gem name to its canonical form in gemAvailabilityData.
@@ -109,7 +111,7 @@ export function buildGemPlanFromPlaybook(playbook, gemAvailabilityData) {
     if (!act.gems) continue;
 
     for (const entry of act.gems) {
-      // Skip keystone actions (passive tree nodes, not gems)
+      // Skip keystone (passive tree) and remove (drop a gem) steps
       if (SKIP_ACTIONS.has(entry.action)) continue;
 
       for (const gemName of entry.gems) {
