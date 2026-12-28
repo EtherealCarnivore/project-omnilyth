@@ -9,6 +9,19 @@
 import { useState, useMemo } from 'react';
 import { usePlaybook } from '../../contexts/PlaybookContext';
 
+// Badge colour + inline verb per gem-step action. remove/keystone follow
+// playbook/ActGemSetup.jsx (red / amber); keystone steps are passive-tree
+// nodes, not gems, hence "Allocate".
+const GEM_ACTION_STYLES = {
+  switch: { badge: 'bg-blue-500/15 text-blue-400', verb: 'Switch to ' },
+  add: { badge: 'bg-green-500/15 text-green-400', verb: 'Add ' },
+  prepare: { badge: 'bg-zinc-700/50 text-zinc-400', verb: 'Prepare ' },
+  start: { badge: 'bg-amber-500/15 text-amber-400', verb: 'Start with ' },
+  remove: { badge: 'bg-red-500/15 text-red-400', verb: 'Remove ' },
+  keystone: { badge: 'bg-amber-500/15 text-amber-400', verb: 'Allocate ' },
+};
+const DEFAULT_GEM_ACTION_STYLE = { badge: 'bg-amber-500/15 text-amber-400', verb: '' };
+
 export default function ActPlaybookOverview({ currentAct }) {
   const { playbookModeEnabled, currentPlaybook } = usePlaybook();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -68,20 +81,19 @@ export default function ActPlaybookOverview({ currentAct }) {
             <div>
               <h4 className="text-xs font-medium text-amber-400/80 uppercase tracking-wider mb-2">Gem Progression</h4>
               <div className="space-y-1.5">
-                {actData.gems.map((gem, idx) => (
+                {actData.gems.map((gem, idx) => {
+                  const style = GEM_ACTION_STYLES[gem.action] || DEFAULT_GEM_ACTION_STYLE;
+                  return (
                   <div key={idx} className="flex items-start gap-2 text-sm">
                     <span className={`
                       text-xs px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5 whitespace-nowrap
-                      ${gem.action === 'switch' ? 'bg-blue-500/15 text-blue-400' :
-                        gem.action === 'add' ? 'bg-green-500/15 text-green-400' :
-                        gem.action === 'prepare' ? 'bg-zinc-700/50 text-zinc-400' :
-                        'bg-amber-500/15 text-amber-400'}
+                      ${style.badge}
                     `}>
                       {gem.level ? `Lvl ${gem.level}` : 'When ready'}
                     </span>
                     <div className="min-w-0 flex-1">
                       <span className="text-zinc-300 break-words">
-                        {gem.action === 'switch' ? 'Switch to ' : gem.action === 'add' ? 'Add ' : gem.action === 'prepare' ? 'Prepare ' : ''}
+                        {style.verb}
                         {gem.gems.join(', ')}
                       </span>
                       {gem.links?.[0] && gem.links[0] !== gem.gems[0] && (
@@ -91,7 +103,8 @@ export default function ActPlaybookOverview({ currentAct }) {
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
