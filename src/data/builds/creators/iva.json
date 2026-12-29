@@ -416,6 +416,45 @@
         "budget",
         "iva"
       ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-50-frogs-per",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - 50 Frogs Per Cast NEW INSANE SET",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-29",
+      "updatedAt": "2026-12-29",
+      "videoId": "6Cgq5UDGrrE",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/559485e1-c7d9-495e-8a14-b7dd7dbd4b13?ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2Cd427453e-c479-4bdb-acc8-ffc2e8b039c2"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "New setup which gives me 2x extra zones which means you are getting double amount of frogs around 50 with few casts This can happen due to Liturgy affinity from Pale sovereign diamond which you going to need Vertex + Gloves with curse mods and ring with curse magnitude to be activated Also the new wand mod +1 to limit of elemental skills since elemental weakness has multi elemental tag ( ANY wand with + 4 Fire/Lightning/Cold works )"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "frogs",
+        "per",
+        "cast",
+        "new",
+        "insane",
+        "set",
+        "iva"
+      ]
     }
   ]
 }
