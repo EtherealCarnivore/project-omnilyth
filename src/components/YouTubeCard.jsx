@@ -7,9 +7,8 @@
  * "All builds" link to /poe2/builds.
  *
  * variant="dashboard" (default): big creator card with banner, avatar,
- * handle and Subscribe pill, wrapped in the signature runic framing
- * (`ᛃ IV ᛃ` / `❤️`), plus a build tile under it. Mounted on both
- * home pages.
+ * handle and Subscribe pill, a build tile under it and a closing `❤️`.
+ * Mounted on both home pages.
  *
  * The build shown is spotlightBuild(): the owner's pin, otherwise the newest
  * build made for the current patch; never one made for an earlier patch, so
@@ -174,7 +173,6 @@ function DashboardTile({ creator, build }) {
         </h2>
       </div>
       <div className="max-w-md mx-auto space-y-3">
-        <p className="text-2xl text-center" aria-hidden="true">ᛃ IV ᛃ</p>
         {creator && (
           <a
             href={creator.url}
