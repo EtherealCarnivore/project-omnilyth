@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import itemModsData from '../data/poe2/itemMods.json';
-import { CLASS_REGEX, COMMON, PROPERTIES, RARITIES } from '../data/poe2/itemSearch';
+import { CLASS_REGEX, COMMON, PROPERTIES, RARITIES, TIER_MINS } from '../data/poe2/itemSearch';
 import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
 import QuickSearches from './QuickSearches';
 import RegexExplainer from './RegexExplainer';
@@ -162,11 +162,17 @@ export default function Poe2ItemRegex() {
   const rowProps = {
     picks,
     mins,
+    itemType,
     onToggle: (text) => setState((prev) => ({ ...prev, picks: toggled(prev.picks, text) })),
     onSetMin: setMin,
   };
-  const needle = query.trim().toLowerCase();
-  const listed = needle ? typeMods.filter((m) => m.text.toLowerCase().includes(needle)) : typeMods;
+  // Every word typed has to appear somewhere in the mod's text.
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  const matches = (m) => words.every((w) => m.text.toLowerCase().includes(w));
+  const listed = searching ? typeMods.filter(matches) : typeMods;
+  // The combined picks ("Adds any Elemental Damage") only exist in the common list.
+  const combined = searching ? commonGroups.flatMap((g) => g.mods).filter((m) => m.covers && matches(m)) : [];
   const hasAnything = picks.length + rarities.length + props.length > 0 || itemType !== ANY;
 
   return (
@@ -240,6 +246,26 @@ export default function Poe2ItemRegex() {
             </button>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="relative flex-1 min-w-[14rem]">
+            <span className="sr-only">Find a mod</span>
+            <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Find a mod, e.g. spell damage, minion, fire res"
+              className="w-full min-h-9 rounded-lg border border-white/[0.10] bg-zinc-900/80 py-1.5 pl-9 pr-3 text-sm text-zinc-200 placeholder:text-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+            />
+          </label>
+          {searching && (
+            <span className="text-xs text-zinc-400" aria-live="polite">
+              {listed.length + combined.length} of {typeMods.length} mods
+            </span>
+          )}
+        </div>
         {chunks.length === 0 && <p className="text-sm text-zinc-500">Tick a mod below to build a search.</p>}
         {chunks.map((chunk, idx) => (
           <div key={idx} className="space-y-2">
@@ -280,7 +306,7 @@ export default function Poe2ItemRegex() {
       </div>
 
       {/* Common mods */}
-      <section aria-labelledby="common-mods" className="space-y-3">
+      {!searching && <section aria-labelledby="common-mods" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="common-mods" className="text-sm font-semibold text-zinc-200">Common mods</h2>
           <Check label="Round minimums down to the nearest 10" checked={round10} onChange={() => patch({ round10: !round10 })} />
@@ -293,28 +319,28 @@ export default function Poe2ItemRegex() {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Full list */}
       <section aria-label="All mods" className="space-y-3">
-        <button
-          type="button"
-          aria-expanded={showAll}
-          onClick={() => patch({ showAll: !showAll })}
-          className="min-h-9 rounded-lg border border-white/[0.08] bg-zinc-900/60 px-3 py-1.5 text-sm text-zinc-300 hover:text-zinc-100 hover:border-cyan-400/30 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-        >
-          {showAll ? 'Hide the full list' : `Show all ${typeMods.length} mods${itemType === ANY ? '' : ` for ${itemType}`}`}
-        </button>
-        {showAll && (
+        {!searching && (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => patch({ showAll: !showAll })}
+            className="min-h-9 rounded-lg border border-white/[0.08] bg-zinc-900/60 px-3 py-1.5 text-sm text-zinc-300 hover:text-zinc-100 hover:border-cyan-400/30 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            {showAll ? 'Hide the full list' : `Show all ${typeMods.length} mods${itemType === ANY ? '' : ` for ${itemType}`}`}
+          </button>
+        )}
+        {(showAll || searching) && (
           <>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Filter mods"
-              placeholder="Filter mods, e.g. minion"
-              className="block w-full max-w-sm min-h-9 bg-zinc-900/80 border border-white/[0.12] rounded-lg px-3 py-1.5 text-sm text-zinc-100 outline-none focus:border-cyan-400/40 focus:ring-2 focus:ring-cyan-400/15"
-            />
+            {combined.length > 0 && (
+              <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
+                <h3 className="text-xs font-semibold text-zinc-400 mb-3">Combined ({combined.length})</h3>
+                <ModList mods={combined} {...rowProps} />
+              </div>
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {[['Prefixes', 'PREFIX'], ['Suffixes', 'SUFFIX']].map(([label, affix]) => {
                 const mods = listed.filter((m) => m.affix === affix);
@@ -323,7 +349,7 @@ export default function Poe2ItemRegex() {
                     <h3 className="text-xs font-semibold text-zinc-400 mb-3">{label} ({mods.length})</h3>
                     {mods.length > 0
                       ? <ModList mods={mods} {...rowProps} />
-                      : <p className="text-xs text-zinc-500">{needle ? 'Nothing matches that filter.' : 'None for this item type.'}</p>}
+                      : <p className="text-xs text-zinc-500">{searching ? 'Nothing matches that.' : 'None for this item type.'}</p>}
                   </div>
                 );
               })}
@@ -350,11 +376,12 @@ function Check({ label, checked, onChange }) {
   );
 }
 
-function ModList({ mods, picks, mins, onToggle, onSetMin }) {
+function ModList({ mods, picks, mins, itemType, onToggle, onSetMin }) {
   return (
     <ul className="space-y-1.5">
       {mods.map((mod) => {
         const isPicked = picks.includes(mod.text);
+        const tiers = TIER_MINS[mod.text]?.[itemType];
         return (
           <li key={mod.text} className="space-y-1">
             <label className="flex items-start gap-2 cursor-pointer text-sm text-zinc-300 hover:text-zinc-100">
@@ -374,6 +401,27 @@ function ModList({ mods, picks, mins, onToggle, onSetMin }) {
                   className="w-16 bg-zinc-950/50 border border-white/[0.08] rounded px-2 py-0.5 text-xs text-zinc-100 outline-none focus:border-cyan-400/40"
                 />
               </label>
+            )}
+            {isPicked && tiers && (
+              <div className="ml-6 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                Tier
+                {tiers.map((min, i) => (
+                  <button
+                    key={min}
+                    type="button"
+                    aria-pressed={mins[mod.text] === min}
+                    aria-label={`Tier ${i + 1}, ${min} or more`}
+                    onClick={() => onSetMin(mod.text, String(min))}
+                    className={`px-1.5 py-0.5 rounded border tabular-nums motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                      mins[mod.text] === min
+                        ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-200'
+                        : 'bg-zinc-800/40 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    T{i + 1} {min}+
+                  </button>
+                ))}
+              </div>
             )}
           </li>
         );

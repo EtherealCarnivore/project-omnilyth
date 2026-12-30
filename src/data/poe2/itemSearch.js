@@ -159,3 +159,17 @@ export const COMMON = [
     ],
   },
 ];
+
+/**
+ * Lowest roll of each tier, best first, for mods whose tiers differ by item
+ * type. From the 1.0.0 patch notes. This is the plain prefix alone: the hybrid
+ * prefix with maximum Mana adds to the same line (up to 28 on a wand, 40 on a
+ * staff), so a line can read higher than its tier.
+ */
+export const TIER_MINS = {
+  '#% more Spell Damage': {
+    Wands: [52, 47, 42, 37, 32, 27, 24, 20],
+    Staves: [88, 77, 67, 58, 51, 44, 38, 32],
+    Foci: [20, 18, 16, 13, 10],
+  },
+};
