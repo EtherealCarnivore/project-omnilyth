@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * check-regex-data.mjs — independent check of itemMods.json and waystoneMods.json.
+ * check-regex-data.mjs — independent check of itemMods.json, waystoneMods.json and tabletMods.json.
  *
  *   node scripts/poe2-data/check-regex-data.mjs [--cache <PoB src/Data dir>]
  *        [--mods <repoe mods.min.json>] [--prev-items <file>] [--prev-waystones <file>]
@@ -266,6 +266,55 @@ const wayChunks = capCheck('Waystones any', way.affixes, way.affixes, {});
 capCheck('Waystones none', way.affixes, way.affixes, { exclude: true });
 capCheck('Waystones any + minimums', way.affixes.map((a) => (a.min ? { ...a, minValue: 155 } : a)), way.affixes, {});
 
+// ---- tablets ----
+const tab = json(path.join(ROOT, 'src/data/poe2/tabletMods.json'));
+let tabTests = 0;
+// Every other line a tablet can show: the other affixes, and with the game
+// table also implicits and unique tablet lines (unless worded like an affix).
+const tabOwn = new Set(tab.affixes.flatMap((x) => x.lines));
+const tabOther = new Map(tab.affixes.flatMap((x) => x.lines.map((l) => [l, wayFill(l)])));
+if (gameTable) {
+  for (const mod of Object.values(gameTable)) {
+    if (mod.domain !== 'tablet') continue;
+    for (const l of plainText(mod.text).split('\n').map((x) => x.trim()).filter(Boolean)) {
+      const key = toTemplate(l);
+      if (tabOwn.has(key) || !tabOther.has(key)) tabOther.set(key, [...(tabOther.get(key) ?? []), ...samplesOf(l)]);
+    }
+  }
+}
+for (const x of tab.affixes) {
+  if (!x.regex) {
+    fail(`tablet "${x.lines[0]}" has no regex`);
+    continue;
+  }
+  const re = new RegExp(x.regex, 'i');
+  tabTests++;
+  if (!x.lines.some((l) => tabOther.get(l).every((s) => re.test(s)))) fail(`tablet regex ${x.regex} hits none of its own lines in every form`);
+  for (const [l, samples] of tabOther) {
+    if (x.lines.includes(l)) continue;
+    for (const s of samples) {
+      tabTests++;
+      if (re.test(s)) fail(`tablet regex ${x.regex} ("${x.lines[0]}") also hits: ${s}`);
+    }
+  }
+  if (x.min) {
+    const at = new RegExp(`${x.min[0]}(${regexForMin(20)})${x.min[1]}`, 'i');
+    const line = x.lines.find((l) => new RegExp(`${x.min[0]}(\\d+)${x.min[1]}`, 'i').test(l.replace('#', '25')));
+    tabTests++;
+    if (!line) fail(`tablet minimum for "${x.lines[0]}" fits none of its lines`);
+    else if (!at.test(line.replace('#', '25(20-30)')) || !at.test(line.replace('#', '140')) || at.test(line.replace('#', '19(10-30)')) || at.test(line.replace('#', '7'))) fail(`tablet minimum for "${line}" does not filter by value`);
+    for (const [l, samples] of tabOther) {
+      if (!x.lines.includes(l) && samples.some((smp) => at.test(smp))) fail(`tablet minimum for "${x.lines[0]}" also hits "${l}"`);
+    }
+  }
+}
+for (const t of tab.types) {
+  const re = new RegExp(`${t.toLowerCase()} tab`, 'i');
+  for (const [l, samples] of tabOther) if (samples.some((smp) => re.test(smp))) fail(`tablet type "${t}" also hits "${l}"`);
+}
+const tabChunks = capCheck('Tablets any', tab.affixes, tab.affixes, {});
+capCheck('Tablets any + minimums', tab.affixes.map((x) => (x.min ? { ...x, minValue: 155 } : x)), tab.affixes, {});
+
 // ---- report ----
 console.log(`source ${opt('--cache') ? `cache of ${SOURCE_REF}` : SOURCE_REF}`);
 console.log(`lines read from tradeHashes: ${Object.entries(sources).map(([f, n]) => `${f} ${n}`).join(', ')}; ${corpus.size} distinct, ${corpusLines.length} samples`);
@@ -276,6 +325,7 @@ for (const l of fromGameTable) console.log(`  sampled from the game table, not P
 console.log(`  longest fragment ${Math.max(...[...rows.values()].map((r) => r.regex.length))} characters`);
 console.log(`  minimum examples: ${minExamples.join('  ')}`);
 console.log(`waystones: ${way.affixes.length} affixes, ${wayTests} tests${wayCorpus ? ' (with game-table samples)' : ' (template samples only)'}, all selected → ${wayChunks} chunk(s)`);
+console.log(`tablets: ${tab.affixes.length} affixes on ${tab.types.length} types, ${tabTests} tests${gameTable ? ' (with game-table samples)' : ' (template samples only)'}, all selected → ${tabChunks} chunk(s)`);
 console.log(`250 cap: ${chunkCount} chunks built, longest ${longest}`);
 for (const [t, s] of Object.entries(perType)) console.log(`  ${t}: ${s}`);
 if (foreign.length) {

@@ -258,6 +258,11 @@ export const ROUTE_META = {
     description: "PoE 2's equivalent of Map Mod Regex. Pick the waystone mods you want, get a stash-search pattern under PoE's 250-character limit.",
     kind: 'tool',
   },
+  '/poe2/atlas/tablet-regex': {
+    title: 'PoE 2 Tablet Regex — Find Precursor Tablets by Mod',
+    description: 'Build a stash search for Path of Exile 2 Precursor Tablets: pick Breach, Ritual, Delirium, Expedition, Abyss, Temple or Overseer and the mods you want, with minimum values.',
+    kind: 'tool',
+  },
   '/poe2/build/passive-tree': {
     title: 'PoE 2 Passive Tree Planner — Free .build Import & Export | Omnilyth',
     description: 'Plan your Path of Exile 2 passive tree, load and export .build files for free, and open or share official passive tree links.',

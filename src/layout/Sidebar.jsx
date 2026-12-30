@@ -43,7 +43,7 @@ function PinButton({ isPinned, onClick, label }) {
   );
 }
 
-function SidebarLink({ mod, onClose, isPinned, onTogglePin }) {
+function SidebarLink({ mod, onClose, isPinned, onTogglePin, title = mod.title }) {
   if (mod.external) {
     return (
       <div className="group flex items-stretch">
@@ -123,7 +123,7 @@ function SidebarLink({ mod, onClose, isPinned, onTogglePin }) {
           }
         `}
       >
-        {mod.title}
+        {title}
       </NavLink>
       <PinButton isPinned={isPinned} onClick={onTogglePin} label={mod.title} />
     </div>
@@ -144,6 +144,24 @@ export default function Sidebar({ open, onClose }) {
   );
 
   const flatNav = inGameModules.length <= FLAT_NAV_MAX;
+
+  // The flat list, with tools that share a `navGroup` gathered under one
+  // heading at the place of the first of them.
+  const flatItems = useMemo(() => {
+    const items = [];
+    const groups = new Map();
+    for (const mod of inGameModules) {
+      if (!mod.navGroup) {
+        items.push({ mod });
+      } else if (groups.has(mod.navGroup)) {
+        groups.get(mod.navGroup).push(mod);
+      } else {
+        groups.set(mod.navGroup, [mod]);
+        items.push({ group: mod.navGroup, mods: groups.get(mod.navGroup) });
+      }
+    }
+    return items;
+  }, [inGameModules]);
 
   // Hide requiresAuth entries from the grouped nav until signed in.
   const tree = useMemo(() => {
@@ -276,14 +294,48 @@ export default function Sidebar({ open, onClose }) {
               </div>
             ))
           ) : flatNav ? (
-            inGameModules.map(mod => (
-              <SidebarLink
-                key={mod.id}
-                mod={mod}
-                onClose={onClose}
-                isPinned={isPinned(mod.id)}
-                onTogglePin={() => togglePin(mod.id)}
-              />
+            flatItems.map(({ mod, group, mods }) => (
+              mod ? (
+                <SidebarLink
+                  key={mod.id}
+                  mod={mod}
+                  onClose={onClose}
+                  isPinned={isPinned(mod.id)}
+                  onTogglePin={() => togglePin(mod.id)}
+                />
+              ) : (
+                <div key={group}>
+                  <button
+                    onClick={() => toggleCategory(group)}
+                    aria-expanded={!isCategoryCollapsed(group)}
+                    aria-controls={`sidebar-group-${group}`}
+                    className="w-full min-h-11 flex items-center justify-between px-3 py-1.5 rounded-lg text-sm text-zinc-300 font-medium hover:text-zinc-100 hover:bg-white/[0.04] transition-colors"
+                  >
+                    {group}
+                    <svg
+                      aria-hidden="true"
+                      className={`w-3 h-3 text-zinc-500 transition-transform duration-200 ${isCategoryCollapsed(group) ? '' : 'rotate-90'}`}
+                      fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                  {!isCategoryCollapsed(group) && (
+                    <div id={`sidebar-group-${group}`} className="ml-3 pl-2 border-l border-white/[0.06]">
+                      {mods.map(m => (
+                        <SidebarLink
+                          key={m.id}
+                          mod={m}
+                          title={m.navTitle}
+                          onClose={onClose}
+                          isPinned={isPinned(m.id)}
+                          onTogglePin={() => togglePin(m.id)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
             ))
           ) : (
             /* Grouped navigation */

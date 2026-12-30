@@ -22,6 +22,11 @@ const TOOLS = [
     desc: 'Find or avoid any waystone mod, filter by tier, drop chance, rarity and pack size, or paste a search to see what it does.',
   },
   {
+    to: '/poe2/atlas/tablet-regex',
+    title: 'Tablet Regex',
+    desc: 'Find Precursor Tablets in your stash by type and by what they add to a map, or paste a search to see what it does.',
+  },
+  {
     to: '/poe2/build/passive-tree',
     title: 'Passive Tree Planner',
     desc: 'Plan a tree, or load a .build file and see its passives, skills and gear level by level.',
