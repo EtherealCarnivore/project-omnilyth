@@ -1,8 +1,8 @@
 /**
- * Poe2Anointing.jsx — Liquid Emotion Anointing lookup (PoE 2).
+ * Poe2Anointing.jsx — Amulet Anointing lookup (PoE 2).
  *
- * Forward: pick 3 emotions (ordered) → see the notable anointed onto the amulet.
- * Reverse: search a notable → see the 3-emotion recipe.
+ * By notable (shown first): search a notable → see the 3-emotion recipe.
+ * By emotions: pick 3 emotions (ordered) → see the notable anointed onto the amulet.
  *
  * Lives in src/components/, not a calculator — it's an ordered-tuple lookup,
  * no math. Data is datamined from poe2db; a provenance note shows the date.
@@ -20,8 +20,8 @@ import {
 } from '../lib/poe2Anointing';
 
 const MODES = [
-  { id: 'forward', label: 'Forward', hint: '3 emotions → notable' },
-  { id: 'reverse', label: 'Reverse', hint: 'notable → 3 emotions' },
+  { id: 'reverse', label: 'By notable', hint: 'notable → 3 emotions' },
+  { id: 'forward', label: 'By emotions', hint: '3 emotions → notable' },
 ];
 
 function EmotionSelect({ slot, value, onChange }) {
@@ -132,16 +132,16 @@ function ReverseSearch() {
 }
 
 export default function Poe2Anointing() {
-  const [mode, setMode] = useState('forward');
+  const [mode, setMode] = useState('reverse');
 
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold text-zinc-100">Liquid Emotion Anointing</h1>
+        <h1 className="text-2xl font-bold text-zinc-100">Amulet Anointing</h1>
         <p className="text-sm text-zinc-400 max-w-2xl">
           Anoint three Liquid Emotions onto your amulet to enchant it with a passive-tree notable.
-          The order matters. Search forward from emotions to the notable, or reverse from a notable
-          to its recipe.
+          The order matters. Search a notable to get its recipe, or pick the emotions you have to see
+          what they anoint.
         </p>
       </header>
 

@@ -240,7 +240,7 @@ export const ROUTE_META = {
   // ─── PoE 2 surfaces ────────────────────────────────────────────────────
   '/poe2': {
     title: 'Path of Exile 2 Tools — 1.0 Conquerors of Wraeclast',
-    description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, a passive tree planner, Liquid Emotion anointing and an act-by-act leveling tracker.',
+    description: 'Omnilyth tools for Path of Exile 2 1.0 and the Conquerors of Wraeclast league: item and waystone regex, a passive tree planner, amulet anointing and an act-by-act leveling tracker.',
     kind: 'doc',
   },
   '/poe2/runes-of-aldur': {
@@ -270,8 +270,8 @@ export const ROUTE_META = {
   },
   '/poe2/build/anointing': {
     // Data-mined anoint table (ordered recipes, incl. Potent emotions); see anointing/_meta.
-    title: 'PoE 2 Liquid Emotion Anointing — Amulet Notables | Omnilyth',
-    description: 'Look up which 3 Liquid Emotions anoint any passive-tree notable onto your Path of Exile 2 amulet. Forward and reverse search across every ordered anoint recipe, current for patch 1.0.1.',
+    title: 'PoE 2 Amulet Anointing — Liquid Emotion Recipes | Omnilyth',
+    description: 'Look up which 3 Liquid Emotions anoint any passive-tree notable onto your Path of Exile 2 amulet. Search by notable or by emotions across every ordered anoint recipe, current for patch 1.0.1.',
     kind: 'tool',
   },
   '/poe2/leveling/mode': {

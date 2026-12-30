@@ -300,7 +300,7 @@ export function BuildDetailView({ build }) {
               Atlas tree · coming soon
             </span>
           )}
-          <Link to="/poe2/build/anointing" className={TOOL_LINK}>Liquid Emotion Anointing →</Link>
+          <Link to="/poe2/build/anointing" className={TOOL_LINK}>Amulet Anointing →</Link>
           <Link to="/poe2/crafting/item-regex" className={TOOL_LINK}>Item Regex →</Link>
           <Link to="/poe2/atlas/waystone-regex" className={TOOL_LINK}>Waystone Mod Regex →</Link>
         </div>

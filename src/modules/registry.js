@@ -226,7 +226,7 @@ const modules = [
   {
     id: 'anointing-poe2',
     games: ['poe2'],
-    title: 'Liquid Emotion Anointing',
+    title: 'Amulet Anointing',
     description: 'Find the 3 Liquid Emotions for any passive tree notable',
     category: 'Build Planning',
     subcategory: 'Anointing',

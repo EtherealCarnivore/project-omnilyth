@@ -33,7 +33,7 @@ const TOOLS = [
   },
   {
     to: '/poe2/build/anointing',
-    title: 'Liquid Emotion Anointing',
+    title: 'Amulet Anointing',
     desc: 'Find the three Liquid Emotions for any passive tree notable, or work backwards from the emotions you have.',
   },
   {
