@@ -29,7 +29,8 @@ import { getBuildBySlug } from '../data/builds';
 import { connectedSet, classContext, findPath, hasThirdSet, isRevealed, removeNode, removeWithSets, initialAllocation, pointTotals, validate, displayNode, nodeCost } from '../lib/poe2Tree/graph';
 import { iconStyle, usePoe2TreeArt } from '../lib/poe2Tree/art';
 import { loadPoe2Tree } from '../lib/poe2Tree/load';
-import { decodeTreeCode, codeToState, stateToCode, extractCode, officialTreeUrl } from '../lib/poe2Tree/treeLink';
+import { decodeTreeCode, codeToState, stateToCode, readLink, linkHash, isOldLink, oldLinkMessage, officialTreeUrl } from '../lib/poe2Tree/treeLink';
+import { reusedHashWarning, safeAcrossChange } from '../lib/poe2Tree/treeChanges';
 import { buildStages, parseBuildFile, passiveNotes, passivesAt, serializeBuildFile, unknownPassives, unwritableChoices, unwritableSet3 } from '../lib/poe2BuildFile';
 
 const STORAGE_KEY = 'omnilyth_poe2_tree_v1';
@@ -151,13 +152,13 @@ function Planner({ tree }) {
   useEffect(() => {
     const { hash } = window.location;
     // Same tree but another address: Back, or a link. onHash below opens that one.
-    if (hash === `#${shareCode}` || (hash && synced.current === shareCode)) {
+    if (hash === `#${linkHash(tree, shareCode)}` || (hash && synced.current === shareCode)) {
       synced.current = shareCode;
       return;
     }
     synced.current = shareCode;
     try {
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${shareCode}`);
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${linkHash(tree, shareCode)}`);
     } catch {
       /* called too often; the next change catches up */
     }
@@ -168,7 +169,7 @@ function Planner({ tree }) {
   useEffect(() => {
     if (state === opened.current && state.fromLink) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ code: shareCode, fileName: state.fileName, doc: state.doc, name: state.name }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ code: shareCode, tree: tree.version, fileName: state.fileName, doc: state.doc, name: state.name }));
     } catch {
       /* storage blocked or full */
     }
@@ -209,10 +210,10 @@ function Planner({ tree }) {
   // A pasted / edited hash (e.g. back button, link opened in this tab).
   useEffect(() => {
     const onHash = () => {
-      const code = window.location.hash.slice(1);
-      if (!code || code === shareCode) return;
-      if (code !== readSaved()?.code) {
-        applyCode(code, { fromLink: true });
+      const link = readLink(window.location.hash);
+      if (!link || (link.code === shareCode && !isOldLink(tree, link))) return;
+      if (isOldLink(tree, link) || link.code !== readSaved()?.code) {
+        applyCode(window.location.hash, { fromLink: true });
         return;
       }
       // Back to the saved build: bring its file back too, not just the tree.
@@ -379,13 +380,20 @@ function Planner({ tree }) {
   }
 
   function applyCode(input, { fromLink = false } = {}) {
-    const code = extractCode(input);
-    if (!code) {
+    const link = readLink(input);
+    if (!link) {
       setNotice({ kind: 'error', text: "That doesn't look like a passive tree link or code." });
       return false;
     }
+    if (isOldLink(tree, link)) {
+      setNotice({ kind: 'error', text: oldLinkMessage(tree) });
+      return false;
+    }
     try {
-      const st = codeToState(tree, decodeTreeCode(code));
+      const st = codeToState(tree, decodeTreeCode(link.code));
+      // Only an Omnilyth link says which tree it was made on.
+      const reused = link.source === 'omnilyth' ? null : reusedHashWarning(st.allocated);
+      if (reused) st.warnings.push(reused);
       const c = classContext(tree, st.classIndex, st.ascIndex);
       const allocatedNow = new Set([...initialAllocation(c), ...st.allocated]);
       const next = { classIndex: st.classIndex, ascIndex: st.ascIndex, allocated: allocatedNow, weaponSets: st.weaponSets, attributes: st.attributes, order: [...st.allocated], doc: null, fileName: null, name: null };
@@ -448,7 +456,7 @@ function Planner({ tree }) {
   }
 
   function buildText() {
-    return serializeBuildFile(tree, state, { doc: state.doc, name: state.name?.trim() || null, link: `${window.location.origin}${window.location.pathname}#${shareCode}` });
+    return serializeBuildFile(tree, state, { doc: state.doc, name: state.name?.trim() || null, link: `${window.location.origin}${window.location.pathname}#${linkHash(tree, shareCode)}` });
   }
 
   function exportName() {
@@ -615,7 +623,7 @@ function Planner({ tree }) {
           <button onClick={exportFile} className="px-2.5 py-1 rounded bg-cyan-600/80 border border-cyan-400/40 text-white hover:bg-cyan-500">
             Export .build
           </button>
-          <button onClick={() => copy(`${window.location.origin}${window.location.pathname}#${shareCode}`, 'link')} title="Link to the final tree" className="px-2.5 py-1 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">
+          <button onClick={() => copy(`${window.location.origin}${window.location.pathname}#${linkHash(tree, shareCode)}`, 'link')} title="Link to the final tree" className="px-2.5 py-1 rounded bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:bg-zinc-700">
             {copied === 'link' ? 'Copied' : 'Share link'}
           </button>
           <button ref={panelButtonRef} onClick={() => setDrawerOpen((o) => !o)} className="px-2 py-1 rounded text-zinc-400 hover:text-zinc-200" aria-expanded={drawerOpen} aria-controls="p2t-drawer">
@@ -625,7 +633,7 @@ function Planner({ tree }) {
       </div>
 
       <p className="px-3 py-1 text-xs text-zinc-400 border-b border-white/[0.06]">
-        Uses GGG&apos;s {tree.version} preview tree, with the Duelist and Shadow. Builds made for 0.5 may have passives that moved or are gone.
+        Uses GGG&apos;s {tree.version} tree, with the Duelist and Shadow. Builds made for 0.5 may have passives that moved or are gone.
       </p>
 
       {/* Always there, so screen readers announce what appears in it. */}
@@ -902,17 +910,22 @@ function initialState(tree) {
       notice: st.warnings.length ? { kind: 'warn', text: st.warnings.join(' ') } : null,
     };
   };
-  const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
+  const link = typeof window !== 'undefined' ? readLink(window.location.hash) : null;
   const saved = readSaved();
-  if (hash && hash !== saved?.code) {
+  if (link && link.code !== saved?.code) {
+    if (isOldLink(tree, link)) return { ...fresh(), fromLink: true, notice: { kind: 'error', text: oldLinkMessage(tree) } };
     try {
-      return { ...tryCode(hash), fromLink: true };
+      return { ...tryCode(link.code), fromLink: true };
     } catch (e) {
       return { ...fresh(), fromLink: true, notice: { kind: 'error', text: `The link couldn't be read: ${e.message}` } };
     }
   }
   if (saved?.code) {
     try {
+      // A tree saved before this export is kept unless it holds a passive whose id now means another one.
+      if (saved.tree !== tree.version && !safeAcrossChange(new Set(decodeTreeCode(saved.code).nodes.map((n) => n.hash)))) {
+        return { ...fresh(), notice: { kind: 'warn', text: `Your saved tree was made before ${tree.version} and used passives that have since changed, so it wasn't loaded.` } };
+      }
       return { ...tryCode(saved.code), doc: saved.doc && typeof saved.doc === 'object' ? saved.doc : null, fileName: saved.fileName || null, name: typeof saved.name === 'string' ? saved.name : null };
     } catch {
       /* fall through */

@@ -35,6 +35,7 @@
 
 import { connectedSet } from './poe2Tree/graph.js';
 import { plainText } from './poe2Markup.js';
+import { reusedIdWarning } from './poe2Tree/treeChanges.js';
 
 const ATTR_TEXT = {
   str: '<m>{<red>{Strength +5 is recommended}}',
@@ -52,11 +53,35 @@ const CHOICE_LINE = /^Choice: (.+)$/m;
 const bare = (s) => plainText(s.replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1')).replace(/\s+/g, ' ').trim();
 const choiceLabel = (n) => (n.f.vo === 2 ? n.n : n.s.map(bare).join(' / '));
 const optionsOf = (tree, hash) => (tree.adj.get(hash) || []).filter((h) => tree.nodes.get(h).f?.vo && tree.nodes.get(h).f.p === hash);
+// Options that have become passives with an id of their own since the file was
+// written (the Pathfinder's doors in 1.0.1). New files list them by id.
+const promotedOf = (tree, hash) => (tree.adj.get(hash) || []).filter((h) => {
+  const n = tree.nodes.get(h);
+  return n.i && n.f?.mco && !n.f.vo && n.f.p === hash;
+});
+
+const choiceLine = (text) => (typeof text === 'string' ? CHOICE_LINE.exec(text)?.[1].trim() : null) || null;
 
 /** The option a note picks for this passive, or null. */
 function choiceFromText(tree, hash, text) {
-  const line = typeof text === 'string' ? CHOICE_LINE.exec(text)?.[1].trim() : null;
-  return (line && optionsOf(tree, hash).find((h) => choiceLabel(tree.nodes.get(h)) === line)) || null;
+  const line = choiceLine(text);
+  if (!line) return null;
+  return optionsOf(tree, hash).find((h) => choiceLabel(tree.nodes.get(h)) === line)
+    ?? promotedOf(tree, hash).find((h) => tree.nodes.get(h).n === line)
+    ?? null;
+}
+
+/** "Choice:" lines that name nothing this passive offers: [{ passive, choice }]. */
+export function lostChoices(tree, doc) {
+  const out = [];
+  for (const e of listOf(doc?.passives)) {
+    const hash = tree.byStringId.get(entryId(e));
+    const line = hash != null && e && typeof e === 'object' ? choiceLine(e.additional_text) : null;
+    if (!line || choiceFromText(tree, hash, e.additional_text) != null) continue;
+    if (!optionsOf(tree, hash).length && !promotedOf(tree, hash).length) continue; // the author's own words
+    out.push({ passive: tree.nodes.get(hash).n || entryId(e), choice: line });
+  }
+  return out;
 }
 
 const entryId = (e) => (typeof e === 'string' ? e : e && typeof e === 'object' ? e.id : null);
@@ -280,6 +305,12 @@ export function parseBuildFile(tree, text) {
     warnings.push(`${unknown.length} passive${unknown.length === 1 ? " isn't" : "s aren't"} in the ${tree.version} tree (${unknown.slice(0, 4).join(', ')}${unknown.length > 4 ? ', …' : ''}). They stay in the file but can't be shown.`);
   }
 
+  const reused = reusedIdWarning(new Set(listOf(doc.passives).map(entryId)));
+  if (reused) warnings.push(reused);
+  for (const { passive, choice } of lostChoices(tree, doc)) {
+    warnings.push(`"${choice}" is no longer a choice on ${passive} in the ${tree.version} tree, so it was left out.`);
+  }
+
   const cls = resolveClass(tree, typeof doc.ascendancy === 'string' ? doc.ascendancy : null, [...view.allocated]);
   if (!cls) throw new Error("Couldn't work out the class for this build.");
   if (doc.ascendancy && cls.guessed) warnings.push(`Ascendancy "${doc.ascendancy}" isn't in the ${tree.version} tree; the class was worked out from the passives.`);
@@ -321,7 +352,7 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
 
   const desired = new Set([...allocated].filter((h) => {
     const n = tree.nodes.get(h);
-    return n && n.t !== 'start' && n.t !== 'ascStart' && !n.f?.vo && (weaponSets.get(h) !== 3 || before.weaponSets.get(h) === 3);
+    return n && n.i && n.t !== 'start' && n.t !== 'ascStart' && !n.f?.vo && (weaponSets.get(h) !== 3 || before.weaponSets.get(h) === 3);
   }));
   const setOf = (hash) => (tree.nodes.get(hash).a ? 0 : weaponSets.get(hash) || 0);
   const optionIn = (set, hash) => optionsOf(tree, hash).find((h) => set.has(h)) ?? null;

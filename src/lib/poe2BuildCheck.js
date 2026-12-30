@@ -13,7 +13,8 @@
  * Ids missing from our tables are warnings, never errors: the tables can be a
  * patch behind the game.
  */
-import { buildStages, parseBuildFile, readBuildDoc } from './poe2BuildFile.js';
+import { buildStages, lostChoices, parseBuildFile, readBuildDoc } from './poe2BuildFile.js';
+import { reusedIdWarning } from './poe2Tree/treeChanges.js';
 import { classContext, initialAllocation, pointTotals, validate } from './poe2Tree/graph.js';
 import { gemName, isKnownGem, slotName } from './poe2BuildNames.js';
 import { parseMarkup } from './poe2Markup.js';
@@ -198,6 +199,9 @@ export function checkBuildFile(text, { tree = null, names = null } = {}) {
     try {
       const build = parseBuildFile(tree, text);
       if (build.unknown.length) add('warning', 'passives', `${count(build.unknown.length, 'passive id')} not in the ${tree.version} tree: ${some(build.unknown)}.`);
+      const reused = reusedIdWarning(new Set(doc.passives.map((e) => (typeof e === 'string' ? e : e?.id))));
+      if (reused) add('warning', 'passives', reused);
+      for (const { passive, choice } of lostChoices(tree, doc)) add('warning', 'passives', `"${short(choice)}" is no longer a choice on ${passive} in the ${tree.version} tree.`);
       if (doc.ascendancy && build.classGuessed) add('warning', 'ascendancy', `"${short(doc.ascendancy)}" isn't an ascendancy in the ${tree.version} tree.`);
       const ctx = classContext(tree, build.classIndex, build.ascIndex);
       const taken = new Set([...initialAllocation(ctx), ...build.allocated]);

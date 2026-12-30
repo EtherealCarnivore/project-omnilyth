@@ -18,7 +18,14 @@
  * The code is URL-safe base64 with '=' padding kept. Versions 4-6 are old
  * PoE 1-style codes: GGG's site takes only the class and ascendancy from
  * them, and so do we.
+ *
+ * The code itself says nothing about which tree it was made on. Omnilyth
+ * links therefore put the tree version in front of it (#1.0.1:<code>), and a
+ * link without that stamp, or with another version, is not opened: ids have
+ * changed meaning between exports (see treeChanges.js).
  */
+
+import { isPlaceholder } from './graph.js';
 
 export const LINK_VERSION = 7;
 export const TYPE_MAIN = 0;
@@ -28,7 +35,7 @@ export const TYPE_SET2 = 3;
 export const TYPE_SET3 = 4;
 
 const OFFICIAL_RE = /^https?:\/\/(?:www\.)?(?:pathofexile2\.com|poe2\.kakaogames\.com)\/(?:[a-z]{2}\/)?game\/(?:fullscreen-)?passive-skill-tree\/([^/?#]+)\/?/i;
-const OMNILYTH_RE = /#([A-Za-z0-9_\-+/=%]+)$/;
+const OMNILYTH_RE = /#(?:(\d+(?:\.\d+)*)(?::|%3A))?([A-Za-z0-9_\-+/=%]+)$/i;
 
 function toBytes(code) {
   let s = decodeURIComponent(code.trim()).replace(/-/g, '+').replace(/_/g, '/');
@@ -45,16 +52,31 @@ function fromBytes(bytes) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
 }
 
-/** Pull the share code out of an official link, an Omnilyth link or a bare code. */
-export function extractCode(input) {
+/**
+ * Read an official link, an Omnilyth link (or just its `#…` part) or a bare
+ * code. Returns { code, source: 'official' | 'omnilyth' | 'code', treeVersion }
+ * or null. `treeVersion` is the stamp of an Omnilyth link, null when it has none.
+ */
+export function readLink(input) {
   const s = String(input || '').trim();
   const official = s.match(OFFICIAL_RE);
-  if (official) return official[1];
+  if (official) return { code: official[1], source: 'official', treeVersion: null };
   const ours = s.match(OMNILYTH_RE);
-  if (ours && /^https?:/i.test(s)) return ours[1];
-  if (/^[A-Za-z0-9_\-+/=%]+$/.test(s)) return s;
+  if (ours && /^(https?:|#)/i.test(s)) return { code: ours[2], source: 'omnilyth', treeVersion: ours[1] || null };
+  if (/^[A-Za-z0-9_\-+/=%]+$/.test(s)) return { code: s, source: 'code', treeVersion: null };
   return null;
 }
+
+/** Pull the share code out of an official link, an Omnilyth link or a bare code. */
+export const extractCode = (input) => readLink(input)?.code ?? null;
+
+/** The `#…` part of an Omnilyth link to this tree, without the `#`. */
+export const linkHash = (tree, code) => `${tree.version}:${code}`;
+
+/** Was this Omnilyth link made on another tree than the one loaded? */
+export const isOldLink = (tree, link) => link.source === 'omnilyth' && link.treeVersion !== tree.version;
+
+export const oldLinkMessage = (tree) => `This Omnilyth link was made on an older passive tree and can't be opened on ${tree.version}: some passives have moved since. Plan the tree again here, or paste a link from the official planner.`;
 
 /**
  * Decode a share code. Returns { version, classIndex, ascIndex, nodes:
@@ -149,7 +171,8 @@ export function codeToState(tree, decoded) {
   let unknown = 0;
   for (const { hash, type, override } of decoded.nodes) {
     const n = tree.nodes.get(hash);
-    if (!n) {
+    // A placeholder in this tree's export, which a .build can't name.
+    if (!n || isPlaceholder(n)) {
       unknown++;
       continue;
     }

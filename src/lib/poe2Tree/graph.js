@@ -14,7 +14,10 @@
  *   - Links are two-way. Main tree and each ascendancy are separate areas;
  *     a path never crosses between them.
  *   - Only your class's start node can be passed through; other starts can't.
- *   - Mastery nodes are art. unlockConstraint nodes need their ascendancy and
+ *   - Mastery nodes are art. Nodes with neither a GGG id nor a name are
+ *     placeholders for unreleased passives (no icon or stats either) and
+ *     can't be taken; options that are effects of their parent have no id
+ *     but do have a name. unlockConstraint nodes need their ascendancy and
  *     listed nodes. A multiple-choice parent takes at most one option.
  *   - Manifold Master opens a third weapon set and gives one free Weapon
  *     Mastery per set, so three in all.
@@ -98,9 +101,25 @@ const unlocked = (n, allocated) => !n.f?.uc?.nodes || n.f.uc.nodes.every((h) => 
  */
 export function isRevealed(tree, n, allocated) {
   if (allocated.has(n.hash)) return true;
+  if (isCampaignReward(tree, n)) return false;
   if (n.f?.ph) return !n.f.ph.some((h) => allocated.has(h) || unlocked(tree.nodes.get(h), allocated));
   return unlocked(n, allocated);
 }
+
+/**
+ * Passives the campaign hands out (and their options). The export puts them
+ * on a ring away from the tree with no links, so they can't be planned; they
+ * show only when a loaded build has them.
+ */
+const CAMPAIGN_ID = /^QuestFlagRewardPassive/;
+export function isCampaignReward(tree, n) {
+  if (CAMPAIGN_ID.test(n.i || '')) return true;
+  const parent = n.f?.p != null ? tree.nodes.get(Number(n.f.p)) : null;
+  return Boolean(parent && CAMPAIGN_ID.test(parent.i || ''));
+}
+
+/** A spot GGG's export keeps for an unreleased passive: no id, no name. */
+export const isPlaceholder = (n) => !n.i && !n.n;
 
 export function nodeCost(n) {
   if (n.t === 'start' || n.t === 'ascStart' || n.f?.free || n.f?.mco) return 0;
@@ -109,7 +128,7 @@ export function nodeCost(n) {
 
 /** Could this node ever be allocated by this class (ignoring connectivity)? */
 export function isAllocatable(tree, ctx, n, allocated) {
-  if (!n || n.t === 'mastery' || n.x === undefined || n.f?.ph) return false;
+  if (!n || isPlaceholder(n) || n.t === 'mastery' || n.x === undefined || n.f?.ph) return false;
   if (n.t === 'start') return n.hash === ctx.startHash;
   const area = areaOf(n);
   if (area !== 'main' && area !== ctx.ascArea) return false;

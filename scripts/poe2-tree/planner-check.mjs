@@ -4,7 +4,7 @@
  * src/lib/poe2BuildFile.js) against known answers and against the
  * independent oracle (tree-check.mjs).
  *
- *   node scripts/poe2-tree/planner-check.mjs [--version 1.0.0] [--runs 20] [--clicks 12]
+ *   node scripts/poe2-tree/planner-check.mjs [--version 1.0.1] [--runs 20] [--clicks 12]
  *
  * 1. Share codes: the three links verified against GGG's own encoder decode
  *    to their documented contents and re-encode byte-identically, through
@@ -19,18 +19,18 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildTree, classContext, findPath, isRevealed, removeNode, removeWithSets, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
-import { decodeTreeCode, encodeTreeCode, codeToState, stateToCode, extractCode } from '../../src/lib/poe2Tree/treeLink.js';
-import { buildStages, parseBuildFile, passivesAt, serializeBuildFile, unknownPassives } from '../../src/lib/poe2BuildFile.js';
+import { buildTree, classContext, findPath, isAllocatable, isRevealed, removeNode, removeWithSets, initialAllocation, pointsSpent, pointTotals, nodeCost, validate } from '../../src/lib/poe2Tree/graph.js';
+import { decodeTreeCode, encodeTreeCode, codeToState, stateToCode, extractCode, readLink, linkHash, isOldLink } from '../../src/lib/poe2Tree/treeLink.js';
+import { buildStages, lostChoices, parseBuildFile, passivesAt, serializeBuildFile, unknownPassives } from '../../src/lib/poe2BuildFile.js';
 import { checkBuildFile } from '../../src/lib/poe2BuildCheck.js';
 import { gemName, isKnownGem, slotName } from '../../src/lib/poe2BuildNames.js';
 import { parseMarkup, plainText } from '../../src/lib/poe2Markup.js';
-import { buildGraph, makeRules, validateAllocation, pointsUsed } from './tree-check.mjs';
+import { buildGraph, makeRules, validateAllocation, pointsUsed, shortestPath } from './tree-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
 const opt = (n, d) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : d);
-const version = opt('version', '1.0.0');
+const version = opt('version', '1.0.1');
 const runs = Number(opt('runs', 20));
 const clicks = Number(opt('clicks', 12));
 
@@ -85,6 +85,32 @@ ok(extractCode('https://pathofexile2.com/game/passive-skill-tree/AAAABwoAAAA=') 
 ok(extractCode('https://www.pathofexile2.com/de/game/fullscreen-passive-skill-tree/AAAABwoAAAA=/') === 'AAAABwoAAAA=', 'extract localized fullscreen link');
 ok(extractCode('https://omnilyth.app/poe2/build/passive-tree#AAAABwoAAAA=') === 'AAAABwoAAAA=', 'extract Omnilyth link');
 ok(extractCode('AAAABwoAAAA') === 'AAAABwoAAAA', 'bare code without padding');
+{
+  const stamped = readLink(`https://omnilyth.app/poe2/build/passive-tree#${linkHash(tree, 'AAAABwoAAAA=')}`);
+  ok(stamped.code === 'AAAABwoAAAA=' && stamped.treeVersion === tree.version && !isOldLink(tree, stamped), 'a stamped Omnilyth link is read and opens');
+  ok(isOldLink(tree, readLink('https://omnilyth.app/poe2/build/passive-tree#AAAABwoAAAA=')), 'an Omnilyth link with no tree version is old');
+  ok(isOldLink(tree, readLink('#1.0.0:AAAABwoAAAA=')), 'an Omnilyth link from another tree is old');
+  ok(!isOldLink(tree, readLink('https://pathofexile2.com/game/passive-skill-tree/AAAABwoAAAA=')), 'an official link is never refused');
+  ok(readLink('#1.0.1%3AAAAABwoAAAA=').treeVersion === '1.0.1', 'an encoded colon still reads');
+}
+if (tree.byStringId.has('AscendancyRanger3Notable8_1')) {
+  // Files written on 1.0.0 name a Pathfinder door as a choice on Path Seeker.
+  const door = tree.byStringId.get('AscendancyRanger3Notable8_1');
+  const old = { name: 'x', ascendancy: 'Ranger3', passives: [{ id: 'AscendancyRanger3Notable8_Choice_', additional_text: 'Choice: Path of the Sorceress' }] };
+  ok(passivesAt(tree, old, 100).allocated.has(door), 'a 1.0.0 "Choice:" door is read as the passive it became');
+  ok(lostChoices(tree, old).length === 0, 'and is not reported as lost');
+  const gone = { ...old, passives: [{ id: 'AscendancyRanger3Notable8_Choice_', additional_text: 'Choice: Path of Nobody' }] };
+  ok(lostChoices(tree, gone).length === 1, 'a choice that names nothing is reported');
+  const traps = parseBuildFile(tree, JSON.stringify({ name: 'x', passives: ['trap18'] }));
+  ok(traps.warnings.some((w) => w.includes('Explosives Expert')), 'a file using a reused id is warned about');
+}
+{
+  const reward = [...tree.nodes.values()].find((n) => /^QuestFlagRewardPassive/.test(n.i || ''));
+  if (reward) {
+    ok(!isRevealed(tree, reward, new Set()), 'campaign-reward passives stay off the tree');
+    ok(isRevealed(tree, reward, new Set([reward.hash])), 'unless a loaded build has them');
+  }
+}
 ok(decodeTreeCode('AAAABwoAAAA').classIndex === 10, 'decode tolerates missing padding');
 let threw = false;
 try {
@@ -272,7 +298,9 @@ ok(fresh.name && fresh.ascendancy === 'Sorceress1' && Array.isArray(fresh.passiv
 
 // Pathfinder's "Path of the …" options open a second class start.
 for (const n of tree.nodes.values()) {
-  const doors = n.f?.mco ? (tree.adj.get(n.hash) || []).filter((h) => !tree.nodes.get(h).a) : [];
+  // Ascendancy options only: since 1.0.1 the export also has campaign reward
+  // passives with options, which sit in the main tree and open nothing.
+  const doors = n.f?.mco && n.a ? (tree.adj.get(n.hash) || []).filter((h) => !tree.nodes.get(h).a) : [];
   if (!doors.length) continue;
   const c = tree.classes.findIndex((x) => x.ascendancies.some((a) => a?.area === n.a));
   const ctx = classContext(tree, c, tree.classes[c].ascendancies.findIndex((a) => a?.area === n.a) + 1);
@@ -462,6 +490,58 @@ for (const [ci, ai] of specs) {
   if (good !== runs) console.log(`  ${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: ${good}/${runs}`);
 }
 console.log(`  ${specs.length} class/ascendancy combinations × ${runs} runs × ${clicks} clicks`);
+
+// Placeholder nodes (no GGG id and no name: spots kept for unreleased
+// passives) can't be exported to a .build, so no path may take one and no
+// link may bring one in. Options that are effects of their parent also have
+// no id, but a name; those stay pickable and ride along in links.
+const placeholders = [...tree.nodes.values()].filter((n) => !n.i && !n.n && n.x !== undefined);
+const options = [...tree.nodes.values()].filter((n) => !n.i && n.n);
+ok(placeholders.length > 0 && options.length > 0 && options.every((n) => n.f?.vo), `${placeholders.length} placeholders, ${options.length} id-less options, all options are variant effects`);
+for (const [ci, ai] of specs) {
+  const c = classContext(tree, ci, ai);
+  const r = makeRules(oracle, c.cls.name, c.asc?.name);
+  const base = initialAllocation(c);
+  for (const { hash: h } of placeholders) {
+    ok(findPath(tree, c, base, h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: planner paths to placeholder ${h}`);
+    ok(shortestPath(oracle, r, new Set([...base].map(String)), h) === null, `${c.cls.name}${c.asc ? '/' + c.asc.name : ''}: oracle paths to placeholder ${h}`);
+  }
+}
+{
+  // Not only because no ascendancy on offer has their area: the area itself
+  // (Duelist3 etc.) would still refuse them if it were opened.
+  const n = placeholders.find((p) => p.a && p.t !== 'ascStart');
+  const c = { ...classContext(tree, 0, 0), ascArea: n.a };
+  ok(!isAllocatable(tree, c, n, initialAllocation(c)), `placeholder ${n.hash} is allocatable once its area (${n.a}) is open`);
+}
+console.log(`  ${placeholders.length} placeholder nodes unreachable for every combination`);
+{
+  // A link naming a placeholder (old or hand-made) drops it, so the export never writes `{}`.
+  const ci = tree.classes.findIndex((c) => c.name === 'Sorceress');
+  const real = (tree.adj.get(tree.classes[ci].start) || []).find((h) => tree.nodes.get(h).i && !tree.nodes.get(h).a);
+  const ph = placeholders.find((p) => p.t !== 'ascStart').hash;
+  const st = codeToState(tree, decodeTreeCode(encodeTreeCode({ classIndex: ci, ascIndex: 1, nodes: [{ hash: real }, { hash: ph, type: 1 }] })));
+  ok(!st.allocated.has(ph) && st.allocated.has(real), `link keeps placeholder ${ph}: ${[...st.allocated]}`);
+  ok(st.warnings.some((w) => /skipped/.test(w)), 'link with a placeholder says it was skipped');
+  const state = { ...st, allocated: new Set([...initialAllocation(classContext(tree, ci, 1)), ...st.allocated]) };
+  const passives = JSON.parse(serializeBuildFile(tree, state)).passives;
+  ok(passives.length === 1 && passives.every((e) => typeof e === 'string' && tree.byStringId.has(e)), `link with a placeholder exports passives ${JSON.stringify(passives)}`);
+  ok(!JSON.parse(serializeBuildFile(tree, { ...state, allocated: new Set([...state.allocated, ph]) })).passives.some((e) => !(typeof e === 'string' ? e : e?.id)), 'a placeholder in state is never written without an id');
+}
+{
+  // Options stay: a link with a parent and its id-less option keeps both and
+  // the .build carries the option as a "Choice:" note on the parent.
+  const o = options[0];
+  const ci = tree.classes.findIndex((c) => c.ascendancies.some((a) => a && a.area === o.a));
+  const ai = tree.classes[ci].ascendancies.findIndex((a) => a && a.area === o.a) + 1;
+  const c = classContext(tree, ci, ai);
+  const p = Number(o.f.p);
+  ok(isAllocatable(tree, c, o, new Set([...initialAllocation(c), p])), `option ${o.n} is allocatable once its parent is taken`);
+  const st = codeToState(tree, decodeTreeCode(encodeTreeCode({ classIndex: ci, ascIndex: ai, nodes: [{ hash: p, type: 1 }, { hash: o.hash, type: 1 }] })));
+  ok(st.allocated.has(o.hash) && st.allocated.has(p), `link drops option ${o.n}`);
+  const passives = JSON.parse(serializeBuildFile(tree, { ...st, allocated: new Set([...initialAllocation(c), ...st.allocated]) })).passives;
+  ok(passives.length === 1 && typeof passives[0] === 'object' && passives[0].id === tree.nodes.get(p).i && /^Choice: /m.test(passives[0].additional_text), `option exports as ${JSON.stringify(passives)}`);
+}
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'}: ${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
