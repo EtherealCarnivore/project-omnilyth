@@ -76,9 +76,12 @@ function SidebarSlot({ creator, build }) {
           className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] motion-safe:transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
         >
           {build.videoId ? (
-            <span className="w-8 h-8 rounded-md bg-red-600/20 border border-red-500/30 text-red-300 flex items-center justify-center text-xs shrink-0" aria-hidden="true">
-              ▶
-            </span>
+            <img
+              src={`https://i.ytimg.com/vi/${build.videoId}/mqdefault.jpg`}
+              alt=""
+              loading="lazy"
+              className="w-14 aspect-video rounded-md object-cover shrink-0 bg-zinc-800 border border-white/[0.08]"
+            />
           ) : (
             <span className="w-8 h-8 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center shrink-0" aria-hidden="true">
               <GuideIcon className="w-4 h-4" />
