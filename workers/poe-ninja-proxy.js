@@ -26,9 +26,12 @@
 
 import { handleAuth } from './auth.js';
 import { handleCreatorApi } from './creatorPortal.js';
+import { handleShortener, isShortenerPath } from './shortener.js';
 
 // Creator portal API (creators.omnilyth.app/api/*, behind Cloudflare Access).
 const CREATOR_HOST = 'creators.omnilyth.app';
+// Link shortener (omnilyth.app/s/*; the rest of that host is the Pages site).
+const SHORT_HOST = 'omnilyth.app';
 
 const ALLOWED_ORIGINS = [
   'https://omnilyth.app',
@@ -694,6 +697,12 @@ export default {
         return new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Content-Type': 'application/json', ...noStore } });
       }
       return handleCreatorApi(request, env);
+    }
+
+    // Short links (omnilyth.app/s/*) are opened from Discord and the like, with
+    // no Origin header, so they are answered before the CORS/origin rules.
+    if (reqUrl.hostname === SHORT_HOST && isShortenerPath(reqUrl.pathname)) {
+      return handleShortener(request, env, getClientIP(request));
     }
 
     const origin = getOrigin(request);

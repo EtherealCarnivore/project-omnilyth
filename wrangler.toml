@@ -8,6 +8,9 @@ routes = [
   # Creator portal API. The site itself (Pages) serves the rest of
   # creators.omnilyth.app; a Cloudflare Access application covers the whole host.
   { pattern = "creators.omnilyth.app/api/*", zone_name = "omnilyth.app" },
+  # Link shortener (workers/shortener.js). Only this path prefix of the apex
+  # host reaches the Worker; Pages serves the rest, and no subdomain matches.
+  { pattern = "omnilyth.app/s/*", zone_name = "omnilyth.app" },
 ]
 
 # Creator portal (workers/creatorPortal.js). Not secret. With ACCESS_AUD empty
@@ -32,6 +35,13 @@ GITHUB_REPO = "EtherealCarnivore/project-omnilyth"
 [[analytics_engine_datasets]]
 binding = "ANALYTICS"
 dataset = "omnilyth_pageviews"
+
+# Link shortener store. Schema: workers/shortener.sql. The create page's
+# password is the secret SHORTENER_PASSWORD (`wrangler secret put`).
+[[d1_databases]]
+binding = "LINKS"
+database_name = "omnilyth-links"
+database_id = "0674bf19-b7b3-458a-b235-143530747468"
 
 # Auth store (hidden-menu login) — COMMENTED OUT until D1 is provisioned.
 # A binding pointing at a non-existent database_id would fail `wrangler deploy`
