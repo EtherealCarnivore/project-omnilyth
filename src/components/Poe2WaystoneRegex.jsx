@@ -8,6 +8,10 @@
  * unique-substring fragment per affix and packs them under the 250-char
  * search limit.
  *
+ * Two ways in besides ticking boxes: a text filter over the mod lists, and
+ * "Explain a search" (RegexExplainer), which reads a pasted search back into
+ * the mods and header numbers it stands for and can load them into the builder.
+ *
  * Lives in src/components/, NOT src/calculators/ — pattern generator,
  * not a calculator.
  */
@@ -16,7 +20,8 @@ import waystoneData from '../data/poe2/waystoneMods.json';
 import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
 import SaveRegexButton from './SaveRegexButton';
 import QuickSearches from './QuickSearches';
-import { MAX_TIER, WAYSTONE_STATS, waystoneStatGroups } from '../lib/poe2Waystone';
+import RegexExplainer from './RegexExplainer';
+import { MAX_TIER, WAYSTONE_HEADER_LINES, WAYSTONE_STATS, waystoneStatGroups } from '../lib/poe2Waystone';
 
 const ALL_AFFIXES = waystoneData.affixes;
 const MODES = [['want', 'Has any'], ['avoid', 'Has none']];
@@ -31,6 +36,12 @@ const STAT_FIELDS = [
   ...WAYSTONE_STATS.map(({ id, label }) => ({ id, label: `Min ${label.toLowerCase()} %`, max: 999 })),
 ];
 const VALID_IDS = new Set(ALL_AFFIXES.map(affixId));
+const HEADER_IDS = new Set(WAYSTONE_HEADER_LINES.map((h) => h.id));
+// Everything a waystone tooltip can say, for reading a pasted search back.
+const EXPLAIN_ENTRIES = [
+  ...WAYSTONE_HEADER_LINES,
+  ...ALL_AFFIXES.map((a) => ({ id: affixId(a), lines: a.lines, affix: a })),
+];
 
 function loadState() {
   try {
@@ -68,14 +79,24 @@ export default function Poe2WaystoneRegex() {
   const [mode, setMode] = useState(() => loadState()?.mode ?? 'want');
   const [stats, setStats] = useState(() => loadState()?.stats ?? {});
   const [copiedIdx, setCopiedIdx] = useState(null);
+  const [filter, setFilter] = useState('');
 
   // Persist tool state across page reloads.
   useEffect(() => {
     saveState(selected, minValues, round10, mode, stats);
   }, [selected, minValues, round10, mode, stats]);
 
-  const prefixes = useMemo(() => ALL_AFFIXES.filter((a) => a.affix === 'PREFIX'), []);
-  const suffixes = useMemo(() => ALL_AFFIXES.filter((a) => a.affix === 'SUFFIX'), []);
+  // Every word typed has to appear somewhere in the affix's lines.
+  const visible = useMemo(() => {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return ALL_AFFIXES;
+    return ALL_AFFIXES.filter((a) => {
+      const text = a.lines.join(' ').toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }, [filter]);
+  const prefixes = useMemo(() => visible.filter((a) => a.affix === 'PREFIX'), [visible]);
+  const suffixes = useMemo(() => visible.filter((a) => a.affix === 'SUFFIX'), [visible]);
 
   const chunks = useMemo(() => {
     const picked = ALL_AFFIXES
@@ -125,6 +146,46 @@ export default function Poe2WaystoneRegex() {
     setMinValues(new Map());
   }
 
+  // Tick what a pasted search stands for. The builder holds one list of
+  // affixes with one mode, so a search that mixes "has" and "has none" groups
+  // loads as "has none" only when every affix group is negated.
+  function loadExplained(groups) {
+    const nextSelected = new Set();
+    const nextMins = new Map();
+    const nextStats = {};
+    let affixGroups = 0;
+    let negated = 0;
+    for (const group of groups) {
+      let hasAffix = false;
+      for (const part of group.parts) {
+        for (const { entry, values } of part.hits) {
+          if (HEADER_IDS.has(entry.id)) {
+            if (group.negate || values.any) continue;
+            if (entry.id === 'tier') {
+              if (values.min > 1) nextStats.tierMin = values.min;
+              if (!values.open) nextStats.tierMax = values.max;
+            } else if (values.min > 0) {
+              nextStats[entry.id] = values.min;
+            }
+          } else {
+            hasAffix = true;
+            nextSelected.add(entry.id);
+            if (!values.any && values.min > 0 && entry.affix.min) nextMins.set(entry.id, values.min);
+          }
+        }
+      }
+      if (hasAffix) {
+        affixGroups++;
+        if (group.negate) negated++;
+      }
+    }
+    setSelected(nextSelected);
+    setMinValues(nextMins);
+    setStats(nextStats);
+    setMode(affixGroups > 0 && negated === affixGroups ? 'avoid' : 'want');
+    setFilter('');
+  }
+
   function copyChunk(chunk, idx) {
     navigator.clipboard.writeText(chunk).then(() => {
       setCopiedIdx(idx);
@@ -136,12 +197,6 @@ export default function Poe2WaystoneRegex() {
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
-            Path of Exile 2
-          </span>
-        </div>
         <h1 className="text-2xl font-bold text-zinc-100">Waystone Mod Regex</h1>
         <p className="text-sm text-zinc-400 leading-relaxed">
           Pick affixes, then highlight waystones that have any of them, or only
@@ -152,9 +207,11 @@ export default function Poe2WaystoneRegex() {
 
       <QuickSearches group="waystones" />
 
+      <RegexExplainer entries={EXPLAIN_ENTRIES} itemNoun="a waystone" onLoad={loadExplained} />
+
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div role="radiogroup" aria-label="Match mode" className="inline-flex rounded-lg border border-white/[0.06] bg-zinc-900/60 p-0.5">
             {MODES.map(([id, label]) => (
               <button
@@ -185,7 +242,7 @@ export default function Poe2WaystoneRegex() {
               </button>
             </>
           ) : (
-            <span className="text-xs text-zinc-600">No affixes selected.</span>
+            <span className="text-xs text-zinc-400">No affixes selected.</span>
           )}
         </div>
         <label className="inline-flex items-center gap-2 text-xs text-zinc-400 hover:text-zinc-300 cursor-pointer">
@@ -201,7 +258,7 @@ export default function Poe2WaystoneRegex() {
 
       {/* Output: stays in view while picking mods from the long lists below */}
       <div className="sticky top-0 z-10 max-h-[40vh] overflow-y-auto rounded-xl border border-white/[0.08] bg-zinc-950/95 p-4 space-y-2 backdrop-blur-sm">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Regex output</h2>
+        <h2 className="text-sm font-semibold text-zinc-200">Your search</h2>
         {chunks.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/[0.08] bg-zinc-900/40 p-4 text-sm text-zinc-500">
             Fill in a number or select an affix below to generate a stash-search pattern.
@@ -214,7 +271,7 @@ export default function Poe2WaystoneRegex() {
               </p>
             )}
             {chunks.map((chunk, idx) => (
-              <div key={idx} className="rounded-xl border border-white/[0.06] bg-zinc-900/60 p-4 space-y-2">
+              <div key={idx} className="space-y-2 border-t border-white/[0.06] pt-3 first:border-t-0 first:pt-0">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
                     {chunks.length === 1 ? 'Pattern' : `Pattern ${idx + 1} of ${chunks.length}`}
@@ -223,7 +280,7 @@ export default function Poe2WaystoneRegex() {
                     {chunk.length}/{DEFAULT_MAX_LEN}
                   </span>
                 </div>
-                <code className="block text-xs text-cyan-200 font-mono break-all leading-relaxed">
+                <code className="block text-sm text-cyan-200 font-mono break-all leading-relaxed">
                   {chunk}
                 </code>
                 <div className="flex items-center gap-2">
@@ -269,6 +326,28 @@ export default function Poe2WaystoneRegex() {
         </p>
       </fieldset>
 
+      {/* Mod filter */}
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative flex-1 min-w-[14rem]">
+          <span className="sr-only">Filter waystone mods</span>
+          <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter mods, e.g. extra fire, rare monsters, abyss"
+            className="w-full min-h-11 rounded-lg border border-white/[0.10] bg-zinc-900/80 py-2 pl-9 pr-3 text-sm text-zinc-200 placeholder:text-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+          />
+        </label>
+        <span className="text-xs text-zinc-400" aria-live="polite">
+          {filter.trim()
+            ? `${visible.length} of ${ALL_AFFIXES.length} mods`
+            : `${ALL_AFFIXES.length} mods`}
+        </span>
+      </div>
+
       {/* Affix selection */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <AffixColumn
@@ -290,9 +369,9 @@ export default function Poe2WaystoneRegex() {
       </div>
 
       {/* Coverage note */}
-      <p className="text-xs text-zinc-600 leading-relaxed">
+      <p className="text-xs text-zinc-400 leading-relaxed">
         Covers every waystone affix that can roll as of patch {waystoneData._meta.patch},
-        including Abyssal ones. Changes in 1.0 are not included yet.
+        including Abyssal ones.
       </p>
     </div>
   );
@@ -303,7 +382,7 @@ function AffixColumn({ label, affixes, selected, minValues, onToggle, onSetMin }
     return (
       <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
         <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-500 mb-2">{label}</h3>
-        <p className="text-xs text-zinc-600">No {label.toLowerCase()} listed.</p>
+        <p className="text-xs text-zinc-400">No {label.toLowerCase()} match the filter.</p>
       </div>
     );
   }

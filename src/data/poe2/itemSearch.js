@@ -35,6 +35,8 @@ export const CLASS_REGEX = {
   Talismans: 's: tal',
   Flails: 's: fla',
   Claws: 's: cla',
+  // Trap tools (class id TrapTool); the "Item Class:" wording is not yet checked in game.
+  Traps: 's: trap',
   'One Hand Maces': 's: one.*mac',
   'Two Hand Maces': 's: two.*mac',
   'One Hand Swords': 's: one.*sw',
@@ -50,7 +52,8 @@ export const RARITIES = [
 ];
 
 export const PROPERTIES = [
-  { id: 'quality', label: 'Has quality', regex: 'quality' },
+  // Line start: "Maximum Quality" and "Quality of all Skills" mods are not item quality.
+  { id: 'quality', label: 'Has quality', regex: '^quality:' },
   { id: 'sockets', label: 'Has sockets', regex: 'ts: S' },
 ];
 
@@ -84,8 +87,10 @@ export const COMMON = [
     mods: [
       {
         text: 'Any elemental resistance',
-        regex: '^\\+.*to (fire r|cold|light|all ele)',
-        min: ['^\\+', '.*to (fire r|cold|light|all ele)'],
+        // "% to" keeps soul-core lines ("+40% of Armour also applies to Cold Damage") out;
+        // " r" at the end also takes the two-element ring implicits.
+        regex: '^\\+.*% to (fi|co|li|all e).* r',
+        min: ['^\\+', '.*% to (fi|co|li|all e).* r'],
         covers: [...ELEMENTS.map((e) => `+#% to ${e} Resistance`), '+#% to all Elemental Resistances'],
       },
       '+#% to Fire Resistance',
@@ -138,6 +143,8 @@ export const COMMON = [
       }),
       '#% increased Physical Damage',
       '#% increased Spell Damage',
+      // Since 1.0, Foci, Staves and Wands roll "more" in place of "increased".
+      '#% more Spell Damage',
       '+# to Accuracy Rating',
     ],
   },

@@ -18,6 +18,19 @@ export const WAYSTONE_STATS = [
   { id: 'effectiveness', label: 'Monster effectiveness', regex: 'tiveness' },
 ];
 
+// The header lines as the tooltip prints them, `#` for the number. Used to
+// read a search back (poe2RegexExplain.js); ids match the stat ids above,
+// plus `tier` and `revives`.
+export const WAYSTONE_HEADER_LINES = [
+  { id: 'tier', label: 'Tier', lines: ['Waystone (Tier #)'], maxValue: MAX_TIER },
+  { id: 'revives', label: 'Revives', lines: ['Revives Available: #'], maxValue: 9 },
+  { id: 'dropChance', label: 'Waystone drop chance', lines: ['Waystone Drop Chance: +#%'] },
+  { id: 'itemRarity', label: 'Item rarity', lines: ['Item Rarity: +#%'] },
+  { id: 'monsterRarity', label: 'Monster rarity', lines: ['Monster Rarity: +#%'] },
+  { id: 'packSize', label: 'Pack size', lines: ['Pack Size: +#%'] },
+  { id: 'effectiveness', label: 'Monster effectiveness', lines: ['Monster Effectiveness: +#%'] },
+];
+
 const span = (from, to) => (from === to ? `${from}` : `[${from}-${to}]`);
 
 function tierGroup(min, max) {

@@ -12,6 +12,7 @@ import itemModsData from '../data/poe2/itemMods.json';
 import { CLASS_REGEX, COMMON, PROPERTIES, RARITIES } from '../data/poe2/itemSearch';
 import { DEFAULT_MAX_LEN, generateRegex } from '../lib/poe2Regex';
 import QuickSearches from './QuickSearches';
+import RegexExplainer from './RegexExplainer';
 import SaveRegexButton from './SaveRegexButton';
 
 const STORAGE_KEY = 'omnilyth_poe2_item_regex_v2';
@@ -28,6 +29,16 @@ const COMMON_GROUPS = COMMON.map((g) => ({
 }));
 // Everything pickable, in output order: common mods first, then the rest.
 const PICKABLE = new Map([...COMMON_GROUPS.flatMap((g) => g.mods), ...ALL_MODS].map((m) => [m.text, m]));
+
+// Everything an item tooltip can say that this tool can also build, for
+// reading a pasted search back (RegexExplainer). Ids carry a kind prefix.
+const EXPLAIN_ENTRIES = [
+  ...ITEM_TYPES.map((t) => ({ id: `type:${t}`, lines: [`Item Class: ${t}`] })),
+  ...RARITIES.map((r) => ({ id: `rarity:${r.id}`, lines: [`Rarity: ${r.label}`] })),
+  { id: 'prop:quality', lines: ['Quality: +#%'] },
+  { id: 'prop:sockets', lines: ['Sockets: S S'] },
+  ...ALL_MODS.map((m) => ({ id: `mod:${m.text}`, lines: [m.text], mod: m })),
+];
 
 const DEFAULTS = { itemType: ANY, picks: [], mins: {}, mode: 'any', rarities: [], props: [], round10: false, showAll: false };
 
@@ -111,6 +122,36 @@ export default function Poe2ItemRegex() {
     });
   }
 
+  // Tick what a pasted search stands for. This builder has no "has none"
+  // mode, so negated groups are left out; several mod groups mean "all".
+  function loadExplained(groups) {
+    const next = { ...DEFAULTS, round10, showAll: true };
+    const types = new Set();
+    let modGroups = 0;
+    for (const group of groups) {
+      if (group.negate) continue;
+      let hasMod = false;
+      for (const part of group.parts) {
+        for (const { entry, values } of part.hits) {
+          const [kind, key] = [entry.id.slice(0, entry.id.indexOf(':')), entry.id.slice(entry.id.indexOf(':') + 1)];
+          if (kind === 'type') types.add(key);
+          else if (kind === 'rarity') next.rarities = [...new Set([...next.rarities, key])];
+          else if (kind === 'prop') next.props = [...new Set([...next.props, key])];
+          else {
+            hasMod = true;
+            next.picks = [...new Set([...next.picks, key])];
+            if (!values.any && values.min > 0 && entry.mod.min) next.mins = { ...next.mins, [key]: values.min };
+          }
+        }
+      }
+      if (hasMod) modGroups++;
+    }
+    if (types.size === 1) next.itemType = [...types][0];
+    next.mode = modGroups > 1 ? 'all' : 'any';
+    setState(next);
+    setQuery('');
+  }
+
   function copyChunk(chunk, idx) {
     navigator.clipboard.writeText(chunk).then(() => {
       setCopiedIdx(idx);
@@ -132,10 +173,6 @@ export default function Poe2ItemRegex() {
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-2">
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
-          Path of Exile 2
-        </span>
         <h1 className="text-2xl font-bold text-zinc-100">Item Regex</h1>
         <p className="text-sm text-zinc-400 leading-relaxed">
           Find gear by its mods at a vendor or in your stash. Copy a ready-made search, or tick what
@@ -144,6 +181,8 @@ export default function Poe2ItemRegex() {
       </div>
 
       <QuickSearches group="leveling" />
+
+      <RegexExplainer entries={EXPLAIN_ENTRIES} itemNoun="an item" onLoad={loadExplained} />
 
       {/* Item filters */}
       <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -297,7 +336,6 @@ export default function Poe2ItemRegex() {
       <p className="text-xs text-zinc-500 leading-relaxed">
         Covers every regular prefix and suffix as of patch {itemModsData._meta.patch}. Mod data from{' '}
         <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-zinc-300">Path of Building</a>.
-        Mods added in 1.0 are not included yet.
       </p>
     </div>
   );
