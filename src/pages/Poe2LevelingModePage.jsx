@@ -35,7 +35,7 @@ function getStorage() {
 }
 
 function RouteCredit({ credit }) {
-  const linkCls = 'text-teal-400 hover:text-teal-300 underline underline-offset-2';
+  const linkCls = 'text-cyan-400 hover:text-cyan-300 underline underline-offset-2';
   return (
     <p className="text-xs text-zinc-400">
       Route based on {credit.name}&apos;s speedrun guide
@@ -113,11 +113,11 @@ function PendingActPanel({ act }) {
         {act.label} <span className="ml-1 align-middle text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">New in 1.0</span>
       </h2>
       <p className="text-sm text-zinc-400">
-        No route yet. {act.label} arrives with the 1.0 launch on 2026-12-11. The step route goes in once
+        No route yet. {act.label} is new in 1.0. The step route goes in once
         it has been run and checked on live servers, so nothing here is guessed.
       </p>
       <p className="text-sm text-zinc-400">
-        Until then, follow the in-game quest markers, and grab every passive, Spirit and resistance
+        For now, follow the in-game quest markers, and grab every passive, Spirit and resistance
         reward you're offered.
       </p>
       <Link to="/poe2/crafting/item-regex" className={`inline-block text-sm text-cyan-400/90 hover:text-cyan-300 hover:underline underline-offset-2 ${FOCUS_MARGIN}`}>
@@ -133,7 +133,7 @@ function footerCopy() {
   const parts = [];
   if (prov.length) {
     const from = [...new Set(prov.map((a) => a.verifiedFor).filter(Boolean))].join(' / ') || 'an earlier patch';
-    parts.push(`${prov.map((a) => a.label).join(', ')}: route from ${from}, flagged until re-run on 1.0.`);
+    parts.push(`${prov.map((a) => a.label).join(', ')}: checked against ${from} game data, flagged until played through.`);
   }
   if (pend.length) parts.push(`${pend.map((a) => a.label).join(', ')}: new in 1.0, route added once verified.`);
   if (!prov.length && !pend.length) parts.push('Every act is verified for 1.0.');
@@ -205,10 +205,6 @@ export default function Poe2LevelingModePage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
-            Path of Exile 2
-          </span>
           <h1 className="text-2xl font-bold text-zinc-100">Leveling Mode</h1>
           <p className="text-sm text-zinc-400 max-w-2xl">
             The campaign as a speedrun route: tick steps as you go, and every permanent bonus
@@ -311,11 +307,11 @@ export default function Poe2LevelingModePage() {
                 <PatchStaleNotice
                   severity="wrong"
                   className=""
-                  title={`Route from ${act.verifiedFor ?? '0.5'} — 1.0 may have moved quests`}
-                  footer="This flag comes off once the act has been re-run on 1.0."
+                  title={`Checked against ${act.verifiedFor ?? 'earlier'} game data, not yet played through`}
+                  footer="This flag comes off once the act has been played through on the current patch."
                 >
                   <p>
-                    Steps, zone order and reward amounts were checked against {act.verifiedFor ?? 'an earlier patch'}.
+                    Zones, bosses and permanent rewards match the {act.verifiedFor ?? 'earlier'} game data. Tips and optional detours are from before 1.0.
                     If a step doesn't match your game, follow the quest marker and tick it anyway.
                   </p>
                 </PatchStaleNotice>

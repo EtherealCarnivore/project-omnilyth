@@ -9,10 +9,11 @@
  *   - `.claude/knowledge/poe2/cached/campaign-speedrun-route.md` (Acts 1–4: poe2db 0.5 game
  *     data, fetched 2026-12-09, + Maxroll 0.5 / 0.5.5 guides; reward tags; owner rulings)
  *
- * STATUS: Acts 1–4 are `provisional`, verified for 0.5.5 only. 1.0 (2026-12-11) removes the
- * three Interludes and makes the campaign Acts 1–6; quests in Acts 1–4 may have moved, so
- * re-verify every act against the 1.0 patch notes. Acts 5–6 are `pending` stubs until a
- * 1.0 route is cached.
+ * STATUS: Acts 1–4 are `provisional`. Their zones, waypoints, bosses and permanent rewards
+ * were checked against 1.0.1 game data on 2026-12-30
+ * (`.claude/knowledge/poe2/cached/campaign-route-1.0.md`); tips, danger lines and optional
+ * detours are carried over from 0.5.5 and nothing was checked in game. Acts 5–6 are
+ * `pending` stubs; a first route for them is in the same cache file.
  *
  * Shape (per act): `status`, `verifiedFor`, `levelRange` (act band only — no per-boss
  * targets, owner ruling), `source`, a `zones` map keyed by zone id, and ordered `steps[]`.
@@ -58,7 +59,7 @@ export const poe2LevelingActs = [
     id: "act1",
     label: "Act 1",
     status: "provisional",
-    verifiedFor: "0.5.5",
+    verifiedFor: "1.0.1",
     levelRange: { enter: 1, exit: 15 },
     source: ACT1_SOURCE,
     credit: { ...GUYTHATDIES, guide: "https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies" },
@@ -153,13 +154,13 @@ export const poe2LevelingActs = [
     id: "act2",
     label: "Act 2",
     status: "provisional",
-    verifiedFor: "0.5.5",
+    verifiedFor: "1.0.1",
     levelRange: { enter: 16, exit: 31 },
     source: ACT2_SOURCE,
     credit: { ...GUYTHATDIES, guide: "https://mobalytics.gg/poe-2/guides/act-2-guide-guythatdies" },
     zones: {
       "act2-vastiri-outskirts": { name: "Vastiri Outskirts", level: 16, hasWaypoint: true, isTown: false },
-      "act2-the-ardura-caravan": { name: "The Ardura Caravan", level: null, hasWaypoint: false, isTown: true, accessedFrom: "Vastiri Outskirts", areaHint: "Desert Map hub for the rest of the act" },
+      "act2-the-ardura-caravan": { name: "The Ardura Caravan", level: null, hasWaypoint: true, isTown: true, accessedFrom: "Vastiri Outskirts", areaHint: "Desert Map hub for the rest of the act" },
       "act2-mawdun-quarry": { name: "Mawdun Quarry", level: 17, hasWaypoint: true, isTown: false, accessedFrom: "The Ardura Caravan" },
       "act2-mawdun-mine": { name: "Mawdun Mine", level: 18, hasWaypoint: true, isTown: false, accessedFrom: "Mawdun Quarry", areaHint: "Dead end; return to the Caravan" },
       "act2-the-halani-gates": { name: "The Halani Gates", level: 20, hasWaypoint: true, isTown: false, accessedFrom: "Traitor's Passage", areaHint: "Shut on the first visit" },
@@ -290,12 +291,12 @@ export const poe2LevelingActs = [
     id: "act3",
     label: "Act 3",
     status: "provisional",
-    verifiedFor: "0.5.5",
+    verifiedFor: "1.0.1",
     levelRange: { enter: 33, exit: 45 },
     source: ROUTE_SOURCE,
     zones: {
       "act3-sandswept-marsh": { name: "Sandswept Marsh", level: 33, hasWaypoint: true, isTown: false },
-      "act3-ziggurat-encampment": { name: "Ziggurat Encampment", level: null, hasWaypoint: false, isTown: true, accessedFrom: "Sandswept Marsh", areaHint: "Jungle Ruins exit near the top of town" },
+      "act3-ziggurat-encampment": { name: "Ziggurat Encampment", level: null, hasWaypoint: true, isTown: true, accessedFrom: "Sandswept Marsh", areaHint: "Jungle Ruins exit near the top of town" },
       "act3-jungle-ruins": { name: "Jungle Ruins", level: 34, hasWaypoint: true, isTown: false, accessedFrom: "Ziggurat Encampment", areaHint: "Hub: Infested Barrens, Venom Crypts, Matlan Waterways" },
       "act3-the-venom-crypts": { name: "The Venom Crypts", level: 35, hasWaypoint: true, isTown: false, accessedFrom: "Jungle Ruins", areaHint: "Entrance near the Jungle Ruins waypoint; dead end" },
       "act3-infested-barrens": { name: "Infested Barrens", level: 35, hasWaypoint: true, isTown: false, accessedFrom: "Jungle Ruins" },
@@ -306,7 +307,7 @@ export const poe2LevelingActs = [
       "act3-the-matlan-waterways": { name: "The Matlan Waterways", level: 39, hasWaypoint: true, isTown: false, accessedFrom: "Jungle Ruins" },
       "act3-the-azak-bog": { name: "The Azak Bog", level: 40, hasWaypoint: true, isTown: false, accessedFrom: "The Matlan Waterways" },
       "act3-the-drowned-city": { name: "The Drowned City", level: 40, hasWaypoint: true, isTown: false, accessedFrom: "Ziggurat Encampment", areaHint: "Branches to the Molten Vault and Apex of Filth" },
-      "act3-the-molten-vault": { name: "The Molten Vault", level: 41, hasWaypoint: false, isTown: false, accessedFrom: "The Drowned City" },
+      "act3-the-molten-vault": { name: "The Molten Vault", level: 41, hasWaypoint: true, isTown: false, accessedFrom: "The Drowned City" },
       "act3-apex-of-filth": { name: "Apex of Filth", level: 41, hasWaypoint: true, isTown: false, accessedFrom: "The Drowned City" },
       "act3-temple-of-kopec": { name: "Temple of Kopec", level: 42, hasWaypoint: false, isTown: false, accessedFrom: "Ziggurat Encampment" },
       "act3-utzaal-past": { name: "Utzaal", level: 43, hasWaypoint: true, isTown: false, accessedFrom: "Temple of Kopec" },
@@ -346,7 +347,7 @@ export const poe2LevelingActs = [
       { id: "act3-chaos-trial", zone: "act3-temple-of-chaos", kind: "reward", text: "Trial of Chaos (hard at level, so do it after the Bog)", permanent: true, reward: { type: "ascendancy", value: 2, label: "+2 Ascendancy Points" } },
       { id: "act3-town-drowned-city", zone: "act3-ziggurat-encampment", kind: "town", text: "Back to town", items: [{ id: "act3-town-drowned-city-alva", text: "Alva: open the Drowned City" }] },
       { id: "act3-drowned-gold-cellars", zone: "act3-the-drowned-city", kind: "reward", text: "Secret Gold Cellars", optional: true, skipReason: "not worth the time", reward: { type: "item", label: "Gold" } },
-      { id: "act3-reforging-bench", zone: "act3-the-molten-vault", kind: "reward", text: "Mektul, the Forgemaster", danger: "Timed DPS check — come back later if it fails", permanent: true, reward: { type: "bench", label: "Reforging Bench", missable: true } },
+      { id: "act3-reforging-bench", zone: "act3-the-molten-vault", kind: "reward", text: "Mektul, the Forgemaster", danger: "Timed DPS check — come back later if it fails", permanent: true, reward: { type: "bench", label: "Forgemaster's Bench", missable: true } },
       { id: "act3-mektul-skillgem", zone: "act3-the-molten-vault", kind: "reward", text: "Treasures of Utzaal → skill gem, 1000 gold, Artificer's Orb", optional: true, skipReason: "build-dependent gem", reward: { type: "skillGem", label: "Uncut Skill Gem (L11)" } },
       { id: "act3-apex-queen", zone: "act3-apex-of-filth", kind: "boss", text: "The Queen of Filth → Temple Door Idol" },
       { id: "act3-apex-cauldron", zone: "act3-apex-of-filth", kind: "reward", text: "Cauldron Keeper mushrooms → life/mana flasks", optional: true, skipReason: "detour", reward: { type: "item", label: "Life / mana flasks" } },
@@ -366,7 +367,7 @@ export const poe2LevelingActs = [
     id: "act4",
     label: "Act 4",
     status: "provisional",
-    verifiedFor: "0.5.5",
+    verifiedFor: "1.0.1",
     levelRange: { enter: 46, exit: 53 },
     source: ROUTE_SOURCE,
     zones: {
@@ -401,6 +402,7 @@ export const poe2LevelingActs = [
       { id: "act4-isle-of-kin-route", zone: "act4-isle-of-kin", kind: "route", text: "Cross the Isle of Kin to the Volcanic Warrens" },
       { id: "act4-isle-of-kin-skillgem", zone: "act4-isle-of-kin", kind: "reward", text: "The Blind Beast → L12 skill gem + Sulphite Potion", optional: true, skipReason: "optional boss", reward: { type: "skillGem", label: "Uncut Skill Gem (L12)" } },
       { id: "act4-isle-of-kin-beast-pen", zone: "act4-isle-of-kin", kind: "reward", text: "Beast Pen → support gem", optional: true, skipReason: "detour", reward: { type: "supportGem", label: "Uncut Support Gem (L4)" } },
+      { id: "act4-warrens-matiki", zone: "act4-volcanic-warrens", kind: "route", text: "Free Matiki from his cage (opens the Trial of the Ancestors)" },
       { id: "act4-warrens-krutog", zone: "act4-volcanic-warrens", kind: "boss", text: "Krutog, Lord of Kin" },
       { id: "act4-kedge-bay-mists", zone: "act4-kedge-bay", kind: "route", text: "Sail with Makoru; Dark Mists part 1 (Verisium Spikes)" },
       { id: "act4-journeys-end-hartlin", zone: "act4-journeys-end", kind: "boss", text: "Captain Hartlin" },
@@ -416,10 +418,10 @@ export const poe2LevelingActs = [
       },
       { id: "act4-prison-quest-reward", zone: "act4-abandoned-prison", kind: "reward", text: "Prison quest → Amber Amulet + L12 skill gem", optional: true, skipReason: "build-dependent gem", reward: { type: "skillGem", label: "Uncut Skill Gem (L12) + Amber Amulet" } },
       { id: "act4-confinement-prisoner", zone: "act4-solitary-confinement", kind: "boss", text: "The Prisoner", danger: "Regenerates — use the ballistas to stop it" },
-      { id: "act4-whakapanu-skillgem", zone: "act4-whakapanu-island", kind: "reward", text: "Great White One → L12 skill gem", optional: true, skipReason: "optional island", reward: { type: "skillGem", label: "Uncut Skill Gem (L12)" } },
-      { id: "act4-whakapanu-shark-fin", zone: "act4-whakapanu-island", kind: "reward", text: "Shark Fin → defensive buff choice", optional: true, skipReason: "optional island; buff values unverified", reward: { type: "buff", label: "Shark Fin buff (choice)", isChoice: true } },
+      { id: "act4-whakapanu-skillgem", zone: "act4-whakapanu-island", kind: "reward", text: "Great White One → L12 skill gem", reward: { type: "skillGem", label: "Uncut Skill Gem (L12)" } },
+      { id: "act4-whakapanu-shark-fin", zone: "act4-whakapanu-island", kind: "route", text: "Take the Shark Fin from the Great White One; Kaimana in Ngakanu wants it" },
       { id: "act4-whakapanu-supportgem", zone: "act4-whakapanu-island", kind: "reward", text: "Crabshell Cavern → support gem", optional: true, skipReason: "optional island", reward: { type: "supportGem", label: "Uncut Support Gem (L4)" } },
-      { id: "act4-caverns-diamora", zone: "act4-singing-caverns", kind: "reward", text: "Diamora, Song of Death → Siren Pearl amulet (free Matiki here)", optional: true, skipReason: "optional island", reward: { type: "item", label: "Siren Pearl amulet" } },
+      { id: "act4-caverns-diamora", zone: "act4-singing-caverns", kind: "reward", text: "Diamora, Song of Death → Siren Pearl amulet", optional: true, skipReason: "optional island", reward: { type: "item", label: "Siren Pearl amulet" } },
       { id: "act4-shrike-scourge", zone: "act4-shrike-island", kind: "boss", text: "Scourge of the Skies", reward: { type: "skillGem", label: "Uncut Skill Gem (L12) + Ruby Ring" } },
       { id: "act4-silent-hall-mana", zone: "act4-eye-of-hinekora", kind: "reward", text: "Navali's Rest", permanent: true, reward: { type: "mana", value: 5, label: "+5% Maximum Mana" } },
       {
@@ -433,13 +435,23 @@ export const poe2LevelingActs = [
           ],
         },
       },
-      { id: "act4-yama-passives", zone: "act4-halls-of-the-dead", kind: "reward", text: "Yama the White", permanent: true, reward: PASSIVES },
-      { id: "act4-ancestors-tattoo", zone: "act4-trial-of-the-ancestors", kind: "reward", text: "Trial of the Ancestors → Tattoo of Hinekora", optional: true, skipReason: "needs Matiki; not worth it for speed", reward: { type: "item", label: "Tattoo of Hinekora" } },
+      { id: "act4-halls-yama", zone: "act4-halls-of-the-dead", kind: "boss", text: "Yama the White → Silver Coin; take the portal to the Trial of the Ancestors" },
+      { id: "act4-yama-passives", zone: "act4-trial-of-the-ancestors", kind: "reward", text: "Navali: Book of Specialisation (hand in the Silver Coin)", permanent: true, reward: PASSIVES },
+      { id: "act4-ancestors-tattoo", zone: "act4-trial-of-the-ancestors", kind: "reward", text: "Navali: Tattoo of Hinekora", reward: { type: "item", label: "Tattoo of Hinekora" } },
       { id: "act4-arastas-torvian", zone: "act4-arastas", kind: "boss", text: "Torvian, Hand of the Saviour" },
       { id: "act4-arastas-golden-bells", zone: "act4-arastas", kind: "reward", text: "Golden Bells", reward: { type: "item", label: "3 Regal + 3 Exalted Orbs" } },
       { id: "act4-excavation-benedictus", zone: "act4-the-excavation", kind: "boss", text: "Benedictus, First Herald of Utopia" },
       { id: "act4-ngakanu-route", zone: "act4-ngakanu", kind: "route", text: "Sail to Ngakanu, on to the Heart of the Tribe" },
-      { id: "act4-ngakanu-tribal-medicine", zone: "act4-ngakanu", kind: "reward", text: "Tribal Medicine → Kaom's Lesson", optional: true, skipReason: "build-dependent", reward: { type: "item", label: "Kaom's Lesson" } },
+      {
+        id: "act4-ngakanu-tribal-medicine", zone: "act4-ngakanu", kind: "reward", text: "Tribal Medicine: give Kaimana the Shark Fin", permanent: true,
+        reward: {
+          type: "buff", label: "Karui Lesson (pick one, permanent)", isChoice: true, isIrreversible: true, missable: true,
+          choiceOptions: [
+            { label: "Kaom's Lesson: 30% increased Armour, Evasion and Energy Shield" },
+            { label: "Rakiata's Lesson: 15% of Armour applies to Elemental Damage, Deflection equal to 12% of Evasion, 12% faster Energy Shield Recharge start" },
+          ],
+        },
+      },
       { id: "act4-heart-tavakai", zone: "act4-heart-of-the-tribe", kind: "boss", text: "Tavakai, the Chieftain" },
     ],
   },
