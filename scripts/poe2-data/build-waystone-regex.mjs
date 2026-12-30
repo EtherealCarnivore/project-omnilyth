@@ -18,6 +18,10 @@ import { findMin, findPattern, forms, template } from './pattern-lib.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'src/data/poe2/waystoneMods.json');
 const URL_MODS = 'https://repoe-fork.github.io/poe2/mods.min.json';
+// The patch the export was made from. repoe-fork publishes only its latest
+// export, so check its version.txt and "Export" commit before changing this.
+//   1.0.1: export of 2026-12-28 (client 1.0.1.2.2).
+const PATCH = '1.0.1';
 const args = process.argv.slice(2);
 const cache = args.includes('--cache') ? args[args.indexOf('--cache') + 1] : null;
 
@@ -93,7 +97,7 @@ if (problems.length) {
 if (!args.includes('--dry')) {
   const meta = {
     source: 'Game mod table via repoe-fork/poe2. Mod text (c) Grinding Gear Games.',
-    patch: '0.5.5',
+    patch: PATCH,
     generatedBy: 'scripts/poe2-data/build-waystone-regex.mjs — do not edit by hand',
     generatedAt: new Date().toISOString().slice(0, 10),
   };

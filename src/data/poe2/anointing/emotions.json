@@ -1,8 +1,9 @@
 {
   "_meta": {
     "source": "poe2db.tw/us/Liquid_Emotions",
-    "scrapedAt": "2026-10-27",
-    "provenance": "datamined, patch 0.5.5",
+    "scrapedAt": "2026-12-30",
+    "patch": "1.0.1",
+    "provenance": "datamined, patch 1.0.1",
     "count": 13
   },
   "emotions": [
