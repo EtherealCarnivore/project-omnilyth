@@ -63,7 +63,7 @@ function NotableCard({ recipe, showRecipe }) {
         )}
       </div>
       {recipe.effect && (
-        <p className="text-sm text-zinc-400 mt-2 leading-relaxed">{recipe.effect}</p>
+        <p className="text-sm text-zinc-400 mt-2 leading-relaxed whitespace-pre-line">{recipe.effect}</p>
       )}
     </div>
   );
@@ -171,8 +171,8 @@ export default function Poe2Anointing() {
       {mode === 'forward' ? <ForwardSearch /> : <ReverseSearch />}
 
       {/* Provenance */}
-      <p className="text-[11px] text-zinc-600 border-t border-white/5 pt-3">
-        {ALL_RECIPES.length} anoint recipes for patch 0.5.5 · data-mined from poe2db.tw on {ANOINT_META.scrapedAt}.
+      <p className="text-[11px] text-zinc-400 border-t border-white/5 pt-3">
+        {ALL_RECIPES.length} anoint recipes for patch {ANOINT_META.patch} · data-mined from poe2db.tw on {ANOINT_META.scrapedAt}.
         Includes the Potent emotions (Contempt, Ferocity, Melancholy).
       </p>
     </div>

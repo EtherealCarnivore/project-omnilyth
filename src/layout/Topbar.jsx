@@ -1,9 +1,9 @@
 /*
- * Topbar.jsx — The header bar containing league selector, price status, and support dropdown.
+ * Topbar.jsx — The header bar containing league selector and price status.
  *
- * Contains THREE separate components that each independently implement
+ * Contains TWO separate components that each independently implement
  * "close on outside click" via useRef + useEffect + document.addEventListener.
- * Yes, I copy-pasted it three times. No, I don't want to talk about it.
+ * Yes, I copy-pasted it. No, I don't want to talk about it.
  * In Java I'd extract a base class. Here they told me "composition over inheritance"
  * and then gave me no good way to compose this. Respect to frontend devs who
  * deal with this daily. I write market makers for a living and this dropdown
@@ -18,6 +18,7 @@ import { usePatchNotes } from '../contexts/PatchNotesContext';
 import { useRegexLibrary } from '../hooks/useRegexLibrary';
 import FeedbackButton from '../components/FeedbackButton';
 import GameSwitcher from '../components/GameSwitcher';
+import { useGame } from '../contexts/GameContext';
 
 const KIND_STYLES = {
   softcore:      { dot: 'bg-emerald-400',  text: 'text-emerald-300' },
@@ -296,70 +297,16 @@ function PriceStatusPopover({ loading, error, prices }) {
   );
 }
 
-function SupportDropdown() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative hidden sm:block">
-      <button
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex min-h-11 items-center gap-1.5 px-2 py-1 rounded-lg text-xs text-amber-500/70 hover:text-amber-400 hover:bg-amber-400/[0.06] transition-colors"
-        title="Support the project"
-      >
-        <svg aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-        </svg>
-        Support
-      </button>
-
-      {open && (
-        <div className="absolute top-full right-0 mt-1 w-52 py-2 rounded-xl bg-zinc-900/95 backdrop-blur-xl border border-white/[0.15] shadow-xl shadow-black/40 z-50">
-          <div className="px-3 pb-2 mb-1 border-b border-white/5">
-            <p className="text-[11px] text-zinc-500 leading-relaxed">Support links not yet available.</p>
-          </div>
-
-          {/* Buy Me a Coffee */}
-          <div className="flex items-center gap-2.5 px-3 py-2 opacity-40 cursor-not-allowed">
-            <svg className="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 8h1a4 4 0 010 8h-1M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8zm0-3h14" />
-            </svg>
-            <div>
-              <span className="text-sm text-zinc-300 block">Buy Me a Coffee</span>
-              <span className="text-[10px] text-zinc-500">Not yet available</span>
-            </div>
-          </div>
-
-          {/* Patreon */}
-          <div className="flex items-center gap-2.5 px-3 py-2 opacity-40 cursor-not-allowed">
-            <svg className="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M14.82 2.41c3.96 0 7.18 3.24 7.18 7.21 0 3.96-3.22 7.18-7.18 7.18-3.97 0-7.21-3.22-7.21-7.18 0-3.97 3.24-7.21 7.21-7.21zM2 21.6h3.5V2.41H2V21.6z" />
-            </svg>
-            <div>
-              <span className="text-sm text-zinc-300 block">Patreon</span>
-              <span className="text-[10px] text-zinc-500">Not yet available</span>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function Topbar({ onMenuClick, menuOpen = false }) {
   const location = useLocation();
   const { loading, prices, error, refresh } = usePricesContext();
   const { league, setLeague, leagues, leaguesLoading } = useLeague();
+  const { game } = useGame();
+  // League, price status, refresh and the patch-notes button only feed PoE 1
+  // tools: no PoE 2 tool reads a league or a price, and the patch-notes view
+  // lives in the PoE 1 guide overlay. In PoE 2 they would be controls that
+  // change nothing, so they are not rendered there.
+  const showLeagueAndPrices = game === 'poe1';
 
   const currentModule = modules.find(m =>
     m.route === location.pathname ||
@@ -387,6 +334,7 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
       </div>
 
       {/* Center: league selector */}
+      {showLeagueAndPrices && (
       <div className="flex items-center gap-2 min-w-0">
         <span className="text-xs text-zinc-500 hidden sm:inline">League</span>
         {leaguesLoading ? (
@@ -395,10 +343,11 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
           <LeagueSelector league={league} setLeague={setLeague} leagues={leagues} />
         )}
       </div>
+      )}
 
       {/* Right: status + refresh.
           At 375px the full control cluster (library + feedback + patch notes +
-          price status + refresh + support) cannot coexist with the game switcher
+          price status + refresh) cannot coexist with the game switcher
           and the league selector on one 56px row. Below sm: we keep the two that
           matter mid-session — feedback (bug reports happen on phones too) and the
           price status dot — and drop the rest. Library is reachable from the
@@ -406,9 +355,9 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         <div className="hidden sm:flex items-center"><LibraryButton /></div>
         <FeedbackButton />
-        <div className="hidden sm:flex items-center"><PatchNotesBadge /></div>
-        <PriceStatusPopover loading={loading} error={error} prices={prices} />
-        <button
+        {showLeagueAndPrices && <div className="hidden sm:flex items-center"><PatchNotesBadge /></div>}
+        {showLeagueAndPrices && <PriceStatusPopover loading={loading} error={error} prices={prices} />}
+        {showLeagueAndPrices && <button
           onClick={refresh}
           disabled={loading}
           className="hidden sm:inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04] transition-colors disabled:opacity-40"
@@ -419,9 +368,7 @@ export default function Topbar({ onMenuClick, menuOpen = false }) {
           <svg aria-hidden="true" className={`w-4 h-4 ${loading ? 'motion-safe:animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-        </button>
-        <span className="text-zinc-500 hidden sm:inline" aria-hidden="true">|</span>
-        <SupportDropdown />
+        </button>}
       </div>
     </header>
   );

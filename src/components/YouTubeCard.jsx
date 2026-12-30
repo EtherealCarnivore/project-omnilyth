@@ -65,7 +65,7 @@ function SidebarSlot({ creator, build }) {
   const newest = current.reduce((d, b) => (b.addedAt && b.addedAt > d ? b.addedAt : d), '');
   const fresh = !!newest && Date.now() - Date.parse(newest) < 7 * 24 * 60 * 60 * 1000;
   return (
-    <div className="border-b border-white/5 px-3 py-2 space-y-0.5">
+    <div className="border-t border-white/5 px-3 py-2 space-y-0.5">
       <div className="px-2 text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
         Creator builds
       </div>

@@ -36,7 +36,6 @@ import RequireAuth from './components/auth/RequireAuth';
 // Sidebar.jsx (via getModuleTree). Adding/removing a tool is a one-file
 // change in the registry — never hard-code a route here.
 import modules from './modules/registry';
-import GuideOverlay from './components/guides/GuideOverlay';
 
 // Clean up old v1/v2 layout toggle localStorage key (shipped v2, removed DesignContext)
 try { localStorage.removeItem('omnilyth_design_variant'); } catch {}
@@ -59,8 +58,6 @@ export default function App() {
         <LevelingPlanProvider>
         <PlaybookProvider>
         <PatchNotesProvider>
-          {/* Global guide overlay - toggle with G key */}
-          <GuideOverlay />
           <Routes>
             <Route element={<AppShell />}>
               {/* GameAwareIndex: PoE 1 mode renders HomePage; PoE 2 mode redirects to /poe2 */}

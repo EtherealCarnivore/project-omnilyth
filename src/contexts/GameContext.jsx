@@ -14,15 +14,18 @@
  * `game` flag didn't.
  */
 import { createContext, useContext, useState, useCallback } from 'react';
+import { DEFAULT_GAME, LEGACY_GAMES, isGameLegacy } from '../config/gameAvailability';
 
 const STORAGE_KEY = 'omnilyth_game_v1';
 const VALID_GAMES = ['poe1', 'poe2'];
-const DEFAULT_GAME = 'poe1';
 
+// A legacy game (src/config/gameAvailability.js) is never restored: every
+// visit starts in the default game. A stored legacy pick is left in storage
+// untouched, so it applies again if that game stops being legacy.
 function readPersistedGame() {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    return VALID_GAMES.includes(v) ? v : DEFAULT_GAME;
+    return VALID_GAMES.includes(v) && !isGameLegacy(v) ? v : DEFAULT_GAME;
   } catch {
     return DEFAULT_GAME;
   }
@@ -33,6 +36,8 @@ function readPersistedGame() {
 // picker stays hidden. Storage being disabled also counts as "chosen": we
 // can't persist a pick anyway, so nagging on every load would be worse.
 function hasStoredGame() {
+  // With a legacy game there is one real choice, so the picker has nothing to ask.
+  if (LEGACY_GAMES.length > 0) return true;
   try {
     return VALID_GAMES.includes(localStorage.getItem(STORAGE_KEY));
   } catch {
@@ -53,6 +58,8 @@ export function GameProvider({ children }) {
     setGameState(next);
     // Any explicit set is a choice — persist it AND mark the picker resolved.
     setHasChosen(true);
+    // Switching to a legacy game lasts for this visit only.
+    if (isGameLegacy(next)) return;
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {

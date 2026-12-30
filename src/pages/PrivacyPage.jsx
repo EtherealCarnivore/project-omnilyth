@@ -297,10 +297,10 @@ export default function PrivacyPage() {
             href="https://github.com/nodeca/pako"
           />
           <CreditRow
-            name="poe2-build-forge"
-            author="chesler410"
-            description="Gem and unique names for PoE 2 .build files."
-            href="https://github.com/chesler410/poe2-build-forge"
+            name="Path of Building (PoE 2)"
+            author="Path of Building Community"
+            description="Gem and unique names for PoE 2 .build files, and item mod data."
+            href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"
           />
         </LicenseSection>
 
