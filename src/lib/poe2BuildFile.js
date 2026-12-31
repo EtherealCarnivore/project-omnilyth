@@ -295,7 +295,7 @@ export function parseBuildFile(tree, text) {
   if (typeof doc.name !== 'string') warnings.push('The file has no "name"; the game requires one. One will be added on export.');
   if (doc.passives != null && !Array.isArray(doc.passives)) warnings.push('"passives" is not a list; it was ignored.');
   const noId = listOf(doc.passives).filter((e) => !entryId(e)).length;
-  if (noId) warnings.push(`${noId} passive ${noId === 1 ? 'entry has' : 'entries have'} no id; kept in the file but not shown.`);
+  if (noId) warnings.push(`${noId} passive ${noId === 1 ? 'entry has' : 'entries have'} no id, so ${noId === 1 ? "it isn't" : "they aren't"} shown and will be left out when you export.`);
 
   const stages = buildStages(doc);
   const view = passivesAt(tree, doc, stages[stages.length - 1].to);
@@ -375,6 +375,7 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
   for (const e of listOf(doc?.passives)) {
     const hash = tree.byStringId.get(entryId(e));
     const n = hash == null ? null : tree.nodes.get(hash);
+    if (!entryId(e)) continue; // names no passive (the planner's first 1.0 exports wrote {} for blank placeholders)
     if (!n) {
       passives.push(e); // not in this tree: keep exactly
       continue;

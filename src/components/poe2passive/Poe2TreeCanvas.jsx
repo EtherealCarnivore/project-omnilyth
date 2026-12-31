@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import useZoomPan from '../../hooks/useZoomPan';
-import { areaOf, displayNode, isRevealed } from '../../lib/poe2Tree/graph';
+import { areaOf, displayNode, isPlaceholder, isRevealed } from '../../lib/poe2Tree/graph';
 import { UNITS_PER_PX, borderFrame, classFrame, iconFrame, masteryFrame, ringFrame } from '../../lib/poe2Tree/art';
 
 const ZOOM = { min: 0.008, max: 0.6, step: 0.15, default: 0.03, fitPadding: 24 };
@@ -97,8 +97,9 @@ const Poe2TreeCanvas = forwardRef(function Poe2TreeCanvas(
         if (n.fx != null) mast.push(n);
         continue;
       }
-      // Nodes with no links (jewel-granted keystones, Sinister sockets) aren't on the tree.
-      if (!tree.adj.get(n.hash)?.length) continue;
+      // Nodes with no links (jewel-granted keystones, Sinister sockets) aren't on the tree,
+      // nor are the blank spots GGG keeps for unreleased passives.
+      if (!tree.adj.get(n.hash)?.length || isPlaceholder(n)) continue;
       const area = areaOf(n);
       if (area !== 'main' && area !== ctx.ascArea) continue;
       (area === 'main' ? list : ascNodes).push(n);

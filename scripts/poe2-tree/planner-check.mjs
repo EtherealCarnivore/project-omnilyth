@@ -527,6 +527,26 @@ console.log(`  ${placeholders.length} placeholder nodes unreachable for every co
   const passives = JSON.parse(serializeBuildFile(tree, state)).passives;
   ok(passives.length === 1 && passives.every((e) => typeof e === 'string' && tree.byStringId.has(e)), `link with a placeholder exports passives ${JSON.stringify(passives)}`);
   ok(!JSON.parse(serializeBuildFile(tree, { ...state, allocated: new Set([...state.allocated, ph]) })).passives.some((e) => !(typeof e === 'string' ? e : e?.id)), 'a placeholder in state is never written without an id');
+  // A file that already holds those `{}` entries says so on import and loses them on export.
+  const id = tree.nodes.get(real).i;
+  const p = parseBuildFile(tree, JSON.stringify({ name: 'x', ascendancy: tree.classes[ci].ascendancies[0].id, passives: [id, {}, { level_interval: [1, 10] }] }));
+  ok(p.warnings.some((w) => /2 passive entries have no id.*left out when you export/.test(w)), `id-less entries warned on import: ${p.warnings}`);
+  const re = JSON.parse(serializeBuildFile(tree, p, { doc: p.doc })).passives;
+  ok(JSON.stringify(re) === JSON.stringify([id]), `id-less entries dropped on export: ${JSON.stringify(re)}`);
+}
+{
+  // isAllocatable judges the base node, not the class's overridePairs swap.
+  // That is only safe while no swap turns a placeholder into a passive or back.
+  let bad = 0;
+  for (const cls of tree.classes) {
+    for (const o of [cls, ...cls.ascendancies.filter(Boolean)]) {
+      for (const [h, swap] of Object.entries(o.overrides || {})) {
+        const n = tree.nodes.get(Number(h));
+        if ((n && !n.i && !n.n) || !tree.overrides[swap]?.n) bad++; // a pair for a node the tree lacks never applies
+      }
+    }
+  }
+  ok(bad === 0, `${bad} overridePairs swap a placeholder for a passive or the other way`);
 }
 {
   // Options stay: a link with a parent and its id-less option keeps both and
