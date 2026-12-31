@@ -36,6 +36,12 @@ GITHUB_REPO = "EtherealCarnivore/project-omnilyth"
 binding = "ANALYTICS"
 dataset = "omnilyth_pageviews"
 
+# Short-link clicks (workers/shortener.js): code, country, mobile/desktop,
+# visit or link preview. No IP stored. Read by the statistics page at /s/?stats.
+[[analytics_engine_datasets]]
+binding = "SHORT_ANALYTICS"
+dataset = "omnilyth_shortlinks"
+
 # Link shortener store. Schema: workers/shortener.sql. The create page's
 # password is the secret SHORTENER_PASSWORD (`wrangler secret put`).
 [[d1_databases]]

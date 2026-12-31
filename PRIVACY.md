@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Effective Date:** February 21, 2026
-**Last Updated:** November 16, 2026
+**Last Updated:** December 30, 2026
 
 ## Our Commitment
 
@@ -52,6 +52,8 @@ When you open a page, your browser sends one small record to our own server (`ap
 - On the first page of a visit only: the name of the site that linked you here (e.g. `reddit.com`), or "direct". Only the site name is kept, never the address of the page you came from. If the link you followed carried a tag (an address ending in `?ref=`, for example the id of the YouTube video whose description linked here), that tag is kept too, and then removed from the address bar.
 
 When you follow a featured-creator or featured-build link (for example to YouTube or Mobalytics), one more record of the same kind is sent, naming which link it was, where on the page it sat and which featured build it belongs to. Nothing about you or your account on those sites is included.
+
+**Short links.** When you open an Omnilyth short link (an address starting `omnilyth.app/s/`), our server sends you on to its destination and records five things: which short link it was, your country as a two-letter code, whether the device was a phone or a computer, whether the request looked like a link-preview bot, and the hour of day on your clock with its difference from UTC (for example 14, UTC+2; the name of your time zone is not kept). The short link never loads the site, so the opt-out switch below, which is saved in your browser, cannot be read for it; Global Privacy Control and Do Not Track are honoured and then nothing is recorded.
 
 We store **no** IP address, cookie, user ID, session ID or browser fingerprint, so records can't be joined into one person's history. Records are kept in Cloudflare Analytics Engine for 90 days and are never shared or sold. We use them only to see which tools are used and which need work.
 
@@ -307,6 +309,8 @@ We respond to privacy inquiries within 7 days.
 3. Provide a one-click opt-out on the privacy page, and send nothing at all to browsers with Global Privacy Control or Do Not Track
 
 **December 2026 change:** section 4 now also records the referring site's name on the first page of a visit, and counts follows of featured-creator / featured-build links. Both use the same anonymous record, the same opt-out and the same GPC / Do Not Track rule; the referring site is kept as a bare site name, never a page address. From 10 December 2026 a visit's first record also keeps the link's `?ref=` tag when there is one, and link follows name the featured build they belong to.
+
+**30 December 2026 change:** section 4 now also covers Omnilyth short links (`omnilyth.app/s/`). Opening one records the link, your country, phone or computer, whether it looked like a preview bot, and the hour of day on your clock with its difference from UTC. It is the same kind of anonymous record, kept the same 90 days, with no IP address, cookie or identifier. The opt-out switch cannot apply to a redirect, so Global Privacy Control and Do Not Track are the way to turn it off.
 
 **If we ever collect anything beyond section 4, we will make it opt-in only.**
 

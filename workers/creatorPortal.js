@@ -179,7 +179,7 @@ function creatorFor(email, env) {
 // Featured-creator links counted as the creator's (see usePageAnalytics trackClick).
 const CREATOR_LINKS = ['yt-subscribe', 'yt-channel', 'yt-video', 'mob-guide', 'mob-profile', 'featured-build'];
 
-async function runSql(env, query) {
+export async function runSql(env, query) {
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, {
     method: 'POST',
     // Trimmed: a secret piped in from a shell can carry a trailing newline.

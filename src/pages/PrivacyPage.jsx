@@ -70,7 +70,7 @@ export default function PrivacyPage() {
       {/* Header */}
       <div className="space-y-3">
         <h1 className="text-3xl font-bold text-zinc-100">About, Privacy & Legal</h1>
-        <p className="text-sm text-zinc-500">Last Updated: November 16, 2026</p>
+        <p className="text-sm text-zinc-500">Last Updated: December 30, 2026</p>
       </div>
 
       {/* ═══ What Is Omnilyth ═══ */}
@@ -158,6 +158,16 @@ export default function PrivacyPage() {
             When you follow a featured-creator or featured-build link (for example to
             YouTube or Mobalytics), one more record of the same kind is sent, naming which
             link it was, where on the page it sat and which featured build it belongs to.
+          </p>
+          <p className="mt-2">
+            When you open an Omnilyth short link (an address starting{' '}
+            <code>omnilyth.app/s/</code>), our server sends you on to its destination and
+            records which short link it was, your country as two letters, whether the device
+            was a phone or a computer, whether the request looked like a link-preview bot,
+            and the hour of day on your clock with its difference from UTC (the name of
+            your time zone is not kept). A short link never loads this site, so the switch below can't be read for
+            it; Global Privacy Control and Do Not Track are honoured and then nothing is
+            recorded.
           </p>
           <p className="mt-2">
             No IP address, cookie, user ID, session ID or browser fingerprint is stored,
