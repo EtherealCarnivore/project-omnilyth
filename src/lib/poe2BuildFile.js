@@ -20,6 +20,9 @@
  * untagged entry is shared; only one listed solely under set 1 or set 2
  * belongs to that set. Counted this way every file checked stays within the
  * game's 25 weapon-set points. Repeats are kept on export.
+ * Entries with no id are kept as written but shape nothing; the one
+ * exception is an entry holding only a level range or weapon set, which
+ * names nothing and is dropped on export.
  *
  * Passive ids are the tree's string ids (`strength89`), not node hashes.
  * There is no class field: the class comes from `ascendancy`, or from the
@@ -86,6 +89,11 @@ export function lostChoices(tree, doc) {
 
 const entryId = (e) => (typeof e === 'string' ? e : e && typeof e === 'object' ? e.id : null);
 
+// An entry with no id and nothing but a level range or weapon set: no passive, no note,
+// so there is nothing to keep ({} is what the planner's first 1.0 exports wrote for blank placeholders).
+const EMPTY_KEYS = new Set(['level_interval', 'weapon_set']);
+const isEmptyEntry = (e) => Boolean(e) && typeof e === 'object' && !Array.isArray(e) && Object.keys(e).every((k) => EMPTY_KEYS.has(k));
+
 const LEVEL_CAP = 100;
 // Far above any real file (the largest seen is 53 KB);
 // beyond this a file can only be broken or built to hang the page.
@@ -119,7 +127,8 @@ const activeAt = (e, level) => {
  * end there.
  */
 export function buildStages(doc) {
-  const ranges = listOf(doc?.passives).filter((e) => e && typeof e === 'object' && e.level_interval != null).map(levelRange).filter(([from, to]) => from <= to); // a reversed range never applies
+  // Only entries that name a passive shape the plan; a level range alone changes no passive.
+  const ranges = listOf(doc?.passives).filter((e) => entryId(e) && typeof e === 'object' && e.level_interval != null).map(levelRange).filter(([from, to]) => from <= to); // a reversed range never applies
   const end = ranges.length ? Math.max(...ranges.map((r) => r[1])) : LEVEL_CAP;
   const starts = new Set([1]);
   for (const [from, to] of ranges) {
@@ -294,8 +303,11 @@ export function parseBuildFile(tree, text) {
   const warnings = [];
   if (typeof doc.name !== 'string') warnings.push('The file has no "name"; the game requires one. One will be added on export.');
   if (doc.passives != null && !Array.isArray(doc.passives)) warnings.push('"passives" is not a list; it was ignored.');
-  const noId = listOf(doc.passives).filter((e) => !entryId(e)).length;
-  if (noId) warnings.push(`${noId} passive ${noId === 1 ? 'entry has' : 'entries have'} no id, so ${noId === 1 ? "it isn't" : "they aren't"} shown and will be left out when you export.`);
+  const noId = listOf(doc.passives).filter((e) => !entryId(e));
+  const empty = noId.filter(isEmptyEntry).length;
+  const kept = noId.length - empty;
+  if (kept) warnings.push(`${kept} passive ${kept === 1 ? 'entry has' : 'entries have'} no id; kept in the file but not shown.`);
+  if (empty) warnings.push(`${empty} passive ${empty === 1 ? 'entry names' : 'entries name'} no passive and ${empty === 1 ? 'holds' : 'hold'} nothing else, so ${empty === 1 ? "it'll" : "they'll"} be left out when you export.`);
 
   const stages = buildStages(doc);
   const view = passivesAt(tree, doc, stages[stages.length - 1].to);
@@ -375,7 +387,7 @@ export function serializeBuildFile(tree, state, { doc = null, name = null, link 
   for (const e of listOf(doc?.passives)) {
     const hash = tree.byStringId.get(entryId(e));
     const n = hash == null ? null : tree.nodes.get(hash);
-    if (!entryId(e)) continue; // names no passive (the planner's first 1.0 exports wrote {} for blank placeholders)
+    if (isEmptyEntry(e)) continue;
     if (!n) {
       passives.push(e); // not in this tree: keep exactly
       continue;
