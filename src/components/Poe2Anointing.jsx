@@ -37,7 +37,7 @@ function EmotionSelect({ slot, value, onChange }) {
         {TIER_ORDER.map((tier) => (
           <optgroup key={tier} label={TIER_LABELS[tier]}>
             {EMOTIONS.filter((em) => em.tier === tier).map((em) => (
-              <option key={em.id} value={em.id}>{em.displayName}</option>
+              <option key={em.id} value={em.id}>{emotionName(em.id)}</option>
             ))}
           </optgroup>
         ))}
