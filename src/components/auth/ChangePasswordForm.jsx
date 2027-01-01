@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 
 export default function ChangePasswordForm({ forced = false, onDone }) {
   const { changePassword } = useAuth();
+  const [current, setCurrent] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [err, setErr] = useState('');
@@ -11,11 +12,12 @@ export default function ChangePasswordForm({ forced = false, onDone }) {
   async function submit(e) {
     e.preventDefault();
     setErr('');
+    if (!current) return setErr('Enter your current password.');
     if (pw.length < 12) return setErr('Password must be at least 12 characters.');
     if (pw !== pw2) return setErr('Passwords do not match.');
     setBusy(true);
     try {
-      await changePassword(pw);
+      await changePassword(current, pw);
       onDone?.();
     } catch (e2) {
       setErr(e2.message || 'Could not change password.');
@@ -36,6 +38,14 @@ export default function ChangePasswordForm({ forced = false, onDone }) {
           )}
         </div>
         <form onSubmit={submit} className="space-y-3">
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            placeholder={forced ? 'Temporary password' : 'Current password'}
+            className="w-full bg-zinc-950/60 border border-white/[0.10] rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-cyan-400/40"
+          />
           <input
             type="password"
             autoComplete="new-password"

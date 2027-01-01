@@ -9,7 +9,8 @@
     "url": "https://github.com/EtherealCarnivore/project-omnilyth.git"
   },
   "scripts": {
-    "dev": "vite --host",
+    "dev": "vite",
+    "dev:lan": "vite --host",
     "build": "vite build && node scripts/prerender-meta.js",
     "preview": "vite preview",
     "setup-hooks": "bash scripts/setup-hooks.sh",

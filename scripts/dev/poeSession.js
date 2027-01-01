@@ -159,6 +159,16 @@ export function poeSessionPlugin(env) {
           res.statusCode = 403;
           return res.end('local only');
         }
+        // Another website open in the same browser can also reach localhost.
+        // Only the dev app's own pages may use the session.
+        const site = req.headers['sec-fetch-site'];
+        const origin = req.headers.origin;
+        const foreign = (site && site !== 'same-origin' && site !== 'none')
+          || (origin && origin !== `http://${req.headers.host}`);
+        if (guarded && foreign) {
+          res.statusCode = 403;
+          return res.end('same-origin only');
+        }
         next();
       });
 

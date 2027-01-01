@@ -12,7 +12,7 @@
  *   PoE 1 — /api/leagues            (realm "pc", has category.current)
  *   PoE 2 — /api/trade2/data/leagues (realm "poe2", newest challenge league
  *           first, no category field)
- * The Worker's POE_ALLOWED '/api/trade' prefix already covers trade2.
+ * Both paths are listed in the Worker's POE_ALLOWED, which matches exactly.
  * The cache and active-league selection are per-game so a user hopping
  * between games doesn't clobber their PoE 1 league pick when they peek
  * at PoE 2.

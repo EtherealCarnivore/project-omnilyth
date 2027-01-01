@@ -35,8 +35,6 @@ const SHORT_HOST = 'omnilyth.app';
 
 const ALLOWED_ORIGINS = [
   'https://omnilyth.app',
-  'https://www.omnilyth.app',
-  'https://etherealcarnivore.github.io',
   'http://localhost:5173',
   'http://localhost:8888',
 ];
@@ -72,15 +70,14 @@ function checkRateLimit(route, ip) {
 // ─── CORS / helpers ────────────────────────────────────────────────────────
 
 function getOrigin(request) {
-  return request.headers.get('origin') || request.headers.get('referer') || '';
+  return request.headers.get('origin') || '';
 }
 
 // Dev / LAN allowance regex — matches localhost, loopback, and RFC 1918
-// private IPs on any port. Browsers send the real Origin header; non-browser
-// clients (curl, scripts) don't, and getOrigin() returns '' for missing →
-// rejected. Spoofing Origin from another browser is blocked by the response's
-// same-origin policy. Strictly additive to the prod allowlist above.
-const DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d+/;
+// private IPs on any port. This is a CORS setting, not access control: any
+// non-browser client can send whatever Origin it likes. It only decides which
+// pages a browser lets read the responses.
+const DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d+$/;
 
 function isOriginAllowed(origin) {
   // Exact match — `startsWith` would let "https://omnilyth.app.evil.com" pass.
@@ -89,8 +86,11 @@ function isOriginAllowed(origin) {
 }
 
 function corsHeaders(origin, methods = 'GET') {
+  // Never echo an origin that isn't on the list (e.g. on the 403 itself).
+  if (!isOriginAllowed(origin)) return {};
   return {
     'Access-Control-Allow-Origin': origin,
+    'Vary': 'Origin',
     'Access-Control-Allow-Methods': `${methods}, OPTIONS`,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
@@ -119,20 +119,55 @@ const NINJA_ALLOWED = [
   '/poe2/api/economy/exchange/current/overview',
   '/poe2/api/economy/stash/current/item/overview',
 ];
-const POE_ALLOWED = ['/api/leagues', '/api/trade'];
+const POE_ALLOWED = ['/api/leagues', '/api/trade2/data/leagues'];
 const WIKI_ALLOWED = ['/w/api.php'];
 
-async function proxyTo(targetUrl, origin) {
+/**
+ * Resolve a client-supplied path against an upstream and return the full URL,
+ * or null unless it stays on that host and its path is exactly one of
+ * `allowed`. The path is compared after URL parsing, so '..' segments (plain
+ * or percent-encoded) can't walk from an allowed prefix to another endpoint.
+ */
+export function upstreamUrl(base, value, allowed) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.includes('\\')) return null;
+  let url;
   try {
-    const res = await fetch(targetUrl, {
-      headers: { 'User-Agent': 'Omnilyth-Calculator/1.0' },
-      cf: { cacheTtl: 300, cacheEverything: true },
-    });
-    if (!res.ok) return jsonError(res.status, 'Upstream API error', origin);
-    const response = new Response(res.body, res);
-    response.headers.set('Access-Control-Allow-Origin', origin);
-    response.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    response.headers.set('Cache-Control', 'public, max-age=300');
+    url = new URL(value, base);
+  } catch {
+    return null;
+  }
+  if (url.origin !== base || !allowed.includes(url.pathname)) return null;
+  return url.toString();
+}
+
+const PROXY_TTL = 300;
+
+// Upstream answers are kept in the Worker's cache for PROXY_TTL seconds, keyed
+// by the upstream URL, so visitors share one upstream request (pathofexile.com
+// allows this Worker only a few per second). Only the content type is passed
+// on: upstream cookies and rate-limit headers stay here.
+async function proxyTo(targetUrl, origin, ctx) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(targetUrl, { method: 'GET' });
+  try {
+    let hit = cache ? await cache.match(cacheKey) : null;
+    if (!hit) {
+      const res = await fetch(targetUrl, { headers: { 'User-Agent': 'Omnilyth-Calculator/1.0' } });
+      if (!res.ok) return jsonError(res.status, 'Upstream API error', origin);
+      hit = new Response(res.body, {
+        headers: {
+          'Content-Type': res.headers.get('content-type') || 'application/json',
+          'Cache-Control': `public, max-age=${PROXY_TTL}`,
+        },
+      });
+      if (cache) {
+        const put = cache.put(cacheKey, hit.clone());
+        if (ctx && ctx.waitUntil) ctx.waitUntil(put);
+        else await put;
+      }
+    }
+    const response = new Response(hit.body, hit);
+    for (const [k, v] of Object.entries(corsHeaders(origin))) response.headers.set(k, v);
     return response;
   } catch {
     return jsonError(500, 'Internal server error', origin);
@@ -388,6 +423,11 @@ function sanitizeInput(str) {
             .trim();
 }
 
+// A zero-width space after '@' stops GitHub turning feedback text into a
+// mention that notifies someone from the token owner's account.
+const noMentions = (s) => s.replace(/@/g, '@\u200b');
+const MAX_META_CHARS = 300;
+
 function scoreIssueQuality(title, description, type) {
   let score = 0;
   const issues = [];
@@ -497,8 +537,8 @@ async function handleFeedback(request, env, origin) {
   const type = sanitizeInput(body.type);
   const title = sanitizeInput(body.title);
   const description = sanitizeInput(body.description);
-  const url = sanitizeInput(body.url);
-  const userAgent = sanitizeInput(body.userAgent);
+  const url = noMentions(sanitizeInput(body.url).slice(0, MAX_META_CHARS));
+  const userAgent = noMentions(sanitizeInput(body.userAgent).slice(0, MAX_META_CHARS));
 
   if (!type || !title || !description) {
     return jsonError(400, 'Missing required fields: type, title, description', origin, 'POST');
@@ -533,7 +573,7 @@ async function handleFeedback(request, env, origin) {
                : quality.quality === 'low' ? '❌' : '🚫';
 
   const issueBody = [
-    description,
+    noMentions(description),
     '',
     '---',
     '',
@@ -555,7 +595,7 @@ async function handleFeedback(request, env, origin) {
   const ghRes = await fetch(`https://api.github.com/repos/${GH_REPO}/issues`, {
     method: 'POST',
     headers: ghHeaders(token),
-    body: JSON.stringify({ title: `${emoji} ${title}`, body: issueBody, labels }),
+    body: JSON.stringify({ title: `${emoji} ${noMentions(title)}`, body: issueBody, labels }),
   });
 
   if (!ghRes.ok) {
@@ -686,7 +726,7 @@ async function handleBeacon(request, env, origin) {
 // ─── Main handler ──────────────────────────────────────────────────────────
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     // The creator portal is same-origin with its own login (Cloudflare Access),
     // so it skips the public CORS/origin rules and checks the Access token instead.
     const reqUrl = new URL(request.url);
@@ -766,20 +806,23 @@ export default {
 
     const ninjaPath = url.searchParams.get('path');
     if (ninjaPath) {
-      if (!NINJA_ALLOWED.some(a => ninjaPath.startsWith(a))) return jsonError(403, 'Path not allowed', origin);
-      return proxyTo(`https://poe.ninja${ninjaPath}`, origin);
+      const target = upstreamUrl('https://poe.ninja', ninjaPath, NINJA_ALLOWED);
+      if (!target) return jsonError(403, 'Path not allowed', origin);
+      return proxyTo(target, origin, ctx);
     }
 
     const poeEndpoint = url.searchParams.get('endpoint');
     if (poeEndpoint) {
-      if (!POE_ALLOWED.some(a => poeEndpoint.startsWith(a))) return jsonError(403, 'Endpoint not allowed', origin);
-      return proxyTo(`https://www.pathofexile.com${poeEndpoint}`, origin);
+      const target = upstreamUrl('https://www.pathofexile.com', poeEndpoint, POE_ALLOWED);
+      if (!target) return jsonError(403, 'Endpoint not allowed', origin);
+      return proxyTo(target, origin, ctx);
     }
 
     const wikiPath = url.searchParams.get('wiki');
     if (wikiPath) {
-      if (!WIKI_ALLOWED.some(a => wikiPath.startsWith(a))) return jsonError(403, 'Wiki path not allowed', origin);
-      return proxyTo(`https://www.poewiki.net${wikiPath}`, origin);
+      const target = upstreamUrl('https://www.poewiki.net', wikiPath, WIKI_ALLOWED);
+      if (!target) return jsonError(403, 'Wiki path not allowed', origin);
+      return proxyTo(target, origin, ctx);
     }
 
     return jsonError(400, 'Missing parameter (path, endpoint, wiki, pob, or notes)', origin);

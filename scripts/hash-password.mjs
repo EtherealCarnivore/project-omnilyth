@@ -4,7 +4,7 @@
 // any user) directly via `wrangler d1 execute` before the admin endpoint exists.
 //
 //   node scripts/hash-password.mjs "your-temp-password"
-//   -> pbkdf2$150000$<saltB64url>$<hashB64url>
+//   -> pbkdf2$100000$<saltB64url>$<hashB64url>
 //
 // Then:
 //   wrangler d1 execute omnilyth-auth --remote --command \
@@ -12,7 +12,7 @@
 
 import { webcrypto as crypto } from 'node:crypto';
 
-const PBKDF2_ITER = 150000; // keep in lockstep with workers/auth.js
+const PBKDF2_ITER = 100000; // keep in lockstep with workers/auth.js
 const enc = new TextEncoder();
 
 function b64url(bytes) {

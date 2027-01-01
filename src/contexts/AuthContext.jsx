@@ -66,12 +66,12 @@ export function AuthProvider({ children }) {
     return d;
   }, []);
 
-  const changePassword = useCallback(async (newPassword) => {
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
     if (!token) throw new Error('Not signed in');
     const res = await fetch(authUrl('change-password'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ newPassword }),
+      body: JSON.stringify({ currentPassword, newPassword }),
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || 'Could not change password');
