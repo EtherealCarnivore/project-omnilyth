@@ -134,6 +134,15 @@ for (const path of routes) {
   written++;
 }
 
+// Cloudflare Pages answers every path that has no file with /404.html and a
+// 404 status. Make that the app shell (noindex) so the router still runs:
+// unknown paths show the not-found page, and routes without a shell of their
+// own (/login, a build that was taken down) end up where the app sends them.
+writeFile(
+  join(DIST, '404.html'),
+  patchTemplate(resolveMeta('/404')),
+);
+
 writeFile(join(DIST, 'sitemap.xml'), buildSitemap());
 writeFile(join(DIST, 'robots.txt'), buildRobots());
 
