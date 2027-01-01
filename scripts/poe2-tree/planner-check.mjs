@@ -527,6 +527,42 @@ console.log(`  ${placeholders.length} placeholder nodes unreachable for every co
   const passives = JSON.parse(serializeBuildFile(tree, state)).passives;
   ok(passives.length === 1 && passives.every((e) => typeof e === 'string' && tree.byStringId.has(e)), `link with a placeholder exports passives ${JSON.stringify(passives)}`);
   ok(!JSON.parse(serializeBuildFile(tree, { ...state, allocated: new Set([...state.allocated, ph]) })).passives.some((e) => !(typeof e === 'string' ? e : e?.id)), 'a placeholder in state is never written without an id');
+  // A file that already holds those `{}` entries says so on import and loses them on export.
+  const id = tree.nodes.get(real).i;
+  const p = parseBuildFile(tree, JSON.stringify({ name: 'x', ascendancy: tree.classes[ci].ascendancies[0].id, passives: [id, {}, { level_interval: [1, 10] }] }));
+  ok(p.warnings.some((w) => /2 passive entries name no passive.*left out when you export/.test(w)) && !p.warnings.some((w) => /kept in the file/.test(w)), `empty entries warned on import: ${p.warnings}`);
+  const re = JSON.parse(serializeBuildFile(tree, p, { doc: p.doc })).passives;
+  ok(JSON.stringify(re) === JSON.stringify([id]), `empty entries dropped on export: ${JSON.stringify(re)}`);
+  ok(p.stages.length === 1 && p.stages[0].to === 100, `an empty entry's level range shapes no stage: ${JSON.stringify(p.stages)}`);
+
+  // An entry with no id but something of the user's in it, or one that isn't an object, stays exactly.
+  const note = { additional_text: 'Respec here at 40', level_interval: [40, 40] };
+  const kept = { name: 'x', ascendancy: tree.classes[ci].ascendancies[0].id, passives: [id, note, 123, null, []] };
+  const pk = parseBuildFile(tree, JSON.stringify(kept));
+  ok(pk.warnings.some((w) => /^4 passive entries have no id; kept in the file/.test(w)) && !pk.warnings.some((w) => /left out when you export/.test(w)), `kept id-less entries warned on import: ${pk.warnings}`);
+  ok(JSON.stringify(JSON.parse(serializeBuildFile(tree, pk, { doc: pk.doc }))) === JSON.stringify(kept), 'id-less entries with content are written back as they were');
+  ok(pk.stages.length === 1, `a kept id-less entry shapes no stage: ${JSON.stringify(pk.stages)}`);
+
+  // Removing a passive whose range an id-less entry would have split: it goes entirely.
+  const next = (tree.adj.get(real) || []).find((h) => h !== tree.classes[ci].start && tree.nodes.get(h).i && !tree.nodes.get(h).a && tree.nodes.get(h).t !== 'start');
+  const split = parseBuildFile(tree, JSON.stringify({ name: 'x', ascendancy: kept.ascendancy, passives: [id, { id: tree.nodes.get(next).i, level_interval: [1, 100] }, { level_interval: [1, 40] }] }));
+  const gone = new Set([...split.allocated].filter((h) => h !== next));
+  const out = JSON.parse(serializeBuildFile(tree, { ...split, allocated: gone }, { doc: split.doc })).passives;
+  ok(JSON.stringify(out) === JSON.stringify([id]), `a removed passive leaves no stub behind an id-less range: ${JSON.stringify(out)}`);
+}
+{
+  // isAllocatable judges the base node, not the class's overridePairs swap.
+  // That is only safe while no swap turns a placeholder into a passive or back.
+  let bad = 0;
+  for (const cls of tree.classes) {
+    for (const o of [cls, ...cls.ascendancies.filter(Boolean)]) {
+      for (const [h, swap] of Object.entries(o.overrides || {})) {
+        const n = tree.nodes.get(Number(h));
+        if ((n && !n.i && !n.n) || !tree.overrides[swap]?.n) bad++; // a pair for a node the tree lacks never applies
+      }
+    }
+  }
+  ok(bad === 0, `${bad} overridePairs swap a placeholder for a passive or the other way`);
 }
 {
   // Options stay: a link with a parent and its id-less option keeps both and

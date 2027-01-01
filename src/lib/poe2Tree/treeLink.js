@@ -186,7 +186,7 @@ export function codeToState(tree, decoded) {
       else warnings.push(`Ignored an attribute choice on ${n.n || hash}.`);
     }
   }
-  if (unknown) warnings.push(`${unknown} node${unknown === 1 ? '' : 's'} in this link ${unknown === 1 ? "isn't" : "aren't"} in the ${tree.version} tree and ${unknown === 1 ? 'was' : 'were'} skipped.`);
+  if (unknown) warnings.push(`${unknown} passive${unknown === 1 ? " isn't" : "s aren't"} in the ${tree.version} tree and ${unknown === 1 ? 'was' : 'were'} skipped.`);
   return { classIndex: decoded.classIndex, ascIndex, allocated, weaponSets, attributes, warnings };
 }
 
