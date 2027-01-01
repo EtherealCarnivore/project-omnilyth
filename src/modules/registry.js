@@ -167,8 +167,8 @@ const modules = [
     icon: 'item',
     component: lazy(() => import('../pages/ItemRegexPage')),
   },
-  // navGroup / navTitle: the PoE 2 sidebar lists these three under one "Regex"
-  // heading, by their short names.
+  // navGroup / navTitle: the PoE 2 sidebar lists these three and the Regex
+  // Library under one "Regex" heading, by their short names.
   {
     id: 'waystone-regex-poe2',
     games: ['poe2'],
@@ -471,6 +471,8 @@ const modules = [
     id: 'regex-library',
     games: ['poe1', 'poe2'],
     title: 'Regex Library',
+    navGroup: 'Regex',
+    navTitle: 'Library',
     description: 'Suggested PoE 2 searches, plus your saved patterns from all tools',
     category: 'Regex Library',
     subcategory: 'Saved Patterns',
