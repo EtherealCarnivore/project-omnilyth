@@ -48,7 +48,7 @@ export function generateNumberRegex(number, optimize) {
       if (d1 === "9") {
         return `([2-9]..|19[${d2}-9])`;
       }
-      return `[12]([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9].)`;
+      return `([2-9]..|1([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9].))`;
     }
   }
   if (quant > 100) {
@@ -61,7 +61,7 @@ export function generateNumberRegex(number, optimize) {
     } else if (str[2] === "0") {
       return `(1[${d1}-9].|[2-9]..)`;
     } else if (str[1] === "0") {
-      return `(\\d0[${d2}-9]|\\d[1-9].)`;
+      return `(10[${d2}-9]|1[1-9].|[2-9]..)`;
     } else if (str[1] === "9" && str[2] === "9") {
       return `(199|[2-9]..)`;
     } else {
@@ -448,6 +448,15 @@ function reverseNumber(pattern) {
   }
   for (let n = 1; n <= 500; n++) {
     if (opt(generateNumberRegex(String(n), true)) === pattern) return { value: n, optimized: true };
+  }
+  // Saved library regexes may hold the pre-fix shapes for N 101–109 and
+  // non-round 151–189 (those under-matched 200+); decode them to their N.
+  for (let n = 101; n <= 189; n++) {
+    const [d1, d2] = [String(n)[1], String(n)[2]];
+    const legacy = n < 110 ? `(\\d0[${d2}-9]|\\d[1-9].)`
+      : n >= 151 && d2 !== "0" && d1 !== "9" ? `[12]([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9].)`
+      : null;
+    if (legacy && opt(legacy) === pattern) return { value: n, optimized: false };
   }
   return null;
 }
