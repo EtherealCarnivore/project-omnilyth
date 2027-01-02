@@ -290,6 +290,7 @@ function GemChecklistItem({ gem, toggleObtained, disabled }) {
               className={`w-2 h-2 rounded-full ${
                 color === 'R' ? 'bg-red-400/60' :
                 color === 'G' ? 'bg-green-400/60' :
+                color === 'W' ? 'bg-zinc-200/60' :
                 'bg-blue-400/60'
               }`}
             />

@@ -286,6 +286,7 @@ function CompactGemItem({ gem, onToggle, disabled = false }) {
               className={`w-1.5 h-1.5 rounded-full ${
                 color === 'R' ? 'bg-red-400/70' :
                 color === 'G' ? 'bg-green-400/70' :
+                color === 'W' ? 'bg-zinc-200/70' :
                 'bg-blue-400/70'
               }`}
             />
