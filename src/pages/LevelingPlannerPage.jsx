@@ -32,7 +32,7 @@ const STARTER_TEMPLATES = {
     class: 'Witch',
     gems: ['Summon Raging Spirit', 'Minion Damage Support', 'Melee Physical Damage Support',
            'Melee Splash Support', 'Minion Speed Support', 'Elemental Damage with Attacks Support',
-           'Zombies', 'Raise Spectre', 'Desecrate', 'Flesh Offering', 'Haste', 'Clarity'],
+           'Raise Zombie', 'Raise Spectre', 'Desecrate', 'Flesh Offering', 'Haste', 'Clarity'],
   },
   'lightning-arrow': {
     name: 'Lightning Arrow Deadeye',
