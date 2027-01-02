@@ -6,6 +6,11 @@
  * Build: Lightning Arrow Deadeye — SSF League Start
  * Conditions: Fresh league start, no twink gear, no trade, campaign-only resources
  * Credit: All speedrunning knowledge extracted from TytyKiller's stream/VOD
+ *
+ * 2026-12-04 — gem names in acts[].gems / powerSpikes[].gems aligned to the exact keys of
+ * gemAvailability.js (Frostblink, Manaforged Arrows / Lifetap / Returning Projectiles /
+ * Mirage Archer / Momentum / Lesser Multiple Projectiles Support); passive nodes moved to
+ * action 'keystone'; source: repo gem data; patch 3.30.0b
  */
 
 export const lightningArrowRangerPlaybook = {
@@ -88,7 +93,7 @@ export const lightningArrowRangerPlaybook = {
       spike: 'Primal Spirit passive',
       impact: 'Solves early mana problems, enables Shield Charge + Frost Blink usage',
       gear: [],
-      gems: ['Frost Blink', 'Shield Charge', 'Shrapnel Ballista'],
+      gems: ['Frostblink', 'Shield Charge', 'Shrapnel Ballista'],
       videoTimestamp: '00:04:06'
     },
     {
@@ -96,7 +101,7 @@ export const lightningArrowRangerPlaybook = {
       spike: 'Lightning Arrow online',
       impact: 'Primary skill available — massive clear improvement over Galvanic Arrow',
       gear: ['Short bow with links'],
-      gems: ['Lightning Arrow', 'Mana Forged Arrows'],
+      gems: ['Lightning Arrow', 'Manaforged Arrows Support'],
       videoTimestamp: '00:13:06'
     },
     {
@@ -128,7 +133,7 @@ export const lightningArrowRangerPlaybook = {
       spike: 'Mana Forged Arrows setup',
       impact: 'Sets up automatic trigger for secondary skills — major QoL and damage',
       gear: [],
-      gems: ['Mana Forged Arrows'],
+      gems: ['Manaforged Arrows Support'],
       videoTimestamp: null
     },
     {
@@ -144,7 +149,7 @@ export const lightningArrowRangerPlaybook = {
       spike: 'Life Tap on main links',
       impact: 'Enables constant Mana Forged Arrows triggering — huge damage multiplier',
       gear: [],
-      gems: ['Life Tap'],
+      gems: ['Lifetap Support'],
       videoTimestamp: '02:24:49'
     },
     {
@@ -203,10 +208,10 @@ export const lightningArrowRangerPlaybook = {
 
       gems: [
         { level: 1, action: 'start', gems: ['Galvanic Arrow'], links: ['Galvanic Arrow'] },
-        { level: 8, action: 'add', gems: ['Shrapnel Ballista', "Sniper's Mark", 'Mirage Archer'], links: ['Galvanic Arrow', 'Mirage Archer'] },
-        { level: 8, action: 'add', gems: ['Frost Blink', 'Shield Charge'], links: ['Buy from vendor — Primal Spirit enables mana'] },
-        { level: 12, action: 'switch', gems: ['Lightning Arrow', 'Mana Forged Arrows'], links: ['Lightning Arrow'] },
-        { level: 12, action: 'prepare', gems: ['LMP'], links: ['Buy from vendor for later'] }
+        { level: 8, action: 'add', gems: ['Shrapnel Ballista', "Sniper's Mark", 'Mirage Archer Support'], links: ['Galvanic Arrow', 'Mirage Archer'] },
+        { level: 8, action: 'add', gems: ['Frostblink', 'Shield Charge'], links: ['Buy from vendor — Primal Spirit enables mana'] },
+        { level: 12, action: 'switch', gems: ['Lightning Arrow', 'Manaforged Arrows Support'], links: ['Lightning Arrow'] },
+        { level: 12, action: 'prepare', gems: ['Lesser Multiple Projectiles Support'], links: ['Buy from vendor for later'] }
       ],
 
       gear: [
@@ -327,9 +332,9 @@ export const lightningArrowRangerPlaybook = {
 
       gems: [
         { level: 12, action: 'switch', gems: ['Lightning Arrow'], links: ['Lightning Arrow', 'LMP', 'Mirage Archer'] },
-        { level: 15, action: 'add', gems: ['Aspect of the Lynx'], links: ['Passive node'] },
-        { level: 18, action: 'add', gems: ['Precise Technique'], links: ['MUST socket for bosses — 40% more damage'] },
-        { level: 12, action: 'add', gems: ['Faster Attacks', 'Momentum'], links: ['Shield Charge', 'Momentum', 'Faster Attacks'] }
+        { level: 15, action: 'keystone', gems: ['Aspect of the Lynx'], links: ['Passive node'] },
+        { level: 18, action: 'keystone', gems: ['Precise Technique'], links: ['MUST allocate for bosses — 40% more damage'] },
+        { level: 12, action: 'add', gems: ['Faster Attacks', 'Momentum Support'], links: ['Shield Charge', 'Momentum', 'Faster Attacks'] }
       ],
 
       gear: [
@@ -418,7 +423,7 @@ export const lightningArrowRangerPlaybook = {
       gems: [
         { level: 24, action: 'add', gems: ['Haste'], links: ['Aura — equip immediately'] },
         { level: 24, action: 'add', gems: ['Anger'], links: ['Aura — weapon swap or off-slots'] },
-        { level: 18, action: 'switch', gems: ['Lightning Arrow', 'LMP', 'Mirage Archer'], links: ['Lightning Arrow', 'LMP', 'Mirage Archer'] }
+        { level: 18, action: 'switch', gems: ['Lightning Arrow', 'Lesser Multiple Projectiles Support', 'Mirage Archer Support'], links: ['Lightning Arrow', 'LMP', 'Mirage Archer'] }
       ],
 
       gear: [
@@ -612,7 +617,7 @@ export const lightningArrowRangerPlaybook = {
       ],
 
       gems: [
-        { level: 38, action: 'add', gems: ['Life Tap'], links: ['On main links — DO NOT FORGET. Massive DPS multiplier.'] },
+        { level: 38, action: 'add', gems: ['Lifetap Support'], links: ['On main links — DO NOT FORGET. Massive DPS multiplier.'] },
         { level: null, action: 'switch', gems: ['Flame Dash'], links: ['Replaces Frost Blink if found'] }
       ],
 
@@ -675,9 +680,9 @@ export const lightningArrowRangerPlaybook = {
       ],
 
       gems: [
-        { level: null, action: 'switch', gems: ['Return Projectiles'], links: ['On Lightning Arrow for clear'] },
+        { level: null, action: 'switch', gems: ['Returning Projectiles Support'], links: ['On Lightning Arrow for clear'] },
         { level: null, action: 'add', gems: ['Barrage Support'], links: ['For single target on bosses'] },
-        { level: null, action: 'add', gems: ['Mana Forged Arrows', 'Frenzy'], links: ['For charge generation'] }
+        { level: null, action: 'add', gems: ['Manaforged Arrows Support', 'Frenzy'], links: ['For charge generation'] }
       ],
 
       gear: [
@@ -742,7 +747,7 @@ export const lightningArrowRangerPlaybook = {
       ],
 
       gems: [
-        { level: null, action: 'switch', gems: ['Drop LMP after Endless Munitions'], links: ['LA', 'Return Projectiles', 'Mirage Archer', 'Life Tap'] }
+        { level: null, action: 'remove', gems: ['Lesser Multiple Projectiles Support'], links: ['Drop after Endless Munitions — keep Lightning Arrow + Returning Projectiles Support + Mirage Archer Support + Lifetap Support'] }
       ],
 
       gear: [
