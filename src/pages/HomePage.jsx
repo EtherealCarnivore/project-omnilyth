@@ -20,6 +20,7 @@ import YouTubeCard from '../components/YouTubeCard';
 import { usePinned } from '../contexts/PinnedContext';
 import { useLevelingMode } from '../contexts/LevelingModeContext';
 import { useGame } from '../contexts/GameContext';
+import { useAuth, canSeeModule } from '../contexts/AuthContext';
 import LEAGUE_CONFIG from '../config/leagueConfig';
 
 const CATEGORY_COLORS = {
@@ -205,7 +206,9 @@ function ModuleCard({ mod, pinned, onTogglePin }) {
 
 function CategoryHubCard({ hub }) {
   const { game } = useGame();
-  const toolCount = modulesForGame(game).filter(m => m.category === hub.name).length;
+  const { isAuthed, isAdmin } = useAuth();
+  const toolCount = modulesForGame(game)
+    .filter(m => m.category === hub.name && canSeeModule(m, { isAuthed, isAdmin })).length;
 
   return (
     <Link
@@ -246,8 +249,14 @@ export default function HomePage() {
   const { pinnedIds, togglePin, isPinned } = usePinned();
   const { isActive: isLevelingMode } = useLevelingMode();
   const { game } = useGame();
+  const { isAuthed, isAdmin } = useAuth();
 
-  const inGameModules = useMemo(() => modulesForGame(game), [game]);
+  // Same visibility rule as the sidebar: requiresAuth / adminOnly entries
+  // stay hidden (tiles, search, pins) until the visitor may see them.
+  const inGameModules = useMemo(
+    () => modulesForGame(game).filter(m => canSeeModule(m, { isAuthed, isAdmin })),
+    [game, isAuthed, isAdmin]
+  );
 
   // Pins from the other game silently drop out — they're still in the
   // localStorage list (so a return-to-PoE-1 visitor sees their PoE 1 pins),
