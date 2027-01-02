@@ -120,3 +120,27 @@ export function previewBuild(form, { slug, creator, profile, patch = '1.0', feat
     sourceUrl: null,
   };
 }
+
+/**
+ * Shorten text to at most `max` characters at a word boundary, ending with
+ * `mark` ("…" by default; '' for a field the user edits) when something was
+ * cut. When the last word break is in the first half (one very long word),
+ * or nothing would be left, the text is cut hard instead.
+ */
+export function cutAtWord(text, max, mark = '…') {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (s.length <= max) return s;
+  const limit = max - mark.length;
+  let room = s.slice(0, limit);
+  // Don't leave half of a surrogate pair (emoji) at a hard cut.
+  if (/[\uD800-\uDBFF]$/.test(room)) room = room.slice(0, -1);
+  let head = room;
+  if (s[limit] !== ' ') {
+    const space = room.lastIndexOf(' ');
+    if (space >= limit / 2) head = room.slice(0, space);
+  }
+  head = head.replace(/[\s,;:|/&+([{–—-]+$/, '');
+  if (!head) head = room.trim();
+  if (mark && /[.!?…]$/.test(head)) return head;
+  return `${head}${mark}`;
+}
