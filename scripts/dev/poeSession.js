@@ -181,12 +181,16 @@ export function poeSessionPlugin(env) {
         // routes: the path must not normalise onto somewhere else.
         if (/(^|\/)\.\.?(\/|$)|%2e|%2f|%5c|%25|\\/i.test(raw)) return deny(res, 400, 'bad path');
         if (!LOOPBACK.has(req.socket.remoteAddress)) return deny(res, 403, 'local only');
+        // A tunnel or reverse proxy on this machine (ngrok, cloudflared, Caddy)
+        // also connects from loopback; requests it forwards are not local.
+        if (req.headers['x-forwarded-for'] || req.headers.forwarded) return deny(res, 403, 'local only');
         const site = req.headers['sec-fetch-site'];
         // 'none' = typed into the address bar / bookmark; harmless for a GET.
         const sameSite = !site || site === 'same-origin' || (site === 'none' && req.method === 'GET');
         if (!sameSite) return deny(res, 403, 'same-origin only');
         const origin = req.headers.origin;
-        if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) {
+        const scheme = server.config.server.https ? 'https' : 'http';
+        if (origin && origin !== `${scheme}://${req.headers.host}`) {
           return deny(res, 403, 'same-origin only');
         }
         if (isTrade && !(req.method === 'POST' && /^\/api\/poe-trade\/search\/[^/?#]+(?:\?|$)/.test(req.url))) {
