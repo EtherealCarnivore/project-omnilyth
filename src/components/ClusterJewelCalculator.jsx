@@ -101,6 +101,7 @@ export default function ClusterJewelCalculator() {
       });
       setQuery('');
       setDropdownOpen(false);
+      setResults(null);
     },
     [disabledNotables, syncUrl]
   );
@@ -129,6 +130,7 @@ export default function ClusterJewelCalculator() {
         syncUrl(selectedNotables, next);
         return next;
       });
+      setResults(null);
     },
     [selectedNotables, syncUrl]
   );
