@@ -214,8 +214,6 @@ export default function AtlasDiffRenderer() {
     return { sprite: sn, x: rootPos.x - worldW / 2, y: rootPos.y - worldH / 2, width: worldW, height: worldH };
   }, [treeData]);
 
-  if (!treeData) return null;
-
   // Determine which nodes are "allocated" for display purposes (any node in the diff union)
   const allAllocated = useMemo(() => {
     if (!diffResult) return new Set();
@@ -225,6 +223,8 @@ export default function AtlasDiffRenderer() {
     for (const id of diffResult.matching) all.add(id);
     return all;
   }, [diffResult]);
+
+  if (!treeData) return null;
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-black" ref={containerRef}>
