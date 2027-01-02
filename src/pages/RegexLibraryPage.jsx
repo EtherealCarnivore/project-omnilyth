@@ -47,6 +47,7 @@ export default function RegexLibraryPage() {
   // Format date for display
   const formatDate = (timestamp) => {
     const date = new Date(timestamp);
+    if (!timestamp || Number.isNaN(date.getTime())) return '';
     return date.toLocaleString('en-US', {
       month: 'short',
       day: 'numeric',
