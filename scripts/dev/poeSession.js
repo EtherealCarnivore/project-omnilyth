@@ -163,6 +163,11 @@ export function poeSessionPlugin(env) {
         return res.end(JSON.stringify({ error: msg }));
       };
       server.middlewares.use((req, res, next) => {
+        // Browsers send origin-form request lines ("/path"). An absolute-form
+        // line ("http://host/path") is routed by connect on its un-normalised
+        // path while `new URL` below resolves its dot segments, so the two
+        // views could disagree; no page of the app needs one, refuse it.
+        if (!req.url.startsWith('/')) return deny(res, 400, 'bad request');
         // connect routes `use('/__dev/poe-session')` case-insensitively and
         // accepts absolute-form request lines; Vite's proxy matches the raw
         // url. Guard a request if either view of the path is guarded.
