@@ -47,6 +47,53 @@ function getEarliestAct(gem, className) {
 }
 
 /**
+ * Match quality of a gem name against the search term:
+ * 0 = exact name, 1 = name starts with term, 2 = any other fuzzy hit.
+ */
+function getMatchTier(name, term) {
+  const n = name.toLowerCase();
+  if (n === term) return 0;
+  if (n.startsWith(term)) return 1;
+  return 2;
+}
+
+/**
+ * Pure search pipeline behind useGemSearch: fuzzy match, class filter,
+ * sort, then cut to `limit`. Re-sorting ('name' / 'act') ranks exact and
+ * prefix name matches first so they can't fall past the limit.
+ */
+export function searchGems(fuse, gemArray, searchTerm, selectedClass = 'all', options = {}) {
+  const { limit = 50, sortBy = 'relevance' } = options;
+
+  if (!searchTerm || searchTerm.length < 2) {
+    // No search term - return all gems for selected class, sorted by name
+    return gemArray
+      .filter(gem => isGemAvailableForClass(gem, selectedClass))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, limit);
+  }
+
+  // Perform fuzzy search, then filter by class availability
+  const filtered = fuse.search(searchTerm)
+    .map(result => result.item)
+    .filter(gem => isGemAvailableForClass(gem, selectedClass));
+
+  // 'relevance' keeps Fuse.js order
+  if (sortBy !== 'name' && sortBy !== 'act') return filtered.slice(0, limit);
+
+  const term = searchTerm.trim().toLowerCase();
+  const tiebreak = sortBy === 'name'
+    ? (a, b) => a.name.localeCompare(b.name)
+    : (a, b) => getEarliestAct(a, selectedClass) - getEarliestAct(b, selectedClass);
+
+  return [...filtered]
+    .sort((a, b) =>
+      getMatchTier(a.name, term) - getMatchTier(b.name, term) || tiebreak(a, b)
+    )
+    .slice(0, limit);
+}
+
+/**
  * Custom hook for gem searching
  */
 export function useGemSearch(searchTerm, selectedClass = 'all', options = {}) {
@@ -66,42 +113,10 @@ export function useGemSearch(searchTerm, selectedClass = 'all', options = {}) {
   }, [gemArray]);
 
   // Perform search and filter
-  const results = useMemo(() => {
-    if (!searchTerm || searchTerm.length < 2) {
-      // No search term - return all gems for selected class
-      const filtered = gemArray.filter(gem =>
-        isGemAvailableForClass(gem, selectedClass)
-      );
-
-      // Sort by name by default when no search
-      return filtered
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .slice(0, limit);
-    }
-
-    // Perform fuzzy search
-    const searchResults = fuse.search(searchTerm);
-
-    // Filter by class availability
-    const filtered = searchResults
-      .map(result => result.item)
-      .filter(gem => isGemAvailableForClass(gem, selectedClass));
-
-    // Sort results
-    let sorted = filtered;
-    if (sortBy === 'name') {
-      sorted = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortBy === 'act') {
-      sorted = [...filtered].sort((a, b) => {
-        const actA = getEarliestAct(a, selectedClass);
-        const actB = getEarliestAct(b, selectedClass);
-        return actA - actB;
-      });
-    }
-    // 'relevance' keeps Fuse.js order
-
-    return sorted.slice(0, limit);
-  }, [searchTerm, selectedClass, sortBy, limit, fuse, gemArray]);
+  const results = useMemo(
+    () => searchGems(fuse, gemArray, searchTerm, selectedClass, { limit, sortBy }),
+    [searchTerm, selectedClass, sortBy, limit, fuse, gemArray]
+  );
 
   return {
     results,
