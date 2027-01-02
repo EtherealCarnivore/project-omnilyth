@@ -14,7 +14,7 @@
  * GameContext via apiPathPrefix(game). The Cloudflare Worker allowlist
  * permits both games' paths.
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ninjaUrl } from '../utils/proxyUrl';
 import { useGame, apiPathPrefix } from '../contexts/GameContext';
 
@@ -81,8 +81,17 @@ export function usePrices(league) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // Stale-response guard: every fetchPrices call takes a new id, and only the
+  // call holding the latest id may touch React state. A league/game switch (or
+  // a refresh) while a slower request is in flight would otherwise let the old
+  // reply land last and overwrite the new league's prices. A late reply may
+  // still write its OWN cache key — that data is correct for that key.
+  const requestIdRef = useRef(0);
+
   const fetchPrices = useCallback(async (force = false) => {
     if (!league) return;
+    const requestId = ++requestIdRef.current;
+    const isLatest = () => requestId === requestIdRef.current;
     const key = cacheKey(pathPrefix, league);
 
     // Serve from the 24h cache unless the caller explicitly forced a refresh.
@@ -169,18 +178,21 @@ export function usePrices(league) {
 
       await Promise.all([...currencyFetches, omenFetch]);
 
+      if (Object.keys(result).length > 0) writeCachedPrices(key, result);
+      if (!isLatest()) return;
+
       if (Object.keys(result).length === 0) {
         setError('Could not fetch prices. League may be unavailable.');
         setPrices(null);
       } else {
         setPrices(result);
-        writeCachedPrices(key, result);
       }
     } catch (e) {
+      if (!isLatest()) return;
       setError('Failed to fetch prices.');
       setPrices(null);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [league, pathPrefix]);
 
