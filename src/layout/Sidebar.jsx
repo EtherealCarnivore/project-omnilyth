@@ -9,6 +9,7 @@ import { usePinned } from '../contexts/PinnedContext';
 import { useLevelingMode } from '../contexts/LevelingModeContext';
 import { useGame } from '../contexts/GameContext';
 import { useAuth, canSeeModule } from '../contexts/AuthContext';
+import YouTubeCard from '../components/YouTubeCard';
 
 const CATEGORY_ROUTES = {
   'Crafting': '/crafting',
@@ -18,6 +19,9 @@ const CATEGORY_ROUTES = {
 };
 
 const PLANNED_FEATURES = ['Passive Planner', 'Stash Valuation', 'Seed Finder'];
+
+// A tool set this small is shown as one flat list: no category headers, no search.
+const FLAT_NAV_MAX = 10;
 
 function PinButton({ isPinned, onClick, label }) {
   return (
@@ -39,7 +43,7 @@ function PinButton({ isPinned, onClick, label }) {
   );
 }
 
-function SidebarLink({ mod, onClose, isPinned, onTogglePin }) {
+function SidebarLink({ mod, onClose, isPinned, onTogglePin, title = mod.title }) {
   if (mod.external) {
     return (
       <div className="group flex items-stretch">
@@ -119,7 +123,7 @@ function SidebarLink({ mod, onClose, isPinned, onTogglePin }) {
           }
         `}
       >
-        {mod.title}
+        {title}
       </NavLink>
       <PinButton isPinned={isPinned} onClick={onTogglePin} label={mod.title} />
     </div>
@@ -138,6 +142,26 @@ export default function Sidebar({ open, onClose }) {
     () => modulesForGame(game).filter(m => canSeeModule(m, { isAuthed, isAdmin })),
     [game, isAuthed, isAdmin]
   );
+
+  const flatNav = inGameModules.length <= FLAT_NAV_MAX;
+
+  // The flat list, with tools that share a `navGroup` gathered under one
+  // heading at the place of the first of them.
+  const flatItems = useMemo(() => {
+    const items = [];
+    const groups = new Map();
+    for (const mod of inGameModules) {
+      if (!mod.navGroup) {
+        items.push({ mod });
+      } else if (groups.has(mod.navGroup)) {
+        groups.get(mod.navGroup).push(mod);
+      } else {
+        groups.set(mod.navGroup, [mod]);
+        items.push({ group: mod.navGroup, mods: groups.get(mod.navGroup) });
+      }
+    }
+    return items;
+  }, [inGameModules]);
 
   // Hide requiresAuth entries from the grouped nav until signed in.
   const tree = useMemo(() => {
@@ -208,14 +232,14 @@ export default function Sidebar({ open, onClose }) {
       `}>
         {/* Brand text */}
         <div className="px-5 pt-5 pb-3">
-          <NavLink to="/" onClick={onClose} className="block">
+          <NavLink to={game === 'poe2' ? '/poe2' : '/'} onClick={onClose} className="block">
             <h1 className="text-lg font-bold text-zinc-100 tracking-tight">Project Omnilyth</h1>
-            <p className="text-[10px] uppercase tracking-widest text-zinc-400 mt-0.5">PoE Toolkit</p>
+            <p className="text-[10px] uppercase tracking-widest text-zinc-400 mt-0.5">{game === 'poe2' ? 'Path of Exile 2 Toolkit' : 'PoE Toolkit'}</p>
           </NavLink>
         </div>
 
         {/* Search */}
-        <div className="px-3 py-3">
+        {!flatNav && <div className="px-3 py-3">
           <div className="relative">
             <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
@@ -224,15 +248,15 @@ export default function Sidebar({ open, onClose }) {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search modules..."
-              aria-label="Search modules"
+              placeholder="Search tools..."
+              aria-label="Search tools"
               className="w-full min-h-11 bg-zinc-900/80 border border-white/[0.10] rounded-lg text-sm py-2 pl-9 pr-3 text-zinc-300 placeholder:text-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 focus:border-sky-400/30 transition-colors"
             />
           </div>
-        </div>
+        </div>}
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
+        <nav className={`flex-1 overflow-y-auto px-3 pb-3 space-y-1 ${flatNav ? 'pt-2' : ''}`}>
 
           {/* Pinned section */}
           {!filtered && pinnedModules.length > 0 && (
@@ -269,6 +293,50 @@ export default function Sidebar({ open, onClose }) {
                 />
               </div>
             ))
+          ) : flatNav ? (
+            flatItems.map(({ mod, group, mods }) => (
+              mod ? (
+                <SidebarLink
+                  key={mod.id}
+                  mod={mod}
+                  onClose={onClose}
+                  isPinned={isPinned(mod.id)}
+                  onTogglePin={() => togglePin(mod.id)}
+                />
+              ) : (
+                <div key={group}>
+                  <button
+                    onClick={() => toggleCategory(group)}
+                    aria-expanded={!isCategoryCollapsed(group)}
+                    aria-controls={`sidebar-group-${group}`}
+                    className="w-full min-h-11 flex items-center justify-between px-3 py-1.5 rounded-lg text-sm text-zinc-300 font-medium hover:text-zinc-100 hover:bg-white/[0.04] transition-colors"
+                  >
+                    {group}
+                    <svg
+                      aria-hidden="true"
+                      className={`w-3 h-3 text-zinc-500 transition-transform duration-200 ${isCategoryCollapsed(group) ? '' : 'rotate-90'}`}
+                      fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                  {!isCategoryCollapsed(group) && (
+                    <div id={`sidebar-group-${group}`} className="ml-3 pl-2 border-l border-white/[0.06]">
+                      {mods.map(m => (
+                        <SidebarLink
+                          key={m.id}
+                          mod={m}
+                          title={m.navTitle}
+                          onClose={onClose}
+                          isPinned={isPinned(m.id)}
+                          onTogglePin={() => togglePin(m.id)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            ))
           ) : (
             /* Grouped navigation */
             Object.entries(tree).map(([category, subcategories]) => (
@@ -292,7 +360,8 @@ export default function Sidebar({ open, onClose }) {
                 {!isCategoryCollapsed(category) && (
                   <div id={`sidebar-cat-${category}`}>
                     {/* Special Leveling Mode Entry Button */}
-                    {category === 'Leveling' && (game === 'poe2' || !isLevelingMode) && (
+                    {/* PoE 1 only: in PoE 2 it would repeat the Leveling Mode link below. */}
+                    {category === 'Leveling' && game === 'poe1' && !isLevelingMode && (
                       <div className="mb-2 ml-2">
                         <NavLink
                           to={game === 'poe2' ? '/poe2/leveling/mode' : '/leveling/mode'}
@@ -337,7 +406,7 @@ export default function Sidebar({ open, onClose }) {
                     ))}
 
                     {/* View all link to category overview page */}
-                    {CATEGORY_ROUTES[category] && (
+                    {game === 'poe1' && CATEGORY_ROUTES[category] && (
                       <NavLink
                         to={CATEGORY_ROUTES[category]}
                         onClick={onClose}
@@ -358,8 +427,8 @@ export default function Sidebar({ open, onClose }) {
             ))
           )}
 
-          {/* Planned Features */}
-          {!filtered && (
+          {/* Planned Features (a PoE 1 list) */}
+          {!filtered && game === 'poe1' && (
             <div className="pt-4 border-t border-white/5 mt-4">
               <div className="px-3 py-2 text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">
                 Planned Features
@@ -379,6 +448,9 @@ export default function Sidebar({ open, onClose }) {
             </div>
           )}
         </nav>
+
+        {/* Featured build + creator: on every page, below the tools */}
+        <YouTubeCard variant="sidebar" />
 
         {/* Footer */}
         <div className="border-t border-white/5 px-4 py-3 space-y-1">

@@ -167,21 +167,14 @@ const modules = [
     icon: 'item',
     component: lazy(() => import('../pages/ItemRegexPage')),
   },
-  {
-    id: 'item-regex-poe2',
-    games: ['poe2'],
-    title: 'Item Mod Regex',
-    description: 'Generate stash-search regex over the PoE 2 item mod pool',
-    category: 'Crafting',
-    subcategory: 'Item Search',
-    route: '/poe2/crafting/item-regex',
-    icon: 'item',
-    component: lazy(() => import('../pages/Poe2ItemRegexPage')),
-  },
+  // navGroup / navTitle: the PoE 2 sidebar lists these three and the Regex
+  // Library under one "Regex" heading, by their short names.
   {
     id: 'waystone-regex-poe2',
     games: ['poe2'],
     title: 'Waystone Mod Regex',
+    navGroup: 'Regex',
+    navTitle: 'Waystone',
     description: "PoE 2's equivalent of Map Mod Regex, scoped to the waystone mod pool",
     category: 'Atlas',
     subcategory: 'Maps',
@@ -190,9 +183,50 @@ const modules = [
     component: lazy(() => import('../pages/Poe2WaystoneRegexPage')),
   },
   {
+    id: 'item-regex-poe2',
+    games: ['poe2'],
+    title: 'Item Regex',
+    navGroup: 'Regex',
+    navTitle: 'Item',
+    description: 'Find PoE 2 gear by its mods, at vendors or in your stash',
+    category: 'Crafting',
+    subcategory: 'Item Search',
+    route: '/poe2/crafting/item-regex',
+    icon: 'item',
+    component: lazy(() => import('../pages/Poe2ItemRegexPage')),
+  },
+  {
+    id: 'tablet-regex-poe2',
+    games: ['poe2'],
+    title: 'Tablet Regex',
+    navGroup: 'Regex',
+    navTitle: 'Tablets',
+    description: 'Find Precursor Tablets in your stash by type and mods',
+    category: 'Atlas',
+    subcategory: 'Maps',
+    route: '/poe2/atlas/tablet-regex',
+    icon: 'map',
+    component: lazy(() => import('../pages/Poe2TabletRegexPage')),
+  },
+  {
+    // The free .build front door: load a .build or an official tree link,
+    // edit, export. Logic in src/lib/poe2Tree/* + poe2BuildFile.js, checked
+    // by scripts/poe2-tree/planner-check.mjs and tree-check.mjs.
+    id: 'passive-tree-poe2',
+    games: ['poe2'],
+    title: 'Passive Tree Planner',
+    description: 'Plan your PoE 2 passive tree; load and export .build files for free',
+    category: 'Build Planning',
+    subcategory: 'Passive Tree',
+    route: '/poe2/build/passive-tree',
+    icon: 'passive-tree',
+    fullWidth: true,
+    component: lazy(() => import('../pages/Poe2PassiveTreePage')),
+  },
+  {
     id: 'anointing-poe2',
     games: ['poe2'],
-    title: 'Liquid Emotion Anointing',
+    title: 'Amulet Anointing',
     description: 'Find the 3 Liquid Emotions for any passive tree notable',
     category: 'Build Planning',
     subcategory: 'Anointing',
@@ -201,21 +235,10 @@ const modules = [
     component: lazy(() => import('../pages/Poe2AnointingPage')),
   },
   {
-    id: 'vendor-regex-poe2',
-    games: ['poe2'],
-    title: 'Vendor Leveling Regex',
-    description: 'Vendor-window search patterns to find PoE 2 leveling gear',
-    category: 'Leveling',
-    subcategory: 'Vendors',
-    route: '/poe2/leveling/vendor-regex',
-    icon: 'vendor',
-    component: lazy(() => import('../pages/Poe2VendorRegexPage')),
-  },
-  {
     id: 'leveling-mode-poe2',
     games: ['poe2'],
     title: 'Leveling Mode',
-    description: 'Interactive PoE 2 campaign tracker — zones, objectives, permanent rewards',
+    description: 'Speedrun campaign route — steps, town visits, permanent bonuses',
     category: 'Leveling',
     subcategory: 'Guide',
     route: '/poe2/leveling/mode',
@@ -223,37 +246,30 @@ const modules = [
     component: lazy(() => import('../pages/Poe2LevelingModePage')),
   },
   {
-    // Phase 0 preview (2026-05-18). The .build format spec went public
-    // on 2026-05-16 (pathofexile.com/developer/docs/game) — Phase 4 in
-    // CLAUDE.md §0.5 is now unblocked. This route ships a working
-    // markup-tag renderer as the page hero today; validator + diagnostics
-    // + normalized download wire up at the 0.5 launch (2026-05-29).
-    // Phase 1 flip checklist lives in memory/project_build_file_lint_preview.md.
+    // Checks a .build file against GGG's published format, the passive tree and the gem list.
     id: 'build-file-lint-poe2',
     games: ['poe2'],
-    title: 'Build File Linter',
-    description: 'Validate and preview .build files for the PoE 2 build planner',
+    title: 'Build File Checker',
+    description: 'Check PoE 2 .build files: format, passives, gems and notes',
     category: 'Build Planning',
     subcategory: 'Build Files',
     route: '/poe2/build/file-lint',
     icon: 'item',
-    wip: true,
     component: lazy(() => import('../pages/Poe2BuildFileLintPage')),
   },
   {
-    // Phase 0 build-content surface (2026-05-18). Top-level "Builds"
+    // Top-level "Builds"
     // category per ui-architect call — curated content ≠ interactive
     // tooling, so it doesn't nest under Build Planning. The index lists
-    // featured builds (card grid); dynamicChildren wires the per-slug
+    // the creator's builds (card grid); dynamicChildren wires the per-slug
     // detail route under the same registry entry so the contract stays
-    // single-source. Phase 0 ships the GGG Shield Wall reference; real
-    // creator content lands at 0.5 launch (2026-05-29).
+    // single-source.
     id: 'builds-poe2',
     games: ['poe2'],
     title: 'Builds',
-    description: 'Curated PoE 2 builds with downloadable .build files',
+    description: 'PoE 2 builds with video walkthroughs and full guides',
     category: 'Builds',
-    subcategory: 'Featured',
+    subcategory: 'Creator builds',
     route: '/poe2/builds',
     icon: 'build',
     component: lazy(() => import('../pages/Poe2BuildsIndexPage')),
@@ -455,7 +471,9 @@ const modules = [
     id: 'regex-library',
     games: ['poe1', 'poe2'],
     title: 'Regex Library',
-    description: 'View and manage your saved regex patterns from all tools',
+    navGroup: 'Regex',
+    navTitle: 'Library',
+    description: 'Suggested PoE 2 searches, plus your saved patterns from all tools',
     category: 'Regex Library',
     subcategory: 'Saved Patterns',
     route: '/library',

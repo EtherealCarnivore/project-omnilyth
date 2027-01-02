@@ -16,6 +16,7 @@ import LeagueCountdown from '../components/LeagueCountdown';
 import LevelingModeEntryCard from '../components/LevelingModeEntryCard';
 import Poe2DiscoveryRibbon from '../components/Poe2DiscoveryRibbon';
 import HomeIntro from '../components/HomeIntro';
+import YouTubeCard from '../components/YouTubeCard';
 import { usePinned } from '../contexts/PinnedContext';
 import { useLevelingMode } from '../contexts/LevelingModeContext';
 import { useGame } from '../contexts/GameContext';
@@ -344,6 +345,9 @@ export default function HomePage() {
           <div className="border-t border-white/5" />
         </div>
       )}
+
+      {/* Featured creator — game-aware; hidden during search */}
+      {!search && <YouTubeCard variant="dashboard" />}
 
       {/* Search results or all tools by category */}
       {search ? (

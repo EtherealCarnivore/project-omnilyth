@@ -29,6 +29,15 @@ export const TIER_LABELS = {
   potent: 'Potent',
 };
 
+// The item's name in game is its tier in front of the emotion:
+// "Diluted Liquid Greed", "Liquid Paranoia", "Potent Liquid Contempt".
+const ITEM_PREFIX = {
+  diluted: 'Diluted Liquid',
+  standard: 'Liquid',
+  concentrated: 'Concentrated Liquid',
+  potent: 'Potent Liquid',
+};
+
 const emotionById = new Map(EMOTIONS.map((e) => [e.id, e]));
 
 // Ordered key — join in slot order, do NOT sort (order is meaningful).
@@ -37,8 +46,10 @@ for (const r of ALL_RECIPES) {
   forwardIndex.set(r.e.join('|'), r);
 }
 
+/** The full item name, as the stash and trade show it. */
 export function emotionName(id) {
-  return emotionById.get(id)?.displayName ?? id;
+  const emotion = emotionById.get(id);
+  return emotion ? `${ITEM_PREFIX[emotion.tier]} ${emotion.displayName}` : id;
 }
 
 // Forward: an ordered triple of emotion ids → the recipe, or null if the

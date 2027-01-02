@@ -13,7 +13,8 @@ import {
   clearAllPatterns,
   getStorageInfo,
   areCookiesEnabled,
-  migrateCookieDataToLocalStorage
+  migrateCookieDataToLocalStorage,
+  LIBRARY_CHANGED_EVENT
 } from '../utils/regexLibrary';
 
 export function useRegexLibrary() {
@@ -48,6 +49,8 @@ export function useRegexLibrary() {
     // Auto-migrate from cookies to localStorage on first load
     migrateCookieDataToLocalStorage();
     loadPatterns();
+    window.addEventListener(LIBRARY_CHANGED_EVENT, loadPatterns);
+    return () => window.removeEventListener(LIBRARY_CHANGED_EVENT, loadPatterns);
   }, [loadPatterns]);
 
   // Add a new pattern

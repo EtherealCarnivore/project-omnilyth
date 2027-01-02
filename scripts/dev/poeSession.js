@@ -150,8 +150,8 @@ export function poeSessionPlugin(env) {
     name: 'omnilyth-dev-poe-session',
     apply: 'serve',
     configureServer(server) {
-      // `npm run dev` listens on all interfaces (--host). The session endpoints
-      // and the cookie-carrying trade proxy answer this machine only.
+      // `npm run dev:lan` listens on all interfaces (--host). The session
+      // endpoints and the cookie-carrying trade proxy answer this machine only.
       // A loopback peer is not enough: a page from any other site open in the
       // same browser also connects from 127.0.0.1. So browser requests must
       // also come from the dev server's own origin (Sec-Fetch-Site / Origin),

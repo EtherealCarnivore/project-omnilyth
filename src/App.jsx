@@ -6,7 +6,7 @@
  * A Java HFT dev wrote this and yes, I miss public static void main(String[] args).
  * My order router has fewer nested layers than this component tree.
  */
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { GameProvider } from './contexts/GameContext';
 import { LeagueProvider } from './contexts/LeagueContext';
 import { PricesProvider } from './contexts/PricesContext';
@@ -36,7 +36,6 @@ import RequireAuth from './components/auth/RequireAuth';
 // Sidebar.jsx (via getModuleTree). Adding/removing a tool is a one-file
 // change in the registry — never hard-code a route here.
 import modules from './modules/registry';
-import GuideOverlay from './components/guides/GuideOverlay';
 
 // Clean up old v1/v2 layout toggle localStorage key (shipped v2, removed DesignContext)
 try { localStorage.removeItem('omnilyth_design_variant'); } catch {}
@@ -59,8 +58,6 @@ export default function App() {
         <LevelingPlanProvider>
         <PlaybookProvider>
         <PatchNotesProvider>
-          {/* Global guide overlay - toggle with G key */}
-          <GuideOverlay />
           <Routes>
             <Route element={<AppShell />}>
               {/* GameAwareIndex: PoE 1 mode renders HomePage; PoE 2 mode redirects to /poe2 */}
@@ -69,6 +66,8 @@ export default function App() {
               <Route path="/poe2" element={<Poe2HomePage />} />
               <Route path="/poe2/runes-of-aldur" element={<RunesOfAldurPage />} />
               {/* Category overview pages */}
+              {/* Merged into Item Regex 2026-12-10; keeps old links and bookmarks working. */}
+              <Route path="/poe2/leveling/vendor-regex" element={<Navigate to="/poe2/crafting/item-regex" replace />} />
               <Route path="/crafting" element={<CraftingOverviewPage />} />
               <Route path="/atlas" element={<AtlasOverviewPage />} />
               <Route path="/build" element={<BuildPlanningOverviewPage />} />

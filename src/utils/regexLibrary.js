@@ -8,6 +8,8 @@
  */
 
 const STORAGE_KEY = 'omnilyth_regex_library';
+// Fired after every write so other mounted useRegexLibrary hooks reload.
+export const LIBRARY_CHANGED_EVENT = 'omnilyth:regex-library-changed';
 const STORAGE_WARNING_THRESHOLD = 0.8; // Warn at 80% capacity
 const APPROXIMATE_MAX_SIZE = 5 * 1024 * 1024; // 5MB (conservative estimate)
 
@@ -66,6 +68,7 @@ export function saveRegexLibrary(library) {
     }
 
     localStorage.setItem(STORAGE_KEY, json);
+    window.dispatchEvent(new Event(LIBRARY_CHANGED_EVENT));
 
     return {
       success: true,

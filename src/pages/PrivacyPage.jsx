@@ -3,11 +3,29 @@
  * One page that covers everything: what this project is, what it isn't,
  * what data it touches, and who built the things it's built on.
  */
-import { useState } from 'react';
-import { browserBlocksAnalytics, isOptedOut, setOptedOut } from '../hooks/usePageAnalytics';
+import { useEffect, useRef, useState } from 'react';
+import { browserBlocksAnalytics, excludedByLink, isOptedOut, setOptedOut } from '../hooks/usePageAnalytics';
 
 function AnalyticsToggle() {
   const [optedOut, setState] = useState(isOptedOut);
+  const confirmRef = useRef(null);
+
+  // Arrived from the creator portal's "Don't count my visits" link.
+  useEffect(() => {
+    if (excludedByLink) confirmRef.current?.scrollIntoView({ block: 'center' });
+  }, []);
+
+  if (excludedByLink && optedOut) {
+    return (
+      <p ref={confirmRef} role="status" className="text-emerald-300">
+        Done. Your visits from this browser are no longer counted. Do the same on each
+        browser and device you use.{' '}
+        <button type="button" className="underline text-zinc-400 hover:text-zinc-200" onClick={() => { setOptedOut(false); setState(false); }}>
+          Undo
+        </button>
+      </p>
+    );
+  }
 
   if (browserBlocksAnalytics) {
     return (
@@ -52,7 +70,7 @@ export default function PrivacyPage() {
       {/* Header */}
       <div className="space-y-3">
         <h1 className="text-3xl font-bold text-zinc-100">About, Privacy & Legal</h1>
-        <p className="text-sm text-zinc-500">Last Updated: November 16, 2026</p>
+        <p className="text-sm text-zinc-500">Last Updated: December 30, 2026</p>
       </div>
 
       {/* ═══ What Is Omnilyth ═══ */}
@@ -127,7 +145,30 @@ export default function PrivacyPage() {
             <li>Which game mode was active (PoE 1 or PoE 2)</li>
             <li>Screen size class (mobile, tablet or desktop)</li>
             <li>Your country, as two letters, added by Cloudflare's network</li>
+            <li>
+              On the first page of a visit only: the name of the site that linked you here
+              (for example <code>reddit.com</code>), or "direct". Only the site name is kept,
+              never the address of the page you came from. If the link you followed carried a
+              tag (an address ending in <code>?ref=</code>, for example the id of the YouTube
+              video whose description linked here), that tag is kept too, and then removed
+              from the address bar.
+            </li>
           </ul>
+          <p className="mt-2">
+            When you follow a featured-creator or featured-build link (for example to
+            YouTube or Mobalytics), one more record of the same kind is sent, naming which
+            link it was, where on the page it sat and which featured build it belongs to.
+          </p>
+          <p className="mt-2">
+            When you open an Omnilyth short link (an address starting{' '}
+            <code>omnilyth.app/s/</code>), our server sends you on to its destination and
+            records which short link it was, your country as two letters, whether the device
+            was a phone or a computer, whether the request looked like a link-preview bot,
+            and the hour of day on your clock with its difference from UTC (the name of
+            your time zone is not kept). A short link never loads this site, so the switch below can't be read for
+            it; Global Privacy Control and Do Not Track are honoured and then nothing is
+            recorded.
+          </p>
           <p className="mt-2">
             No IP address, cookie, user ID, session ID or browser fingerprint is stored,
             and records can't be joined into a history of one person. Statistics are kept
@@ -175,7 +216,7 @@ export default function PrivacyPage() {
           <p>Some tools fetch publicly available data from external services:</p>
           <ul className="list-disc list-inside space-y-1 ml-4">
             <li><strong>poe.ninja</strong> — Public item price data (no user info sent)</li>
-            <li><strong>web.poecdn.com</strong> — Official GGG CDN for gem/item icons</li>
+            <li><strong>web.poecdn.com</strong> — Official GGG CDN for gem/item icons and PoE 2 passive tree art (loaded directly by your browser)</li>
             <li><strong>poewiki.net</strong> — Patch notes via MediaWiki API</li>
             <li><strong>pathofexile.com</strong> — Trade search links (opened in your browser)</li>
           </ul>
@@ -264,6 +305,12 @@ export default function PrivacyPage() {
             name="Pako"
             description="zlib compression for atlas tree URL sharing."
             href="https://github.com/nodeca/pako"
+          />
+          <CreditRow
+            name="Path of Building (PoE 2)"
+            author="Path of Building Community"
+            description="Gem and unique names for PoE 2 .build files, and item mod data."
+            href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"
           />
         </LicenseSection>
 

@@ -1,0 +1,460 @@
+{
+  "creator": "iva",
+  "builds": [
+    {
+      "slug": "iva-stormweaver-spark-coc-comet",
+      "title": "Stormweaver Spark CoC Comet",
+      "subtitle": "Iva's Stormweaver Sorceress",
+      "featured": false,
+      "addedAt": "2026-12-09",
+      "updatedAt": "2026-12-10",
+      "videoId": "KDogQoTI3yY",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/1b820cf0-b4a5-4aff-ac9f-837615e59f27?weaponSet=set1&ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C3afeb2e9-5f5b-4b1d-8c3b-964ffe936f23"
+        }
+      ],
+      "ascendancy": "Stormweaver (Sorceress)",
+      "primarySkill": "Spark · Cast on Critical · Comet",
+      "patch": "0.5",
+      "staleAfter": "2026-12-11",
+      "lastVerifiedPatch": "0.5",
+      "summary": [
+        "A Stormweaver Sorceress that uses Spark to land critical strikes and Cast on Critical to trigger Comet.",
+        "The video walks through the build; the Mobalytics guide has the gear, passive tree and gem setup!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "stormweaver",
+        "spark",
+        "coc",
+        "comet",
+        "sorceress",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe2-0-5-gemling-spark-coc-comet-aldur-s-saga-15",
+      "title": "PoE2 0.5 Gemling Spark COC COMET - Aldur's Saga 15x MOD GRAND Expedit",
+      "subtitle": null,
+      "featured": false,
+      "addedAt": "2026-12-10",
+      "updatedAt": "2026-12-10",
+      "videoId": "UgQrlwV9rUo",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/ab1d5e36-ef6e-46fc-84a0-283dfcb7f7a0"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "0.5",
+      "staleAfter": "2026-12-11",
+      "lastVerifiedPatch": "0.5",
+      "summary": [
+        "Blink setup is pretty good and also very fast for expeditions Got it pretty much unkillable ofc you can sometimes die to Headhunter teleporting you in degen or bombs",
+        "Current setup blink has 1.03 second CD which is enough and you don't need more Enfeeble + Temporal chains is VERY VERY solid for expeditions it will prevent a lot of 1shots Make sure you have CHILL immune source since it's very important for this build Also you can get the 40% LESS MS penalty i am just too lazy and dont really care about it",
+        "Compared to the non blink versions IT'S VERY fast to get rumors and run maps you also can just run the NON aldur expeditions with T16 and look for amor/weapon nodes for 2-3 socketed bases some of them sell for 200+ divines"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe2",
+        "gemling",
+        "spark",
+        "coc",
+        "comet",
+        "aldur",
+        "saga",
+        "15x",
+        "mod",
+        "grand",
+        "expedit",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-iva-s-pyromantic-pact-mana-stack-infernalist-1-0",
+      "title": "Iva's Pyromantic Pact Mana Stack Infernalist 1.0",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-11",
+      "updatedAt": "2026-12-11",
+      "videoId": null,
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Don't play traps or spin 2 win, play infernalist!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "iva",
+        "pyromantic",
+        "pact",
+        "mana",
+        "stack",
+        "infernalist"
+      ]
+    },
+    {
+      "slug": "iva-poe-1-0-infernalist-arc-comet-pyromantic-pact-ma",
+      "title": "PoE 1.0 Infernalist Arc/Comet - Pyromantic Pact Mana stacker - FULL SC",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-14",
+      "updatedAt": "2026-12-14",
+      "videoId": "t5DyNwcXynY",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Pyromantic pact is looking pretty good!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "infernalist",
+        "arc",
+        "comet",
+        "pyromantic",
+        "pact",
+        "mana",
+        "stacker",
+        "full",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-infernalist-comet-pyromantic-pact-mana",
+      "title": "PoE 2 1.0 Infernalist Comet - Pyromantic Pact Mana stacker - Arc FULL",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-16",
+      "updatedAt": "2026-12-16",
+      "videoId": "y5wETxT6rFc",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598?ws-ngf6-0a3c3ef3-3ae7-4b30-b766-1efe04030dfe=comment-id%2C01a2744c-099d-7fea-8c98-e39fdfd56ec2"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Full MoM version"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "infernalist",
+        "comet",
+        "pyromantic",
+        "pact",
+        "mana",
+        "stacker",
+        "arc",
+        "full",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-infernalist-comet-mana-tank-arc-full-s",
+      "title": "PoE 2 1.0 Infernalist Comet - Mana Tank Arc FULL Screen Clear - Week 1",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-18",
+      "updatedAt": "2026-12-18",
+      "videoId": "5hGToI_KA74",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598?ws-ngf6-0a3c3ef3-3ae7-4b30-b766-1efe04030dfe=comment-id%2C01a2744c-099d-7fea-8c98-e39fdfd56ec2"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Week 1 update of Iva's progress - Arc Infernalist"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "infernalist",
+        "comet",
+        "mana",
+        "tank",
+        "arc",
+        "full",
+        "screen",
+        "clear",
+        "week",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-infernalist-comet-mana-tank-arc-full-s-2",
+      "title": "PoE 2 1.0 Infernalist Comet - Mana Tank Arc FULL Screen Clear - 200% D",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": true,
+      "addedAt": "2026-12-19",
+      "updatedAt": "2026-12-19",
+      "videoId": "F-k-yZGlmnM",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Both abyss and delirium complete trash to farm this league Delirium no longer gives splinters at end of fog and abyss is pretty much mega nerfed and has 0 omen/loot drops",
+        "Mageblood on this build pretty good quicksilver with demonform will make you go very very fast and also you can cap res very easy with it",
+        "Headhunter probably N1 belt for this build if you spam expedition and you can get it with some special corrupt such as shrine/wildwood buff"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "infernalist",
+        "comet",
+        "mana",
+        "tank",
+        "arc",
+        "full",
+        "screen",
+        "clear",
+        "200",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-new-insane-m",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - NEW Insane Mana Stack 1 BUTTON",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-20",
+      "updatedAt": "2026-12-20",
+      "videoId": "LZkP9ouzjSU",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/7ac57e41-e64a-4045-84a5-00f7314e1598"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "How are we sustaining perma demon form and the life cost of the skill??? Reverie chest and flask nodes on tree and 100% recovery LIFE flask affix on your flask Also you want to have Rawhide belt for max life recovery from your flask and vision runes which sadly got HOTFIXED and are no longer in the game Just make sure your Elemental weakness does not cost more than your total LIFE or you won't be able to cast it !!"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "new",
+        "insane",
+        "mana",
+        "stack",
+        "button",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-new-patch-up",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - NEW Patch Update 200% Delirious",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-25",
+      "updatedAt": "2026-12-25",
+      "videoId": "YDVBttXvvDU",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/559485e1-c7d9-495e-8a14-b7dd7dbd4b13"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "NEW patch from yday changed a bit the tree and now using Ranger starting point Split personality With this i can drop a lot of points on tree and path towards Burnout and endless blizzard which give you +1 to elemental weakness each and also the fire nodes are quite good for this build Also snap got fixed and procs discharge now for INSANE single target and it's pretty easy to charge up with spellslinger"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "new",
+        "patch",
+        "update",
+        "200",
+        "delirious",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-grand-expedi",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - Grand Expedition EASY MODE | 1 B",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-25",
+      "updatedAt": "2026-12-25",
+      "videoId": "I9DSGkCwSzY",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/559485e1-c7d9-495e-8a14-b7dd7dbd4b13"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Super good for expedition with headhunter you can just spam right click and if you have slinger wand you can just proc discharge without casting orb of storms I would wait few days before getting headhunter since it will drop a lot in price and you can get it for way cheaper Tablets used for this 13-15% effect and monster rarity nothing special Made more currency from random shitty chests than i made from farming 3h ritual today"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "grand",
+        "expedition",
+        "easy",
+        "mode",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-all-content",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - ALL Content on 5 Divine BUDGET -",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-25",
+      "updatedAt": "2026-12-25",
+      "videoId": "elLk_gT7VUE",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/559485e1-c7d9-495e-8a14-b7dd7dbd4b13"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "Super good for 5 divine budget using very cheap unique items here which give insane power for this build Curse carver wand here is INSANE since it gives +4 to ele weakness 40% + MORE SPELL damage and cast speed and only COSTS few exalts to get You can also corrupt it for second socket and slot in the +1 curse soul core for extra damage Build enabler items for this build are Reverie and windscream boots without them the BUILD WILL NOT WORK Boss damage is VERY solid i did uber arbiter with jado pretty clean kill and you can do every uber bosses with 0 issues on this budget",
+        "Map clear and survivability is super super good as you can see you will blast RITUAL really hard and this build is superiour for ritual/abyss specially Next budget will be 25 divines upgrades and 50-100 divines and will be making ot blood mage PoE ninja - https://poe.ninja/poe2/pob/32822"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "all",
+        "content",
+        "divine",
+        "budget",
+        "iva"
+      ]
+    },
+    {
+      "slug": "iva-poe-2-1-0-imminent-doom-infernalist-50-frogs-per",
+      "title": "PoE 2 1.0 Imminent Doom Infernalist - 50 Frogs Per Cast NEW INSANE SET",
+      "subtitle": null,
+      "featured": false,
+      "leagueStart": false,
+      "addedAt": "2026-12-29",
+      "updatedAt": "2026-12-29",
+      "videoId": "6Cgq5UDGrrE",
+      "guides": [
+        {
+          "kind": "mobalytics",
+          "label": "Full guide on Mobalytics",
+          "url": "https://mobalytics.gg/poe-2/profile/iva-y4jdda/builds/559485e1-c7d9-495e-8a14-b7dd7dbd4b13?ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2Cd427453e-c479-4bdb-acc8-ffc2e8b039c2"
+        }
+      ],
+      "ascendancy": null,
+      "primarySkill": null,
+      "patch": "1.0",
+      "staleAfter": null,
+      "lastVerifiedPatch": "1.0",
+      "summary": [
+        "New setup which gives me 2x extra zones which means you are getting double amount of frogs around 50 with few casts This can happen due to Liturgy affinity from Pale sovereign diamond which you going to need Vertex + Gloves with curse mods and ring with curse magnitude to be activated Also the new wand mod +1 to limit of elemental skills since elemental weakness has multi elemental tag ( ANY wand with + 4 Fire/Lightning/Cold works )"
+      ],
+      "buildFile": null,
+      "tags": [
+        "poe",
+        "imminent",
+        "doom",
+        "infernalist",
+        "frogs",
+        "per",
+        "cast",
+        "new",
+        "insane",
+        "set",
+        "iva"
+      ]
+    }
+  ]
+}

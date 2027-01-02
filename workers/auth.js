@@ -23,12 +23,12 @@
  * Endpoints (all POST, JSON):
  *   /auth/login              { username, password } -> { token, mustReset, isAdmin }
  *   /auth/me                 Authorization: Bearer  -> { username, isAdmin, mustReset }
- *   /auth/change-password    Authorization: Bearer + { newPassword } -> { token }
+ *   /auth/change-password    Authorization: Bearer + { currentPassword, newPassword } -> { token }
  *   /auth/admin/set-password Authorization: Bearer(admin) + { username, newPassword }
  *                            -> { ok } ; sets target password + must_reset = 1
  */
 
-const PBKDF2_ITER = 150000;
+const PBKDF2_ITER = 100000;            // the most Cloudflare Workers allow for PBKDF2
 const TOKEN_TTL_SEC = 7 * 24 * 3600;   // 7 days (normal users)
 const ADMIN_TOKEN_TTL_SEC = 12 * 3600; // 12 hours (admin — smaller blast radius if a token leaks)
 const MIN_PASSWORD_LEN = 12;
@@ -125,6 +125,13 @@ async function verifyToken(token, secret, expectedVer) {
   return payload;
 }
 
+// Short fingerprint of a stored password record, carried in the token as `pv`.
+// Changing the password changes it, which ends that user's older sessions.
+async function passwordVersion(record) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(String(record))));
+  return b64urlFromBytes(digest.subarray(0, 9));
+}
+
 function bearer(request) {
   const h = request.headers.get('Authorization') || '';
   return h.startsWith('Bearer ') ? h.slice(7).trim() : null;
@@ -144,8 +151,11 @@ export async function handleAuth(request, env, origin, corsHeaders) {
   const json = (status, obj) =>
     new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', ...cors } });
 
-  if (!env.DB) return json(500, { error: 'Auth not configured (no D1 binding)' });
-  if (!env.AUTH_SECRET) return json(500, { error: 'Auth not configured (no AUTH_SECRET)' });
+  // Not configured: refuse without saying what is missing.
+  if (!env.DB || !env.AUTH_SECRET) {
+    console.error('auth: not configured', env.DB ? '(no AUTH_SECRET)' : '(no D1 binding)');
+    return json(404, { error: 'Not found' });
+  }
 
   const ver = String(env.AUTH_TOKEN_VERSION || '1');
   const expFor = (isAdmin) => Math.floor(Date.now() / 1000) + (isAdmin ? ADMIN_TOKEN_TTL_SEC : TOKEN_TTL_SEC);
@@ -154,6 +164,22 @@ export async function handleAuth(request, env, origin, corsHeaders) {
   const path = new URL(request.url).pathname;
   let body = {};
   try { body = await request.json(); } catch { /* some routes need no body */ }
+  if (!body || typeof body !== 'object') body = {};
+
+  // A token is only as good as the account behind it: the user must still
+  // exist and the password must be the one the token was issued under. Admin
+  // and must-reset come from the database, not from the token.
+  const session = async () => {
+    const payload = await verifyToken(bearer(request), env.AUTH_SECRET, ver);
+    if (!payload || typeof payload.sub !== 'string') return null;
+    const user = await getUser(env, payload.sub);
+    if (!user || payload.pv !== await passwordVersion(user.password)) return null;
+    return { user, isAdmin: !!user.is_admin, mustReset: !!user.must_reset };
+  };
+  const issue = async (username, record, isAdmin, mustReset) => signToken(
+    { sub: username, adm: isAdmin, rst: mustReset, pv: await passwordVersion(record), ver, exp: expFor(isAdmin) },
+    env.AUTH_SECRET,
+  );
 
   // POST /auth/login
   if (path === '/auth/login') {
@@ -172,45 +198,43 @@ export async function handleAuth(request, env, origin, corsHeaders) {
     if (!user || !ok) return json(401, { error: 'Invalid username or password' });
     const isAdmin = !!user.is_admin;
     const mustReset = !!user.must_reset;
-    const token = await signToken(
-      { sub: username, adm: isAdmin, rst: mustReset, ver, exp: expFor(isAdmin) },
-      env.AUTH_SECRET,
-    );
+    const token = await issue(username, user.password, isAdmin, mustReset);
     return json(200, { token, mustReset, isAdmin });
   }
 
   // POST /auth/me
   if (path === '/auth/me') {
-    const payload = await verifyToken(bearer(request), env.AUTH_SECRET, ver);
-    if (!payload) return json(401, { error: 'Invalid or expired token' });
-    return json(200, { username: payload.sub, isAdmin: !!payload.adm, mustReset: !!payload.rst });
+    const s = await session();
+    if (!s) return json(401, { error: 'Invalid or expired token' });
+    return json(200, { username: s.user.username, isAdmin: s.isAdmin, mustReset: s.mustReset });
   }
 
-  // POST /auth/change-password — token proves identity (incl. forced-reset flow).
-  // Note: previously-issued tokens for this user remain valid until their exp
-  // (stateless tokens, no session table) — acceptable for the threat model.
-  // Bump env.AUTH_TOKEN_VERSION to globally invalidate if a token is known leaked.
+  // POST /auth/change-password — needs the token AND the current password, so a
+  // stolen token alone can't take the account. The new password changes the
+  // token's `pv`, which ends every older session of this user.
   if (path === '/auth/change-password') {
-    const payload = await verifyToken(bearer(request), env.AUTH_SECRET, ver);
-    if (!payload) return json(401, { error: 'Invalid or expired token' });
+    const s = await session();
+    if (!s) return json(401, { error: 'Invalid or expired token' });
+    const currentPassword = String(body.currentPassword || '');
+    if (!currentPassword || currentPassword.length > MAX_PASSWORD_LEN || !(await verifyPassword(currentPassword, s.user.password))) {
+      return json(403, { error: 'Current password is incorrect' });
+    }
     const newPassword = String(body.newPassword || '');
     if (badPwLen(newPassword)) {
       return json(400, { error: `Password must be ${MIN_PASSWORD_LEN}-${MAX_PASSWORD_LEN} characters` });
     }
     const record = await makePasswordRecord(newPassword);
     await env.DB.prepare('UPDATE users SET password = ?, must_reset = 0 WHERE username = ?')
-      .bind(record, payload.sub).run();
-    const token = await signToken(
-      { sub: payload.sub, adm: !!payload.adm, rst: false, ver, exp: expFor(!!payload.adm) },
-      env.AUTH_SECRET,
-    );
+      .bind(record, s.user.username).run();
+    const token = await issue(s.user.username, record, s.isAdmin, false);
     return json(200, { token, mustReset: false });
   }
 
   // POST /auth/admin/set-password — admin sets a target's password + forces reset
   if (path === '/auth/admin/set-password') {
-    const payload = await verifyToken(bearer(request), env.AUTH_SECRET, ver);
-    if (!payload || !payload.adm) return json(403, { error: 'Admin only' });
+    const s = await session();
+    // An admin still holding a temporary password must change it first.
+    if (!s || !s.isAdmin || s.mustReset) return json(403, { error: 'Admin only' });
     const target = String(body.username || '').trim();
     const newPassword = String(body.newPassword || '');
     if (!target || target.length > MAX_USERNAME_LEN) return json(400, { error: 'Invalid username' });

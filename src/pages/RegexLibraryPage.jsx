@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRegexLibrary } from '../hooks/useRegexLibrary';
+import { useGame } from '../contexts/GameContext';
+import SuggestedRegexes from '../components/SuggestedRegexes';
 
 export default function RegexLibraryPage() {
-  const { patterns, remove, clear, storageInfo } = useRegexLibrary();
+  const { game } = useGame();
+  const { patterns, remove, clearAll, storageInfo } = useRegexLibrary();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTool, setFilterTool] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
@@ -37,7 +40,7 @@ export default function RegexLibraryPage() {
 
   // Clear all patterns
   const handleClearAll = () => {
-    clear();
+    clearAll();
     setShowClearConfirm(false);
   };
 
@@ -56,20 +59,22 @@ export default function RegexLibraryPage() {
   // No horizontal padding below sm: AppShell already applies px-4, and
   // doubling it costs 32px of a 375px viewport.
   return (
-    <div className="max-w-6xl mx-auto sm:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold text-zinc-100">
           Regex Library
         </h1>
-        <p className="text-sm text-zinc-400 max-w-2xl mx-auto">
+        <p className="text-sm text-zinc-400 max-w-2xl">
           View and manage your saved regex patterns from all tools.
           Patterns are stored locally in your browser.
         </p>
       </div>
 
-      {/* Storage Info */}
-      <div className="glass-card rounded-xl p-4 sm:p-5 space-y-3">
+      {game === 'poe2' && <SuggestedRegexes />}
+
+      {/* Storage Info: only once something is stored */}
+      {patterns.length > 0 && <div className="glass-card rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-zinc-300">Storage Status</h2>
@@ -127,7 +132,7 @@ export default function RegexLibraryPage() {
             </span>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Filters */}
       {patterns.length > 0 && (
@@ -143,7 +148,7 @@ export default function RegexLibraryPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name or pattern..."
-                className="w-full calc-input"
+                className="w-full calc-input text-left"
               />
             </div>
 
@@ -153,7 +158,7 @@ export default function RegexLibraryPage() {
               <select
                 value={filterTool}
                 onChange={(e) => setFilterTool(e.target.value)}
-                className="w-full calc-input"
+                className="w-full calc-input text-left"
               >
                 {uniqueTools.map(tool => (
                   <option key={tool} value={tool}>
@@ -216,7 +221,7 @@ export default function RegexLibraryPage() {
                       {pattern.toolLabel}
                     </span>
                     <span className="text-xs text-zinc-500">
-                      {formatDate(pattern.created)}
+                      {formatDate(pattern.createdAt)}
                     </span>
                   </div>
                 </div>

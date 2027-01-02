@@ -29,6 +29,18 @@ Project Omnilyth is built with data and inspiration from various Path of Exile c
 - [Quest Rewards](https://www.poewiki.net/wiki/Quest_Rewards)
 - [Skill Gem](https://www.poewiki.net/wiki/Skill_gem)
 
+### PoE 2 Build File Names
+**Source:** [chesler410/poe2-build-forge](https://github.com/chesler410/poe2-build-forge)
+**License:** MIT
+**Used For:** Gem and unique names for the ids in PoE 2 `.build` files
+**Files:** `src/data/poe2/buildFileNames.json`
+
+### PoE 2 Passive Tree
+**Source:** [grindinggear/poe2-skilltree-export](https://github.com/grindinggear/poe2-skilltree-export)
+**Owner:** Grinding Gear Games
+**Used For:** Passive tree data; icons and frames are hotlinked from web.poecdn.com, not redistributed
+**Files:** `src/data/poe2/passive-tree/`
+
 ### Gem Icons
 **Source:** [web.poecdn.com](https://web.poecdn.com) (Official Path of Exile CDN)
 **Owner:** Grinding Gear Games

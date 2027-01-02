@@ -1,0 +1,511 @@
+{
+ "_meta": {
+  "from": {
+   "version": "1.0.0",
+   "repo": "grindinggear/poe2-skilltree-export",
+   "ref": "1.0.0",
+   "commit": "73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18",
+   "fetched": "2026-12-11"
+  },
+  "to": {
+   "version": "1.0.1",
+   "repo": "grindinggear/poe2-skilltree-export",
+   "ref": "1a72b08",
+   "commit": "1a72b08b75823aae3110523a81f164a99511e7e7",
+   "fetched": "2026-12-30"
+  },
+  "generated": "2026-12-30",
+  "generator": "scripts/poe2-tree/build-migration.mjs",
+  "counts": {
+   "nodesFrom": 5592,
+   "nodesTo": 5629,
+   "added": 36,
+   "reused": 3,
+   "removed": 1,
+   "renamed": 14,
+   "remappable": 3,
+   "optionsNowPassives": 2
+  },
+  "notes": [
+   "hashes: keys are node hashes, as in share codes and official tree links. ids: keys are string ids, as in .build files.",
+   "reused / removed entries need a remap or a warning; renamed entries are the same passive under a new name.",
+   "A remap keeps the passive, not the path to it."
+  ]
+ },
+ "hashes": {
+  "4776": {
+   "kind": "renamed",
+   "was": {
+    "hash": 4776,
+    "id": "lightning_penetration8",
+    "name": "Lightning Penetration"
+   },
+   "now": {
+    "id": "lightning_penetration8",
+    "name": "Lightning Penetration and Lightning Damage"
+   }
+  },
+  "5084": {
+   "kind": "renamed",
+   "was": {
+    "hash": 5084,
+    "id": "ignite16",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite16",
+    "name": "Flammability Magnitude and Fire Damage"
+   }
+  },
+  "14363": {
+   "kind": "renamed",
+   "was": {
+    "hash": 14363,
+    "id": "lightning_penetration10",
+    "name": "Lightning Penetration"
+   },
+   "now": {
+    "id": "lightning_penetration10",
+    "name": "Lightning Penetration and Lightning Damage"
+   }
+  },
+  "18849": {
+   "kind": "removed",
+   "was": {
+    "hash": 18849,
+    "id": "AscendancySorceress1Notable8",
+    "name": "Shaper of Winter"
+   },
+   "to": null,
+   "toId": null,
+   "mergedInto": {
+    "hash": 39640,
+    "id": "AscendancySorceress1Notable6",
+    "name": "Shaper of Storms"
+   },
+   "note": "Combined into Shaper of Storms (1.0.1 notes, post 24252)."
+  },
+  "27417": {
+   "kind": "reused",
+   "was": {
+    "hash": 27417,
+    "id": "trap18",
+    "name": "Prospero's Pact"
+   },
+   "now": {
+    "id": "trap18",
+    "name": "Explosives Expert"
+   },
+   "to": 9609,
+   "toId": "shadow_traps3",
+   "match": "name"
+  },
+  "32427": {
+   "kind": "renamed",
+   "was": {
+    "hash": 32427,
+    "id": "cold_penetration5",
+    "name": "Cold Penetration"
+   },
+   "now": {
+    "id": "cold_penetration5",
+    "name": "Cold Penetration and Cold Damage"
+   }
+  },
+  "33964": {
+   "kind": "reused",
+   "was": {
+    "hash": 33964,
+    "id": "trap10",
+    "name": "Trap Cooldown Recovery Rate"
+   },
+   "now": {
+    "id": "trap10",
+    "name": "Trap Detonation Time"
+   },
+   "to": 55540,
+   "toId": "shadow_traps18",
+   "match": "neighbour"
+  },
+  "38300": {
+   "kind": "renamed",
+   "was": {
+    "hash": 38300,
+    "id": "ignite9",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite9",
+    "name": "Flammability Magnitude and Ignite Magnitude"
+   }
+  },
+  "39228": {
+   "kind": "renamed",
+   "was": {
+    "hash": 39228,
+    "id": "fire_penetration10",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration10",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "39716": {
+   "kind": "renamed",
+   "was": {
+    "hash": 39716,
+    "id": "ignite7_",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite7_",
+    "name": "Flammability Magnitude and Ignite Magnitude"
+   }
+  },
+  "41573": {
+   "kind": "renamed",
+   "was": {
+    "hash": 41573,
+    "id": "fire_penetration8",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration8",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "42127": {
+   "kind": "renamed",
+   "was": {
+    "hash": 42127,
+    "id": "fire_penetration6",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration6",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "46300": {
+   "kind": "renamed",
+   "was": {
+    "hash": 46300,
+    "id": "ignite1",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite1",
+    "name": "Flammability Magnitude and Fire Damage"
+   }
+  },
+  "52774": {
+   "kind": "renamed",
+   "was": {
+    "hash": 52774,
+    "id": "ignite12",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite12",
+    "name": "Flammability Magnitude and Fire Damage"
+   }
+  },
+  "57373": {
+   "kind": "renamed",
+   "was": {
+    "hash": 57373,
+    "id": "ignite11",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite11",
+    "name": "Flammability Magnitude and Ignite Magnitude"
+   }
+  },
+  "62603": {
+   "kind": "renamed",
+   "was": {
+    "hash": 62603,
+    "id": "fire_penetration11_",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration11_",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "62844": {
+   "kind": "renamed",
+   "was": {
+    "hash": 62844,
+    "id": "cold_penetration9",
+    "name": "Cold Penetration"
+   },
+   "now": {
+    "id": "cold_penetration9",
+    "name": "Cold Penetration and Cold Damage"
+   }
+  },
+  "64295": {
+   "kind": "reused",
+   "was": {
+    "hash": 64295,
+    "id": "trap11",
+    "name": "Trap Cooldown Recovery Rate"
+   },
+   "now": {
+    "id": "trap11",
+    "name": "Trap Detonation Time"
+   },
+   "to": 22031,
+   "toId": "shadow_traps19",
+   "match": "neighbour"
+  }
+ },
+ "ids": {
+  "lightning_penetration8": {
+   "kind": "renamed",
+   "was": {
+    "hash": 4776,
+    "id": "lightning_penetration8",
+    "name": "Lightning Penetration"
+   },
+   "now": {
+    "id": "lightning_penetration8",
+    "name": "Lightning Penetration and Lightning Damage"
+   }
+  },
+  "ignite16": {
+   "kind": "renamed",
+   "was": {
+    "hash": 5084,
+    "id": "ignite16",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite16",
+    "name": "Flammability Magnitude and Fire Damage"
+   }
+  },
+  "lightning_penetration10": {
+   "kind": "renamed",
+   "was": {
+    "hash": 14363,
+    "id": "lightning_penetration10",
+    "name": "Lightning Penetration"
+   },
+   "now": {
+    "id": "lightning_penetration10",
+    "name": "Lightning Penetration and Lightning Damage"
+   }
+  },
+  "AscendancySorceress1Notable8": {
+   "kind": "removed",
+   "was": {
+    "hash": 18849,
+    "id": "AscendancySorceress1Notable8",
+    "name": "Shaper of Winter"
+   },
+   "to": null,
+   "toId": null,
+   "mergedInto": {
+    "hash": 39640,
+    "id": "AscendancySorceress1Notable6",
+    "name": "Shaper of Storms"
+   },
+   "note": "Combined into Shaper of Storms (1.0.1 notes, post 24252)."
+  },
+  "trap18": {
+   "kind": "reused",
+   "was": {
+    "hash": 27417,
+    "id": "trap18",
+    "name": "Prospero's Pact"
+   },
+   "now": {
+    "id": "trap18",
+    "name": "Explosives Expert"
+   },
+   "to": 9609,
+   "toId": "shadow_traps3",
+   "match": "name"
+  },
+  "cold_penetration5": {
+   "kind": "renamed",
+   "was": {
+    "hash": 32427,
+    "id": "cold_penetration5",
+    "name": "Cold Penetration"
+   },
+   "now": {
+    "id": "cold_penetration5",
+    "name": "Cold Penetration and Cold Damage"
+   }
+  },
+  "trap10": {
+   "kind": "reused",
+   "was": {
+    "hash": 33964,
+    "id": "trap10",
+    "name": "Trap Cooldown Recovery Rate"
+   },
+   "now": {
+    "id": "trap10",
+    "name": "Trap Detonation Time"
+   },
+   "to": 55540,
+   "toId": "shadow_traps18",
+   "match": "neighbour"
+  },
+  "ignite9": {
+   "kind": "renamed",
+   "was": {
+    "hash": 38300,
+    "id": "ignite9",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite9",
+    "name": "Flammability Magnitude and Ignite Magnitude"
+   }
+  },
+  "fire_penetration10": {
+   "kind": "renamed",
+   "was": {
+    "hash": 39228,
+    "id": "fire_penetration10",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration10",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "ignite7_": {
+   "kind": "renamed",
+   "was": {
+    "hash": 39716,
+    "id": "ignite7_",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite7_",
+    "name": "Flammability Magnitude and Ignite Magnitude"
+   }
+  },
+  "fire_penetration8": {
+   "kind": "renamed",
+   "was": {
+    "hash": 41573,
+    "id": "fire_penetration8",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration8",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "fire_penetration6": {
+   "kind": "renamed",
+   "was": {
+    "hash": 42127,
+    "id": "fire_penetration6",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration6",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "ignite1": {
+   "kind": "renamed",
+   "was": {
+    "hash": 46300,
+    "id": "ignite1",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite1",
+    "name": "Flammability Magnitude and Fire Damage"
+   }
+  },
+  "ignite12": {
+   "kind": "renamed",
+   "was": {
+    "hash": 52774,
+    "id": "ignite12",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite12",
+    "name": "Flammability Magnitude and Fire Damage"
+   }
+  },
+  "ignite11": {
+   "kind": "renamed",
+   "was": {
+    "hash": 57373,
+    "id": "ignite11",
+    "name": "Flammability Magnitude"
+   },
+   "now": {
+    "id": "ignite11",
+    "name": "Flammability Magnitude and Ignite Magnitude"
+   }
+  },
+  "fire_penetration11_": {
+   "kind": "renamed",
+   "was": {
+    "hash": 62603,
+    "id": "fire_penetration11_",
+    "name": "Fire Penetration"
+   },
+   "now": {
+    "id": "fire_penetration11_",
+    "name": "Fire Penetration and Fire Damage"
+   }
+  },
+  "cold_penetration9": {
+   "kind": "renamed",
+   "was": {
+    "hash": 62844,
+    "id": "cold_penetration9",
+    "name": "Cold Penetration"
+   },
+   "now": {
+    "id": "cold_penetration9",
+    "name": "Cold Penetration and Cold Damage"
+   }
+  },
+  "trap11": {
+   "kind": "reused",
+   "was": {
+    "hash": 64295,
+    "id": "trap11",
+    "name": "Trap Cooldown Recovery Rate"
+   },
+   "now": {
+    "id": "trap11",
+    "name": "Trap Detonation Time"
+   },
+   "to": 22031,
+   "toId": "shadow_traps19",
+   "match": "neighbour"
+  }
+ },
+ "optionsNowPassives": [
+  {
+   "hash": 12795,
+   "id": "AscendancyRanger3Notable8_1",
+   "name": "Path of the Sorceress",
+   "parent": 16433
+  },
+  {
+   "hash": 57253,
+   "id": "AscendancyRanger3Notable8_3",
+   "name": "Path of the Warrior",
+   "parent": 16433
+  }
+ ]
+}

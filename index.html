@@ -7,28 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Project Omnilyth — PoE crafting toolkit: Chromatic, Fusing, Socketing calculators and Map Mod Regex generator." />
 
-    <!-- Security Headers -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http://localhost:5173 https://api.omnilyth.app https://poe.ninja https://www.pathofexile.com https://www.reddit.com; frame-src https://vilsol.github.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
-    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <meta http-equiv="X-Frame-Options" content="DENY" />
-    <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
+    <!-- Security headers (CSP, frame protection, HSTS) are sent by the host: public/_headers. -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <title>Project Omnilyth</title>
-    <script>
-      // GitHub Pages SPA redirect handler
-      (function() {
-        var redirect = new URLSearchParams(window.location.search).get('p');
-        if (redirect) {
-          var q = new URLSearchParams(window.location.search);
-          q.delete('p');
-          var search = q.toString();
-          history.replaceState(null, '',
-            redirect + (search ? '?' + search : '') + window.location.hash
-          );
-        }
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>
