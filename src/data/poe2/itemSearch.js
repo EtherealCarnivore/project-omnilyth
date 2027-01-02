@@ -109,7 +109,7 @@ export const COMMON = [
         min: ['^\\+', '.*ills$'],
         covers: [
           ...SPELL_LEVELS,
-          ...['Melee', 'Projectile', 'Minion'].map((e) => `+# to Level of all ${e} Skills`),
+          ...['Melee', 'Projectile', 'Minion', 'Trap'].map((e) => `+# to Level of all ${e} Skills`),
         ],
       },
       {
@@ -121,6 +121,7 @@ export const COMMON = [
       '+# to Level of all Melee Skills',
       '+# to Level of all Projectile Skills',
       '+# to Level of all Minion Skills',
+      '+# to Level of all Trap Skills',
     ],
   },
   {
